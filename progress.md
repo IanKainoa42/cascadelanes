@@ -31,6 +31,8 @@ Progress:
 - Replaced one-hit captures with role-based HP attrition: rifles/shields chip for 1, snipers and close shotguns hit harder, and units are removed at 0 HP. HP bars now render under every visible trooper.
 - Clarified focus-lock behavior in help/status/state: player-set focus stays tagged as user focus, and the cone swivels during movement because the unit keeps watching the chosen hex.
 - Verified the visibility, HP, and focus-lock pass with syntax parsing, direct Playwright assertions, desktop fog/open screenshots, mobile Open screenshot review, canvas nonblank checks, console-error checks, and the develop-web-game Playwright client.
+- Added combat readability pass: a persistent field key explains tracer/red/cyan/dark states, help/status copy clarifies that red means enemy fire and dark means fog, and bullet tracers now show shooter-to-target paths with source and impact flashes for about 2.3 seconds.
+- Verified the tracer/color-meaning pass with syntax parsing, forced-shot Playwright assertions, desktop/mobile tracer screenshots, console-error checks, and the standard develop-web-game client after installing its local Playwright dependency/browser.
 
 Notes:
-- Current folder is not a git repo, so no commit/merge/push can be performed here.
+- This folder is now a GitHub-backed repo at `IanKainoa42/cascade-deploy`; keep `main` synced and deploy Netlify project `cascadeian` after production-facing changes.
