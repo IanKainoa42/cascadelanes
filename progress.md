@@ -33,6 +33,9 @@ Progress:
 - Verified the visibility, HP, and focus-lock pass with syntax parsing, direct Playwright assertions, desktop fog/open screenshots, mobile Open screenshot review, canvas nonblank checks, console-error checks, and the develop-web-game Playwright client.
 - Added combat readability pass: a persistent field key explains tracer/red/cyan/dark states, help/status copy clarifies that red means enemy fire and dark means fog, and bullet tracers now show shooter-to-target paths with source and impact flashes for about 2.3 seconds.
 - Verified the tracer/color-meaning pass with syntax parsing, forced-shot Playwright assertions, desktop/mobile tracer screenshots, console-error checks, and the standard develop-web-game client after installing its local Playwright dependency/browser.
+- Added weapon-specific cone profiles: Sniper 8 range / 34°, Rifle 5 / 58°, Shotgun 4 / 96°, Shield 3 / 104°. Status and `render_game_to_text()` now expose the selected unit's range/cone and all weapon profiles.
+- Improved trooper readability with distinct silhouettes plus role marks: SN, RF, SG, SH. Tracers now animate as a moving laser segment with a short wake instead of a full static line.
+- Verified the cone/profile/role-mark pass with syntax parsing, direct Playwright assertions, selected-sniper and laser mid-flight desktop/mobile screenshots, no console errors, and the standard develop-web-game client smoke pass.
 
 Notes:
 - This folder is now a GitHub-backed repo at `IanKainoa42/cascade-deploy`; keep `main` synced and deploy Netlify project `cascadeian` after production-facing changes.
