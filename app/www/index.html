@@ -60,8 +60,12 @@
   .status{height:3.4em;overflow:hidden;margin:9px 2px 0;color:#cfd8ef;font-size:13.5px}.status b{color:#fff}.status .danger{color:#ff8a6b}.status .ok{color:#5ee0f0}
 	  .stage{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#0a1020;margin-top:10px}
 	  .stage:fullscreen{border:0;border-radius:0;margin:0;width:100vw;height:100vh;background:#050913;display:grid;place-items:center}
-	  .stage:fullscreen canvas{width:min(100vw,calc(100vh * 1040 / 760));height:min(100vh,calc(100vw * 760 / 1040))}
-	  canvas{display:block;width:min(100%,calc((100dvh - 150px) * 1040 / 760));max-width:100%;height:auto;margin:0 auto;touch-action:none;cursor:crosshair}   /* contain-fit: the board hexagon is limited by device width OR height, whichever binds (fullscreen has its own rule below) */
+	  .stage:fullscreen canvas{width:min(100vw,calc(100vh * 800 / 760));height:min(100vh,calc(100vw * 760 / 800))}
+  .stage.pseudo-full{position:fixed;inset:0;z-index:50;border:0;border-radius:0;margin:0;width:100vw;height:100vh;background:#050913;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .stage.pseudo-full canvas{width:min(100vw,calc(100vh * 800 / 760));height:min(100vh,calc(100vw * 760 / 800))}
+  #pseudoExit{display:none;position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:8px;z-index:60;width:38px;height:34px;border:1px solid var(--line);border-radius:8px;background:rgba(10,16,32,.85);color:#cfe0ff;font:700 15px ui-sans-serif;cursor:pointer}
+  .stage.pseudo-full #pseudoExit{display:block}
+	  canvas{display:block;width:min(100%,calc((100dvh - 150px) * 800 / 760));max-width:100%;height:auto;margin:0 auto;touch-action:none;cursor:crosshair}   /* contain-fit: the board hexagon is limited by device width OR height, whichever binds (fullscreen has its own rule below) */
   .banner{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,rgba(6,10,20,.28),rgba(6,10,20,.68));z-index:20}
   .banner.show{display:flex}.banner h2{margin:0;font-size:30px;text-shadow:0 2px 14px #000,0 0 30px rgba(0,0,0,.85)}.banner p{margin:0;color:#dbe6ff;text-shadow:0 1px 8px #000}
   /* small non-blocking HUD strip, not a full-stage modal -- the board underneath must stay clickable so you can still plan moves during regroup */
@@ -129,7 +133,7 @@
   </div>
   <div class="status" id="status"></div>
   <div class="event-feed" id="eventFeed"></div>
-	  <div class="stage" id="stage"><canvas id="cv" width="1040" height="760"></canvas>
+	  <div class="stage" id="stage"><button id="pseudoExit" aria-label="Exit fullscreen">✕</button><canvas id="cv" width="800" height="760"></canvas>
     <div class="banner" id="banner"><h2 id="bannerTitle">-</h2><p id="bannerSub"></p><button class="btn" id="bannerBtn">Play again</button></div>
     <div class="regroup-toast" id="regroupBanner"><div class="regroup-toast-text"><h2 id="regroupTitle">Wave complete</h2><p id="regroupSub"></p></div><button class="btn" id="regroupReadyBtn">Ready</button></div>
     <div class="regroup-toast" id="setupBanner"><div class="regroup-toast-text"><h2>Ready to deploy</h2><p>Adjust routes and coverage, then start whenever — works in fullscreen too.</p></div><button class="btn" id="setupStartBtn">Start battle</button></div>
@@ -192,7 +196,7 @@ const CONTROL_GROUPS=[
   {key:'walls',label:'Walls',options:[[6,'6'],[10,'10'],[14,'14'],[20,'20']]}
 ];
 const ADVANCED_GROUPS=[{key:'explosions',label:'Explosions',options:[['off','Off'],['on','On']]}];
-const CW=1040,CH=760,cx=520,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=30000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
+const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=30000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
 let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:7,tempo:2000,walls:10,explosions:'off',seats:[false,true,true,true,true,true]};
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
 let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,ready:new Set()};
@@ -341,7 +345,7 @@ function setFocusHex(ui,h,source='user'){const u=units[ui];if(!u||!u.alive||h<0|
 function pivotSelected(dir){const u=units[S.sel];if(!u||!u.alive||busy)return;const a=aimAngle(dir),range=WEAP[u.type]?.range||3,c=centers[u.hex],h=nearestHex(c.x+Math.cos(a)*HEXR*1.55*range,c.y+Math.sin(a)*HEXR*1.55*range);setFocusHex(S.sel,h);}
 
 function setMoveOrder(ui,path,user=true,sprint=false){const u=units[ui];if(!u||!u.alive||!Array.isArray(path)||path.length<2)return;const base=Number(settings.tempo||2000);u.order=path.slice();u.userOrder=!!user;u.sprinting=!!sprint;u.moveStepMs=sprint?Math.max(90,base/MOVERANGE):base;u.state=user?(sprint?'sprint':'ordered'):'maneuver';u.think=THINK_MS;if((u.moveCooldown||0)<=0)u.moveCooldown=u.moveStepMs;if(user)lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} ${sprint?'sprints':'route set'} (${path.length-1} hex${path.length===2?'':'es'}).`;refreshReach();}   // sprint per-hex pace is fixed (not scaled by this order's actual length) so a full MOVERANGE-length sprint covers all 3 hexes in about one march-hex interval, and shorter sprints finish even faster -- a real full-tilt sprint, not a slightly-quicker march
-function toggleRun(force){if(!S||S.over)return;if(mp.active&&!mp.isHost){lastEvent='Only the host controls the sim.';renderStatus();return;}if(rt.phase==='setup'){startWave();const st=document.getElementById('stage');if(document.fullscreenElement!==st)st.requestFullscreen?.().catch(()=>{});return;}if(rt.phase==='regroup')return;rt.running=force==null?!rt.running:!!force;lastEvent=rt.running?'Simulation running. Units march, hold formation, and defend themselves.':'Simulation paused. Adjust routes and coverage cones.';renderAP();renderStatus();}
+function toggleRun(force){if(!S||S.over)return;if(mp.active&&!mp.isHost){lastEvent='Only the host controls the sim.';renderStatus();return;}if(rt.phase==='setup'){startWave();const st=document.getElementById('stage');if(document.fullscreenElement!==st&&!st.classList.contains('pseudo-full'))toggleBattlefieldFullscreen();return;}if(rt.phase==='regroup')return;rt.running=force==null?!rt.running:!!force;lastEvent=rt.running?'Simulation running. Units march, hold formation, and defend themselves.':'Simulation paused. Adjust routes and coverage cones.';renderAP();renderStatus();}
 function allTargetsFor(shooter){const out=[];for(let i=0;i<units.length;i++){const target=units[i];if(!target.alive||allyOf(target.team)===allyOf(shooter.team))continue;const info=coverInfo(shooter,target.hex);if(info)out.push({i,target,info});}return out;}
 function bestTargetFor(shooter){const all=allTargetsFor(shooter);if(!all.length)return null;let best=all[0];for(const c of all)if(c.info.dist<best.info.dist)best=c;return best;}
 function fireAt(si,ti,info){const s=units[si],t=units[ti];if(!s||!t||!s.alive||!t.alive)return false;const from=s.hex,to=t.hex,hit=Math.random()<=info.chance,travelMs=Math.round(TRAVEL_BASE_MS+(info.dist||1)*TRAVEL_PER_HEX_MS),dmg=weaponDamage(s.type,info.dist);shotFx.push({from,to,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[t.team].c,t:performance.now(),chance:info.chance,shooter:si,target:ti,weapon:s.type,travelMs,life:travelMs+900,dmg,resolved:false});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to} (${Math.round(info.chance*100)}%)${info.flanked?' FLANK':''} - in flight`;renderStatus();draw();return true;}
@@ -398,7 +402,12 @@ cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),start=down,wa
   if(u&&isMyTeam(u.team)){S.sel=units.indexOf(u);S.current=u.team;refreshReach();return;}if(h>=0&&reachMap.has(h)&&S.sel!=null){orderMove(S.sel,reachMap.get(h),false);return;}if(h>=0&&S.sel!=null&&units[S.sel]&&isMyTeam(units[S.sel].team)){orderFocus(S.sel,h);return;}renderStatus();});   // hand-traced drag = sprint (fast, no fire, big dodge); tap/click BFS path = march (slower cadence, can still fire, smaller dodge)
 function dirFromVector(vx,vy){return aimDirFromVector(vx,vy);}
 function updateFullscreenButton(){const b=document.getElementById('fsBtn');if(b)b.textContent=document.fullscreenElement===document.getElementById('stage')?'Exit fullscreen':'Fullscreen field';}
-async function toggleBattlefieldFullscreen(){const st=document.getElementById('stage');if(document.fullscreenElement===st){await document.exitFullscreen?.();return;}await st.requestFullscreen?.();draw();}
+async function toggleBattlefieldFullscreen(){const st=document.getElementById('stage');
+  if(document.fullscreenElement===st){await document.exitFullscreen?.();return;}
+  if(st.classList.contains('pseudo-full')){st.classList.remove('pseudo-full');draw();return;}
+  try{if(st.requestFullscreen){await st.requestFullscreen();draw();return;}}catch(e){}
+  st.classList.add('pseudo-full');draw();}   /* WKWebView (the iOS app) has no element-fullscreen API -- fixed-position faux fullscreen instead */
+document.getElementById('pseudoExit').addEventListener('click',()=>toggleBattlefieldFullscreen());
 document.getElementById('pass').addEventListener('click',()=>toggleRun());
 document.getElementById('readyBtn').addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
 regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
