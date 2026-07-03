@@ -54,6 +54,11 @@
 	  canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
   .banner{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,rgba(6,10,20,.28),rgba(6,10,20,.68));z-index:20}
   .banner.show{display:flex}.banner h2{margin:0;font-size:30px;text-shadow:0 2px 14px #000,0 0 30px rgba(0,0,0,.85)}.banner p{margin:0;color:#dbe6ff;text-shadow:0 1px 8px #000}
+  /* small non-blocking HUD strip, not a full-stage modal -- the board underneath must stay clickable so you can still plan moves during regroup */
+  .regroup-toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;z-index:20;pointer-events:none;align-items:center;gap:12px;background:rgba(6,10,20,.78);border:1px solid rgba(255,214,140,.45);border-radius:999px;padding:8px 10px 8px 18px;box-shadow:0 6px 26px rgba(0,0,0,.55);max-width:min(94%,640px)}
+  .regroup-toast.show{display:flex}.regroup-toast-text{display:flex;flex-direction:column;gap:1px;text-align:left}
+  .regroup-toast h2{margin:0;font-size:13px;white-space:nowrap;text-shadow:0 1px 6px #000}.regroup-toast p{margin:0;font-size:11px;color:#dbe6ff;text-shadow:0 1px 6px #000}
+  .regroup-toast button{pointer-events:auto;flex-shrink:0}
   details.help{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 16px}
   details.help summary{cursor:pointer;padding:11px 0;font-weight:700;color:#dbe3f6;list-style:none}details.help summary::-webkit-details-marker{display:none}
   details.help summary::before{content:"▸ ";color:var(--muted)}details.help[open] summary::before{content:"▾ "}
@@ -116,13 +121,13 @@
   <div class="event-feed" id="eventFeed"></div>
 	  <div class="stage" id="stage"><canvas id="cv" width="1040" height="760"></canvas>
     <div class="banner" id="banner"><h2 id="bannerTitle">-</h2><p id="bannerSub"></p><button class="btn" id="bannerBtn">Play again</button></div>
-    <div class="banner" id="regroupBanner"><h2 id="regroupTitle">Wave complete</h2><p id="regroupSub"></p><button class="btn" id="regroupReadyBtn">Ready</button></div>
+    <div class="regroup-toast" id="regroupBanner"><div class="regroup-toast-text"><h2 id="regroupTitle">Wave complete</h2><p id="regroupSub"></p></div><button class="btn" id="regroupReadyBtn">Ready</button></div>
   </div>
   <details class="help">
     <summary>How to play</summary>
     <ul>
 	      <li><b>Goal.</b> Default mode is team deathmatch: wipe every opposing alliance. CTF is still available in Advanced.</li>
-	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 30-second Regroup — a banner over the battlefield itself (visible in fullscreen too) counts down and prompts <b>Ready</b>; everyone can adjust routes and coverage, then hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
+	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 30-second Regroup — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
 	      <li><b>Start battle.</b> Hitting Start battle also drops you into fullscreen automatically — no separate step needed. Trio (sniper/shotgun/burst) is the default loadout; Standard and Fireteam are still there in the Squad picker.</li>
 	      <li><b>Vision.</b> No god's-eye toggle -- fog always applies. Every teammate contributes its local radius plus wherever its weapon actually has line of sight; the trooper you have selected sees a little further and clearer than the rest. Setting your focus point or planning a route doesn't reveal anything by itself -- only real sightlines do. A gunshot briefly reveals the shooter's hex even through fog, since a shot is something you'd actually notice.</li>
 	      <li><b>Board colors.</b> Red hexes are enemy fire coverage or dangerous move destinations. Dark covered hexes are fog. Pulsing green hexes are safe reachable moves — a white line with arrows shows the order once you set one.</li>
@@ -254,8 +259,8 @@ function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLa
     lab.textContent='Regroup';clock.textContent=`${Math.ceil(left/1000)}s`;pb.style.display='none';rb.style.display='';
     const readyLabel=humans.length>1?`${amReady?'Ready ✓':'Ready'} (${readyN}/${humans.length})`:(amReady?'Ready ✓':'Ready');
     rb.textContent=readyLabel;rb.classList.toggle('active',amReady);
-    regroupBanner.classList.add('show');regroupTitle.textContent=`Wave ${rt.wave} complete — regroup`;
-    regroupSub.textContent=`${Math.ceil(left/1000)}s left to reposition${humans.length>1?`, ${readyN}/${humans.length} commanders ready`:''}. Press Ready when set, or wait out the clock.`;
+    regroupBanner.classList.add('show');regroupTitle.textContent=`Regroup — ${Math.ceil(left/1000)}s`;
+    regroupSub.textContent=`Wave ${rt.wave} done. Plan your moves${humans.length>1?`, ${readyN}/${humans.length} ready`:''} — the board still works.`;
     regroupReadyBtn.textContent=readyLabel;regroupReadyBtn.classList.toggle('active',amReady);return;}
   rb.style.display='none';pb.style.display='';regroupBanner.classList.remove('show');
   if(rt.phase==='setup'){lab.textContent='Setup';clock.textContent='—';pb.textContent='Start battle';pb.classList.remove('active');return;}
