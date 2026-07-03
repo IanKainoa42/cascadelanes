@@ -122,13 +122,14 @@
 	  <div class="stage" id="stage"><canvas id="cv" width="1040" height="760"></canvas>
     <div class="banner" id="banner"><h2 id="bannerTitle">-</h2><p id="bannerSub"></p><button class="btn" id="bannerBtn">Play again</button></div>
     <div class="regroup-toast" id="regroupBanner"><div class="regroup-toast-text"><h2 id="regroupTitle">Wave complete</h2><p id="regroupSub"></p></div><button class="btn" id="regroupReadyBtn">Ready</button></div>
+    <div class="regroup-toast" id="setupBanner"><div class="regroup-toast-text"><h2>Ready to deploy</h2><p>Adjust routes and coverage, then start whenever — works in fullscreen too.</p></div><button class="btn" id="setupStartBtn">Start battle</button></div>
   </div>
   <details class="help">
     <summary>How to play</summary>
     <ul>
 	      <li><b>Goal.</b> Default mode is team deathmatch: wipe every opposing alliance. CTF is still available in Advanced.</li>
 	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 30-second Regroup — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
-	      <li><b>Start battle.</b> Hitting Start battle also drops you into fullscreen automatically — no separate step needed. Trio (sniper/shotgun/burst) is the default loadout; Standard and Fireteam are still there in the Squad picker.</li>
+	      <li><b>Start battle.</b> Hitting Start battle also drops you into fullscreen automatically — no separate step needed. There's also a Start battle button floating right on the battlefield itself, so if you go fullscreen first, you're never stuck without a way to kick things off. Trio (sniper/shotgun/burst) is the default loadout; Standard and Fireteam are still there in the Squad picker.</li>
 	      <li><b>Vision.</b> No god's-eye toggle -- fog always applies. Every teammate contributes its local radius plus wherever its weapon actually has line of sight; the trooper you have selected sees a little further and clearer than the rest. Setting your focus point or planning a route doesn't reveal anything by itself -- only real sightlines do. A gunshot briefly reveals the shooter's hex even through fog, since a shot is something you'd actually notice.</li>
 	      <li><b>Board colors.</b> Red hexes are enemy fire coverage or dangerous move destinations. Dark covered hexes are fog. Pulsing green hexes are safe reachable moves — a white line with arrows shows the order once you set one.</li>
 	      <li><b>Troopers.</b> RF = Rifle, SN = Sniper, SG = Shotgun, SH = Shield, BR = Burst. Each role also has a different silhouette.</li>
@@ -190,6 +191,7 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const scoreboard=document.getElementById('scoreboard'),status=document.getElementById('status'),banner=document.getElementById('banner');
 const bannerTitle=document.getElementById('bannerTitle'),bannerSub=document.getElementById('bannerSub');
 const regroupBanner=document.getElementById('regroupBanner'),regroupTitle=document.getElementById('regroupTitle'),regroupSub=document.getElementById('regroupSub'),regroupReadyBtn=document.getElementById('regroupReadyBtn');
+const setupBanner=document.getElementById('setupBanner'),setupStartBtn=document.getElementById('setupStartBtn');
 const ruleSummary=document.getElementById('ruleSummary'),advancedHint=document.getElementById('advancedHint');
 
 function allyOf(t){const f=FORMATS[settings.format]||FORMATS['1v1'];return f.ally[t]!=null?f.ally[t]:t;}
@@ -262,8 +264,8 @@ function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLa
     regroupBanner.classList.add('show');regroupTitle.textContent=`Regroup — ${Math.ceil(left/1000)}s`;
     regroupSub.textContent=`Wave ${rt.wave} done. Plan your moves${humans.length>1?`, ${readyN}/${humans.length} ready`:''} — the board still works.`;
     regroupReadyBtn.textContent=readyLabel;regroupReadyBtn.classList.toggle('active',amReady);return;}
-  rb.style.display='none';pb.style.display='';regroupBanner.classList.remove('show');
-  if(rt.phase==='setup'){lab.textContent='Setup';clock.textContent='—';pb.textContent='Start battle';pb.classList.remove('active');return;}
+  rb.style.display='none';pb.style.display='';regroupBanner.classList.remove('show');setupBanner.classList.remove('show');
+  if(rt.phase==='setup'){lab.textContent='Setup';clock.textContent='—';pb.textContent='Start battle';pb.classList.remove('active');setupBanner.classList.add('show');return;}
   const left=Math.max(0,WAVE_MS-rt.phaseMs);lab.textContent=`Wave ${rt.wave}`;clock.textContent=`${Math.ceil(left/1000)}s`;pb.textContent=rt.running?'Pause sim':'Run sim';pb.classList.toggle('active',rt.running);}
 function refreshReach(){ensureSelection();reachMap=new Map();if(S&&S.sel!=null&&!busy){const u=units[S.sel];if(u&&u.alive&&isMyTeam(u.team))reachMap=pathReach(S.sel);}renderAP();renderScore();renderStatus();}
 
@@ -382,6 +384,7 @@ async function toggleBattlefieldFullscreen(){const st=document.getElementById('s
 document.getElementById('pass').addEventListener('click',()=>toggleRun());
 document.getElementById('readyBtn').addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
 regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
+setupStartBtn.addEventListener('click',()=>toggleRun());
 document.getElementById('fsBtn').addEventListener('click',()=>toggleBattlefieldFullscreen());
 document.getElementById('newGame').addEventListener('click',newGame);
 document.getElementById('bannerBtn').addEventListener('click',newGame);
