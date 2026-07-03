@@ -1,2 +1,6 @@
-# Local Netlify folder
+.DS_Store
 .netlify
+.netlify/
+# Local Netlify folder
+app/ios/
+app/node_modules/

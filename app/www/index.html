@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#080c18" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Hex Squad Lanes" />
+<meta name="format-detection" content="telephone=no" />
+<title>Hex Squad Lanes</title>
+<link rel="icon" href="data:," />
+<style>
+  :root{--bg:#080c18;--panel:#0e1426;--panel2:#131b30;--ink:#e8edf9;--muted:#8e9ab8;--line:rgba(255,255,255,.08)}
+  *{box-sizing:border-box}html,body{margin:0;min-height:100%}
+  body{background:radial-gradient(1200px 700px at 18% -10%,#11203f 0%,transparent 55%),radial-gradient(1000px 600px at 112% 8%,#2a1033 0%,transparent 50%),var(--bg);
+    color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;display:flex;justify-content:center;
+    padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(36px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    background-attachment:fixed;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
+  .btn,.seg button,details summary{touch-action:manipulation}
+  .wrap{width:100%;max-width:880px}
+  .group:has(#branchSeg){display:none}   /* app build: branch switcher is web-site navigation, meaningless inside the app */
+  header.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{font-size:22px;letter-spacing:0;margin:0;font-weight:800;background:linear-gradient(90deg,#22d3ee,#a78bfa 60%,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:var(--muted);font-size:12.5px}
+  .setup-panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin:11px 0 8px}
+  .setup-main{display:grid;grid-template-columns:minmax(220px,1fr) minmax(250px,1.15fr) auto;gap:10px 14px;align-items:center}
+  .setup-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.seat-group{grid-column:1 / -1}.seat-row{display:flex;gap:6px;flex-wrap:wrap}
+  .controls,.advanced-grid{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  .group{display:flex;align-items:center;gap:7px}.group>label{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:0}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:6px 9px;font:inherit;font-size:12px;cursor:pointer}
+  .seg button+button{border-left:1px solid var(--line)}.seg button.active{background:linear-gradient(180deg,#243152,#1a2440);color:#fff;font-weight:700}
+  .btn{appearance:none;border:0;border-radius:8px;cursor:pointer;color:#06121f;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;background:linear-gradient(180deg,#5ee0f0,#22d3ee)}
+  .btn.ghost{background:var(--panel2);color:#cfe0ff;border:1px solid var(--line)}
+  .btn.ghost.active{background:linear-gradient(180deg,#f5c85a,#e0a93d);color:#2a1c06;border-color:#f5c85a}
+  .rule-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:#dce6fb;font-size:12.5px;min-height:52px}
+  .rule-card b{color:#fff}.rule-card .meta{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  .drawer{margin-top:9px;border-top:1px solid var(--line);padding-top:3px}
+  .drawer summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;cursor:pointer;list-style:none;color:#dbe3f6;font-weight:700;font-size:13px;padding:8px 0}.drawer summary::-webkit-details-marker{display:none}
+  .drawer summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:#9fb2d6;font-weight:800;margin-right:1px}.drawer[open] summary::before{content:"-"}
+  .drawer summary span:first-child{display:flex;align-items:center;gap:7px;justify-self:start}.drawer .hint{color:var(--muted);font-size:11.5px;font-weight:500;text-align:right;justify-self:end}
+  .players{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+  .pchip{display:flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px;font-size:13px;border:1px solid transparent}
+  .pchip .pdot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 8px currentColor}.pchip.cur{font-weight:800}.pchip.dead{opacity:.32;text-decoration:line-through}.pchip .you{font-size:10px;opacity:.7}
+  .barrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 2px 0}
+  .apwrap{display:flex;align-items:center;gap:7px}.aplab{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0}
+  .phaseval{color:var(--ink);font-weight:800;font-size:13px}
+  #readyBtn.active{background:linear-gradient(180deg,#8ef6b1,#4bd483);color:#052b12;border-color:#4bd483}
+  .ap{display:inline-flex;gap:4px}.ap i{width:11px;height:11px;border-radius:50%;background:#2a3450;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.ap i.on{background:radial-gradient(circle at 35% 30%,#bff0ff,#22d3ee);box-shadow:0 0 8px -1px #22d3ee}
+  .field-key{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-left:auto;color:#b8c5e2;font-size:11.5px}
+  .field-key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.field-key i{display:inline-block;flex:0 0 auto}
+  .field-key .key-line{width:22px;height:0;border-top:2px solid #fff4b8;box-shadow:0 0 7px #fff4b8}
+  .field-key .key-hex{width:13px;height:11px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border:1px solid transparent}
+  .field-key .danger{background:rgba(255,86,86,.38);box-shadow:0 0 0 1px rgba(255,86,86,.8)}
+  .field-key .move{background:rgba(90,235,140,.4);box-shadow:0 0 0 1px rgba(120,255,170,.9)}
+  .field-key .route{width:22px;height:0;border-top:3px solid #fff;box-shadow:0 0 6px #fff}
+  .field-key .fog{background:rgba(3,6,14,.84);box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+  .status{height:3.4em;overflow:hidden;margin:9px 2px 0;color:#cfd8ef;font-size:13.5px}.status b{color:#fff}.status .danger{color:#ff8a6b}.status .ok{color:#5ee0f0}
+	  .stage{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#0a1020;margin-top:10px}
+	  .stage:fullscreen{border:0;border-radius:0;margin:0;width:100vw;height:100vh;background:#050913;display:grid;place-items:center}
+	  .stage:fullscreen canvas{width:min(100vw,calc(100vh * 1040 / 760));height:min(100vh,calc(100vw * 760 / 1040))}
+	  canvas{display:block;width:min(100%,calc((100dvh - 150px) * 1040 / 760));max-width:100%;height:auto;margin:0 auto;touch-action:none;cursor:crosshair}   /* contain-fit: the board hexagon is limited by device width OR height, whichever binds (fullscreen has its own rule below) */
+  .banner{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,rgba(6,10,20,.28),rgba(6,10,20,.68));z-index:20}
+  .banner.show{display:flex}.banner h2{margin:0;font-size:30px;text-shadow:0 2px 14px #000,0 0 30px rgba(0,0,0,.85)}.banner p{margin:0;color:#dbe6ff;text-shadow:0 1px 8px #000}
+  /* small non-blocking HUD strip, not a full-stage modal -- the board underneath must stay clickable so you can still plan moves during regroup */
+  .regroup-toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;z-index:20;pointer-events:none;align-items:center;gap:12px;background:rgba(6,10,20,.78);border:1px solid rgba(255,214,140,.45);border-radius:999px;padding:8px 10px 8px 18px;box-shadow:0 6px 26px rgba(0,0,0,.55);max-width:min(94%,640px)}
+  .regroup-toast.show{display:flex}.regroup-toast-text{display:flex;flex-direction:column;gap:1px;text-align:left}
+  .regroup-toast h2{margin:0;font-size:13px;white-space:nowrap;text-shadow:0 1px 6px #000}.regroup-toast p{margin:0;font-size:11px;color:#dbe6ff;text-shadow:0 1px 6px #000}
+  .regroup-toast button{pointer-events:auto;flex-shrink:0}
+  details.help{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 16px}
+  details.help summary{cursor:pointer;padding:11px 0;font-weight:700;color:#dbe3f6;list-style:none}details.help summary::-webkit-details-marker{display:none}
+  details.help summary::before{content:"▸ ";color:var(--muted)}details.help[open] summary::before{content:"▾ "}
+  .help ul{margin:.2em 0 1em;padding-left:1.1em;color:#c4cee6}.help li{margin:.45em 0}
+  footer{color:var(--muted);font-size:12px;margin-top:12px;text-align:center}
+  @media(max-width:720px){
+    body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}.wrap{max-width:100%}header.top{gap:6px}h1{font-size:20px}.tag{font-size:12px}
+    .setup-panel{padding:9px 10px}.setup-main{grid-template-columns:1fr;gap:8px}.setup-actions{justify-content:flex-start}.seat-group{grid-column:auto}
+    .rule-card{min-height:0;padding:7px 9px}.rule-card .desc{display:none}
+    .drawer{margin-top:6px}.drawer summary{align-items:flex-start;padding:6px 0}.drawer .hint{text-align:left}.advanced-grid .group{align-items:flex-start}.field-key{margin-left:0;font-size:11px;gap:7px}.status{font-size:13px;height:6.4em}
+  }
+  .mp-status{color:var(--muted);font-size:12.5px;margin-top:7px}.mp-status b{color:var(--ink)}
+  #mpCode,#mpChatInput{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  .chat-log{max-height:120px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;display:flex;flex-direction:column;gap:3px;margin-top:8px}
+  .chat-log .chat-msg b{margin-right:5px}.chat-log .chat-sys{color:var(--muted);font-style:italic}
+  .chat-row{display:flex;gap:6px;margin-top:6px}.chat-row input{flex:1}
+  .event-feed{max-height:92px;overflow-y:auto;margin:7px 2px 0;padding:6px 9px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:11.5px;line-height:1.5;color:#aeb9d6;display:flex;flex-direction:column-reverse;gap:1px}
+  .event-feed .ef-danger{color:#ff8a6b}.event-feed .ef-ok{color:#8ec7ff}.event-feed .ef-t{color:#5a6584;margin-right:5px}
+</style>
+<script src="peerjs.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><h1>CASCADE · SQUAD</h1><span class="tag">Lanes branch · real-time command sim</span></header>
+  <section class="setup-panel" aria-label="Game setup">
+    <div class="setup-main">
+      <div class="group"><label>Branch</label><div class="seg" id="branchSeg" data-group="branch"></div></div>
+      <div class="rule-card" id="ruleSummary"></div>
+      <div class="setup-actions"><button class="btn" id="newGame">New game</button></div>
+      <div class="group seat-group"><label>Seats</label><div class="seat-row" id="seats"></div></div>
+    </div>
+    <details class="drawer" id="advanced">
+	      <summary><span>Advanced rules</span><span class="hint" id="advancedHint">Format · board · objective · cooldown</span></summary>
+      <div class="advanced-grid" id="advancedControls"></div>
+    </details>
+    <details class="drawer" id="mpDrawer">
+      <summary><span>Multiplayer</span><span class="hint" id="mpHint">Host or join a room by code</span></summary>
+      <div class="advanced-grid" id="mpSetup">
+        <div class="group"><button class="btn" id="mpHostBtn">Host game</button></div>
+        <div class="group"><input id="mpCode" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:70px;text-transform:uppercase;font:inherit;font-weight:800;letter-spacing:.12em;text-align:center;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:7px 8px"><button class="btn ghost" id="mpJoinBtn">Join</button></div>
+        <button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button>
+      </div>
+      <div id="mpStatus" class="mp-status"></div>
+      <div id="mpChatWrap" style="display:none">
+        <div id="mpChatLog" class="chat-log"></div>
+        <div class="chat-row"><input id="mpChatInput" placeholder="Message the room…" maxlength="200"><button class="btn ghost" id="mpChatSend">Send</button></div>
+      </div>
+    </details>
+  </section>
+  <div class="players" id="scoreboard"></div>
+  <div class="barrow">
+	    <div class="apwrap"><span class="aplab">Move CD</span><span class="ap" id="apdots"></span></div>
+	    <div class="apwrap"><span class="aplab" id="phaseLabel">Setup</span><span class="phaseval" id="phaseClock">—</span></div>
+	    <button class="btn ghost" id="pass">Run sim</button>
+	    <button class="btn ghost" id="readyBtn" style="display:none">Ready</button>
+	    <button class="btn ghost" id="fsBtn">Fullscreen field</button>
+	    <div class="field-key"><span><i class="key-line"></i>tracer</span><span><i class="key-hex danger"></i>red = enemy fire</span><span><i class="key-hex move"></i>green = safe move</span><span><i class="route"></i>white = order path</span><span><i class="key-hex fog"></i>dark = fog</span></div>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="event-feed" id="eventFeed"></div>
+	  <div class="stage" id="stage"><canvas id="cv" width="1040" height="760"></canvas>
+    <div class="banner" id="banner"><h2 id="bannerTitle">-</h2><p id="bannerSub"></p><button class="btn" id="bannerBtn">Play again</button></div>
+    <div class="regroup-toast" id="regroupBanner"><div class="regroup-toast-text"><h2 id="regroupTitle">Wave complete</h2><p id="regroupSub"></p></div><button class="btn" id="regroupReadyBtn">Ready</button></div>
+    <div class="regroup-toast" id="setupBanner"><div class="regroup-toast-text"><h2>Ready to deploy</h2><p>Adjust routes and coverage, then start whenever — works in fullscreen too.</p></div><button class="btn" id="setupStartBtn">Start battle</button></div>
+  </div>
+  <details class="help">
+    <summary>How to play</summary>
+    <ul>
+	      <li><b>Goal.</b> Default mode is team deathmatch: wipe every opposing alliance. CTF is still available in Advanced.</li>
+	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 30-second Regroup — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
+	      <li><b>Start battle.</b> Hitting Start battle also drops you into fullscreen automatically — no separate step needed. There's also a Start battle button floating right on the battlefield itself, so if you go fullscreen first, you're never stuck without a way to kick things off. Trio (sniper/shotgun/burst) is the default loadout; Standard and Fireteam are still there in the Squad picker.</li>
+	      <li><b>Vision.</b> No god's-eye toggle -- fog applies as long as your side is still in the fight. Every teammate contributes its local radius plus wherever its weapon actually has line of sight; the trooper you have selected sees a little further and clearer than the rest. Setting your focus point or planning a route doesn't reveal anything by itself -- only real sightlines do. A gunshot briefly reveals the shooter's hex even through fog, since a shot is something you'd actually notice. Once your whole squad is wiped, or if it's AI-vs-AI with no human seat at all, fog lifts entirely — nothing left to hide from.</li>
+	      <li><b>Board colors.</b> Red hexes are enemy fire coverage or dangerous move destinations. Dark covered hexes are fog. Pulsing green hexes are safe reachable moves — a white line with arrows shows the order once you set one.</li>
+	      <li><b>Troopers.</b> RF = Rifle, SN = Sniper, SG = Shotgun, SH = Shield, BR = Burst. Each role also has a different silhouette.</li>
+	      <li><b>Squad.</b> Pick a loadout in Advanced rules: Standard (7, the default full roster), Fireteam (5, drops a rifle and shield), or Trio (3: Sniper, Shotgun, Burst -- a small elite fireteam, Rainbow Six-style).</li>
+	      <li><b>Facing turns, it doesn't snap.</b> A unit's cone rotates toward wherever it's told to look at a limited rate (about a second for a full turn) instead of jumping instantly. Its real, currently-aimed cone (which is what combat and vision actually use) can lag behind its intent for a moment -- that's your window to catch someone mid-turn. Troopers also defend themselves: any visible enemy within ~3 hexes pulls their focus automatically -- they swing around and open up without you setting an eye line, and getting shot (even from behind) snaps their attention onto the shooter.</li>
+	      <li><b>Auto-defense has a flinch.</b> Getting hit costs a brief beat (about a third of a second) before a unit can fire back, on top of its normal reload. A surprise shot buys you a real head start.</li>
+	      <li><b>Spray weapons.</b> Shotgun and Burst (Tommy gun) fire 3 rounds per trigger pull instead of one clean shot. Each round independently picks a target among whoever's in cone right now, weighted by how easy a shot it is -- one enemy in the open eats all 3, several enemies means the rounds spread across them. Burst holds a medium range/cone (a focused 3-round burst); Shotgun is wide and close (a genuine buckshot spray).</li>
+	      <li><b>Facing.</b> Each unit snaps to one of 12 aim positions around the hex, covering sides and corners instead of only six lanes.</li>
+	      <li><b>Coverage.</b> Each weapon has its own cone: snipers watch a narrow long slice, rifles hold a medium lane, and shotgun/shield units cover wider short arcs. A marching unit's cone narrows a little — still open, but holding position aims better.</li>
+      <li><b>Partial cover caps the odds.</b> A wall corner poking into your sightline doesn't just block or not-block a shot — it's measured across the target hex. Can only see 20% of them past that corner? The shot's capped at roughly a 20% chance no matter how good the angle or range otherwise looks. Fully hidden behind a wall, no shot at all.</li>
+	      <li><b>Cover is directional.</b> A wall only counts as cover if it's actually on the side facing the shooter — tucking in behind a bunker works, but it won't save you from a flank or a shot from your unprotected side. Stand out in the open with no cover and no allies nearby and you're now hit almost every trigger pull someone gets a bead on you — don't linger in open ground.</li>
+	      <li><b>Peek around the corner.</b> Firing with a wall of your own tucked against the hex you're standing in, angled toward whoever you're shooting at, braces the shot for up to +20% accuracy — the same corner that's covering you from their return fire also steadies your aim.</li>
+	      <li><b>Focus lock vs. movement — visually distinct.</b> A unit's <b>move order</b> draws as a solid, team-colored line with arrowheads pointing the way, a ring at the destination, and a faint ghost trooper standing there — so your squad's planned end formation is readable at a glance, not just the paths. Its <b>line-of-sight focus</b> draws as a fine amber dotted line ending in an eye mark that glides to a new target instead of snapping there. Only the selected unit's coverage renders, as plain hex highlights (no cone shape) — direct data instead of a wedge drawn over the map.</li>
+	      <li><b>Movement.</b> Movement is route-based, one hex at a time; units can't stand on or pass through any occupied hex, ally or enemy. Default battlefield pace is a two-second march between steps.</li>
+	      <li><b>Sprint vs. march.</b> Tap a destination hex for a standard march: it can still fire while underway and is 20% harder to hit while moving. Drag out a hand-traced route instead and the unit sprints there: legs pump hard, a full 2-hex sprint covers all that ground in about the time of one march step, it's 45% harder to hit while moving, but it can't fire a shot until it stops. March to hold a firing lane while repositioning; sprint to close distance or slide into the next bit of cover before someone gets a clean shot.</li>
+	      <li><b>Cohesion — a sweet spot, not "more is always better."</b> Two adjacent allies is the peak bonus; stack up 4+ deep and the bonus tapers off and then goes negative — you're in each other's way and an easy cluster to hit, on top of literally not being able to fire through a teammate. A nearby Shield unit gives everyone around it extra protection beyond a normal trooper, offsetting its own short range. Ally links render as a faint dotted mesh behind your move/focus lines so they don't compete for attention.</li>
+	      <li><b>Flanking.</b> A shot arriving from outside a unit's own facing arc (more than 90° off where it's watching) catches it off guard: +50% hit chance. A flanking hit's tracer flashes magenta and is tagged FLANK instead of the usual pale gold.</li>
+	      <li><b>Self-defense.</b> Units fire automatically when enemies enter their coverage cone. If caught in danger without a shot, they may evade to safer cover.</li>
+	      <li><b>Cooldown rings.</b> The gold ring sweeping clockwise is move cooldown; the orange ring sweeping the other way is fire cooldown. Both can show at once.</li>
+	      <li><b>Tracers.</b> Every shot sends a bright laser segment floating from shooter to target — the farther the shot, the longer it takes to arrive, so a sniper's bolt gives you real time to see it coming.</li>
+	      <li><b>Bullets travel for real.</b> A shot's hit/miss doesn't land the instant it's fired — damage only applies once the tracer actually reaches the target hex. Sprint or step off that hex before it arrives and the shot whiffs, no matter how good the odds looked at the moment of firing.</li>
+      <li><b>Damage.</b> Hits chip health; a unit is removed at 0 HP. Snipers and close shotguns/bursts hit harder; rifles pressure steadily; shields survive longer but only carry a weak sidearm. Snipers reload slower than the other roles and fumble badly up close (35-60% accuracy inside 2 hexes) -- their range and accuracy come at a real close-quarters cost.</li>
+      <li><b>Map fairness.</b> Every squad is guaranteed at least a small bunker in front of its spawn. Distinct wall clusters stay separated instead of fusing into one mega-wall, and a couple of narrow winding corridors get carved into each map to crawl through.</li>
+      <li><b>Hit math.</b> Adjacent shots are near certain. Snipers keep accuracy at range with narrow coverage, rifles are balanced, shotguns are broader and close, and shields have a weak wide sidearm cone.</li>
+      <li><b>Controls.</b> Tap a unit to select it. Tap a glowing hex to march there; drag across glowing hexes to sprint along a hand-traced route instead. Drag from a selected unit to point its line of sight.</li>
+      <li><b>Explosions.</b> Optional and experimental: a capture shoves adjacent enemies one hex away if there is room.</li>
+      <li><b>Multiplayer.</b> Host a room to get a 4-letter code, share it, and whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI). The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. If someone drops, their team reverts to AI automatically. A room chat is built in.</li>
+      <li><b>Event feed.</b> The scrolling panel above the field logs recent shots, hits, and captures, not just the single latest line in the status bar.</li>
+    </ul>
+  </details>
+	  <footer>Cascade branch: same squads, colors, and board language; different combat engine.</footer>
+</div>
+<script>
+const COLORS=[{n:'Cyan',c:'#22d3ee'},{n:'Rose',c:'#fb7185'},{n:'Amber',c:'#f5b53d'},{n:'Violet',c:'#a78bfa'},{n:'Emerald',c:'#34d399'},{n:'Coral',c:'#fb923c'}];
+const FORMATS={'1v1':{np:2,ally:[0,1]},'3-ffa':{np:3,ally:[0,1,2]},'4-ffa':{np:4,ally:[0,1,2,3]},'3v3':{np:6,ally:[0,0,0,1,1,1]}};
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const WEAP={sniper:{label:'Sniper',range:9,cone:34,baseHit:.92,falloff:.075,reload:3800},rifle:{label:'Rifle',range:5,cone:58,baseHit:.86,falloff:.15,reload:1500},shotgun:{label:'Shotgun',range:5,cone:96,baseHit:.96,falloff:.28,reload:2000,pellets:3},shield:{label:'Shield',range:4,cone:104,baseHit:.62,falloff:.2,reload:1000},burst:{label:'Burst',range:7,cone:48,baseHit:.8,falloff:.16,reload:2400,pellets:3}};   // sniper reloads much slower than the rest and fumbles up close -- its edge is long range (sweet spot ~7-8), not a knife fight. shotgun/burst spray `pellets` rounds per trigger pull, each independently resolved against whichever enemies are in cone
+const UNIT_HP={sniper:3,rifle:4,shotgun:4,shield:5,burst:4};
+const SQUAD_PRESETS={   // pick your loadout, mirroring Squad's loadout selector -- Standard is the default 7-trooper roster, Trio is a small elite fireteam (sniper/shotgun/burst, Rainbow Six-style), Fireteam is a 5-trooper middle ground
+  standard:[{type:'rifle',x:-.62,y:1},{type:'shotgun',x:.62,y:1},{type:'sniper',x:-1.18,y:0},{type:'shield',x:0,y:0},{type:'rifle',x:1.18,y:0},{type:'burst',x:-.62,y:-1},{type:'shotgun',x:.62,y:-1}],
+  trio:[{type:'sniper',x:0,y:.9},{type:'shotgun',x:-.8,y:-.4},{type:'burst',x:.8,y:-.4}],
+  fireteam:[{type:'rifle',x:-.9,y:.6},{type:'shotgun',x:.9,y:.6},{type:'sniper',x:0,y:0},{type:'burst',x:-.9,y:-.6},{type:'shield',x:.9,y:-.6}]
+};
+const CONTROL_GROUPS=[
+  {key:'format',label:'Format',options:[['1v1','1v1'],['3-ffa','3 FFA'],['4-ffa','4 FFA'],['3v3','3v3']]},
+  {key:'squad',label:'Squad',options:[['standard','Standard'],['trio','Trio'],['fireteam','Fireteam']]},
+  {key:'objective',label:'Objective',options:[['tdm','TDM'],['ctf','CTF']]},
+  {key:'board',label:'Board',options:[[6,'M'],[7,'L'],[8,'XL']]},
+  {key:'tempo',label:'Move CD',options:[[2600,'Slow'],[2000,'Normal'],[1400,'Fast']]},
+  {key:'walls',label:'Walls',options:[[6,'6'],[10,'10'],[14,'14'],[20,'20']]}
+];
+const ADVANCED_GROUPS=[{key:'explosions',label:'Explosions',options:[['off','Off'],['on','On']]}];
+const CW=1040,CH=760,cx=520,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=30000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
+let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:7,tempo:2000,walls:10,explosions:'off',seats:[false,true,true,true,true,true]};
+let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
+let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,ready:new Set()};
+let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0},eventLog=[],lastEventSeen='';   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const scoreboard=document.getElementById('scoreboard'),status=document.getElementById('status'),banner=document.getElementById('banner');
+const bannerTitle=document.getElementById('bannerTitle'),bannerSub=document.getElementById('bannerSub');
+const regroupBanner=document.getElementById('regroupBanner'),regroupTitle=document.getElementById('regroupTitle'),regroupSub=document.getElementById('regroupSub'),regroupReadyBtn=document.getElementById('regroupReadyBtn');
+const setupBanner=document.getElementById('setupBanner'),setupStartBtn=document.getElementById('setupStartBtn');
+const ruleSummary=document.getElementById('ruleSummary'),advancedHint=document.getElementById('advancedHint');
+
+function allyOf(t){const f=FORMATS[settings.format]||FORMATS['1v1'];return f.ally[t]!=null?f.ally[t]:t;}
+function key(q,r){return q+','+r;}
+function genCoords(n){const a=[];for(let q=-n;q<=n;q++)for(let r=-n;r<=n;r++)if(Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=n)a.push([q,r]);return a;}
+function buildAdj(coords){const idx=new Map();coords.forEach((c,i)=>idx.set(key(c[0],c[1]),i));return coords.map(([q,r])=>DIRS.map(([dq,dr])=>idx.get(key(q+dq,r+dr))).filter(i=>i!==undefined));}
+function hexAt(q,r){return coordIndex.get(key(q,r))??-1;}
+function hexShift(h,dir,steps=1){const c=coordsG[h];if(!c)return-1;return hexAt(c[0]+DIRS[dir][0]*steps,c[1]+DIRS[dir][1]*steps);}
+function hexDistance(a,b){const A=coordsG[a],B=coordsG[b];return Math.max(Math.abs(A[0]-B[0]),Math.abs(A[1]-B[1]),Math.abs((A[0]+A[1])-(B[0]+B[1])));}
+function layout(){coordsG=genCoords(N);coordIndex=new Map();coordsG.forEach((c,i)=>coordIndex.set(key(c[0],c[1]),i));adj=buildAdj(coordsG);
+  HEXR=Math.min((CW-64)/(Math.sqrt(3)*(2*N+1)),(CH-118)/(1.5*2*N+2),42);
+  const pts=coordsG.map(([q,r])=>({x:Math.sqrt(3)*HEXR*(q+r/2),y:1.5*HEXR*r}));
+  let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;pts.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
+  const ox=cx-(mnx+mxx)/2,oy=cy-(mny+mxy)/2;centers=pts.map(p=>({x:p.x+ox,y:p.y+oy}));boardRad=Math.max(mxx-mnx,mxy-mny)/2+HEXR;}
+function nearestHex(x,y){let bi=-1,bd=1e9;for(let i=0;i<centers.length;i++){const d=(centers[i].x-x)**2+(centers[i].y-y)**2;if(d<bd){bd=d;bi=i;}}return bi;}
+function nearestHexWithin(x,y,maxD){const i=nearestHex(x,y);return i>=0&&Math.hypot(centers[i].x-x,centers[i].y-y)<=maxD?i:-1;}
+function unitHexes(u){return [u.hex];}
+function unitAt(h,except=-1){return units.find((u,i)=>i!==except&&u.alive&&u.hex===h);}
+function isBlocked(h,except=-1){return h<0||cells[h].wall||!!unitAt(h,except);}
+function aliveUnits(t){return units.filter(u=>u.alive&&u.team===t);}
+function teamAlive(t){return aliveUnits(t).length>0;}
+function dirBetween(a,b){const A=coordsG[a],B=coordsG[b],dq=B[0]-A[0],dr=B[1]-A[1];for(let d=0;d<6;d++){const D=DIRS[d];if(D[0]===Math.sign(dq)&&D[1]===Math.sign(dr)&&Math.abs(dq)===Math.abs(dr||dq))return d;}let best=0,bd=-1;const ca=centers[a],cb=centers[b],vx=cb.x-ca.x,vy=cb.y-ca.y,L=Math.hypot(vx,vy)||1;for(let d=0;d<6;d++){const n=centers[hexShift(a,d)]||{x:ca.x+DIRS[d][0],y:ca.y+DIRS[d][1]},dx=n.x-ca.x,dy=n.y-ca.y,dl=Math.hypot(dx,dy)||1,dot=(vx/L)*(dx/dl)+(vy/L)*(dy/dl);if(dot>bd){bd=dot;best=d;}}return best;}
+function normAngle(a){const t=Math.PI*2;return ((a%t)+t)%t;}
+function angleDelta(a,b){let d=Math.abs(normAngle(a)-normAngle(b));return d>Math.PI?Math.PI*2-d:d;}
+function rotateToward(current,target,maxStep){let diff=normAngle(target-current);if(diff>Math.PI)diff-=Math.PI*2;if(Math.abs(diff)<=maxStep)return normAngle(target);return normAngle(current+Math.sign(diff)*maxStep);}
+function aimAngle(facing){return normAngle((Number(facing)||0)*(Math.PI*2/AIM_STEPS));}
+function aimDirFromVector(vx,vy){const step=Math.PI*2/AIM_STEPS;return ((Math.round(normAngle(Math.atan2(vy,vx))/step)%AIM_STEPS)+AIM_STEPS)%AIM_STEPS;}
+function dirToward(h,target){const a=centers[h],b=centers[target];return a&&b?aimDirFromVector(b.x-a.x,b.y-a.y):0;}
+function coneDeg(type){return WEAP[type]?.cone??60;}
+function coneHalf(type,moving){return coneDeg(type)*(moving?MOVING_CONE_MUL:1)*Math.PI/360;}
+function isMoving(u){return!!(u&&((u.order&&u.order.length>1)||(u.moveCooldown||0)>0));}
+function hitChance(type,dist){const w=WEAP[type];if(!w)return 0;if(type==='sniper'&&dist<=2)return dist<=1?.35:.6;if(dist<=1)return 1;return Math.max(.08,Math.min(1,w.baseHit-w.falloff*(dist-1)));}   // a sniper up close fumbles the shot -- its edge is range
+function weaponDamage(type,dist){if(type==='sniper')return dist<=2?1:dist<=4?2:dist<=6?3:4;if(type==='shotgun')return dist<=1?2:1;if(type==='burst')return dist<=2?2:1;if(type==='shield')return 1;return 1;}   // sniper ramps 1->4 dmg with range -- weak fumble up close, deadliest near its max range
+function rayBlocked(ax,ay,bx,by,fromHex,toHex,except){const steps=Math.max(2,Math.ceil(Math.hypot(bx-ax,by-ay)/(HEXR*.38))),seen=new Set();for(let i=1;i<steps;i++){const h=nearestHex(ax+(bx-ax)*i/steps,ay+(by-ay)*i/steps);if(h<0||h===fromHex||h===toHex||seen.has(h))continue;seen.add(h);if(cells[h].wall||unitAt(h,except))return true;}return false;}
+function visibleFraction(fromHex,toHex,except=-1){const a=centers[fromHex],b=centers[toHex];if(!a||!b)return 0;let clear=0,total=0;for(let k=-1;k<6;k++){const dx=k<0?0:Math.cos(k*Math.PI/3)*HEXR*.55,dy=k<0?0:Math.sin(k*Math.PI/3)*HEXR*.55;total++;if(!rayBlocked(a.x,a.y,b.x+dx,b.y+dy,fromHex,toHex,except))clear++;}return clear/total;}   // samples the hex's center plus 6 points across its face -- a wall corner that eclipses most of those sightlines caps the shot near that same fraction, instead of an all-or-nothing block
+function coverageInfo(shooter,targetHex,facing){if(!shooter||!shooter.alive||shooter.hex===targetHex)return null;const w=WEAP[shooter.type],a=centers[shooter.hex],b=centers[targetHex],half=coneHalf(shooter.type,isMoving(shooter));if(!w||!a||!b||w.range<=0||cells[targetHex].wall)return null;const dist=hexDistance(shooter.hex,targetHex);if(dist<1||dist>w.range)return null;
+  const aimA=facing!=null?aimAngle(facing):(shooter.faceAngle??aimAngle(shooter.facing));   // real combat/vision use the unit's live (rotating) angle, not the instantly-set target facing -- an explicit `facing` override is for hypothetical "what if I faced this way" checks (AI planning, drag preview)
+  const diff=angleDelta(aimA,Math.atan2(b.y-a.y,b.x-a.x));if(diff>half+.001)return null;const vis=visibleFraction(shooter.hex,targetHex,units.indexOf(shooter));if(vis<=0)return null;const edge=diff/half,peek=coverAt(shooter.hex,targetHex),peekMul=1+Math.min(.2,peek*.08),chance=Math.max(.05,Math.min(hitChance(shooter.type,dist)*(1-edge*.18)*peekMul,vis));return{dist,chance,edge,cone:coneDeg(shooter.type),visibility:Number(vis.toFixed(2)),peek:peek>0};}   // a wall tucked against the shooter's own hex, angled toward this target, reads as bracing around the hex's corner to take a steadier shot -- up to +20% accuracy. The matching defense side (harder to hit while tucked behind your own corner) already exists via tacticalDefense's directional cover
+function coverageHexes(u,facing){if(!u||!u.alive)return[];const out=[];for(let h=0;h<cells.length;h++){const info=coverageInfo(u,h,facing);if(info)out.push({hex:h,...info});}out.sort((a,b)=>a.dist-b.dist||a.edge-b.edge||a.hex-b.hex);return out;}
+function laneHexes(u,facing){return coverageHexes(u,facing).map(c=>c.hex);}
+function allySupportAt(team,h,except=-1){let n1=0,n2=0,shieldBonus=0;for(let i=0;i<units.length;i++){const u=units[i];if(i===except||!u.alive||allyOf(u.team)!==allyOf(team))continue;const d=hexDistance(u.hex,h);
+    if(d===1){n1++;if(u.type==='shield')shieldBonus+=.6;}else if(d===2){n2+=.45;if(u.type==='shield')shieldBonus+=.25;}}
+  const clump=n1<=2?n1:Math.max(-1.4,2-(n1-2)*.8);   // 2 adjacent allies is the sweet spot -- past that you're blocking each other's shots, so the bonus tapers and then goes negative
+  return clump+n2+shieldBonus;}   // a shield ally adds extra support beyond a normal trooper -- its short range is offset by making everyone near it harder to hit
+function overwatchAt(team,h,except=-1){let n=0;for(let i=0;i<units.length;i++){const u=units[i];if(i===except||!u.alive||allyOf(u.team)!==allyOf(team))continue;if(coverageInfo(u,h))n++;}return n;}
+function coverAt(h,fromHex){const wallNeighbors=(adj[h]||[]).filter(k=>cells[k]&&cells[k].wall);const c=centers[h],s=fromHex!=null?centers[fromHex]:null;if(!c||!s)return wallNeighbors.length;const toShooter={x:s.x-c.x,y:s.y-c.y};return wallNeighbors.filter(k=>{const kc=centers[k];if(!kc)return false;const toWall={x:kc.x-c.x,y:kc.y-c.y};return toShooter.x*toWall.x+toShooter.y*toWall.y>0;}).length;}   // only a wall on the side facing the shooter counts as cover -- peek-from-behind-a-bunker, not "any wall nearby". No fromHex (general position scoring) falls back to counting every adjacent wall
+function exposureAt(h){return Math.max(0,(adj[h]||[]).filter(k=>!cells[k]?.wall&&!unitAt(k)).length-2);}
+function tacticalDefense(team,h,except=-1,fromHex){const support=allySupportAt(team,h,except),overwatch=overwatchAt(team,h,except),cover=coverAt(h,fromHex),exposure=exposureAt(h),isolated=support<.5&&overwatch<1;const reduction=Math.min(.48,support*.075+overwatch*.07+cover*.045+(isolated?0:.04)),exposurePenalty=Math.min(.6,exposure*.1+(isolated?.24:0));return{support:Number(support.toFixed(2)),overwatch,cover,exposure,isolated,reduction:Number(reduction.toFixed(3)),exposurePenalty:Number(exposurePenalty.toFixed(3))};}   // exposurePenalty ceiling raised .28->.6 -- a stationary, isolated, uncovered trooper in the open is now hit almost every trigger pull
+function formationScore(team,h,except=-1){const t=tacticalDefense(team,h,except);return t.support*16+t.overwatch*13+t.cover*7-t.exposure*8-(t.isolated?26:0);}
+function coverInfo(shooter,targetHex,facing){const info=coverageInfo(shooter,targetHex,facing);if(!info)return null;const target=unitAt(targetHex,units.indexOf(shooter));if(target){const ti=units.indexOf(target),def=tacticalDefense(target.team,targetHex,ti,shooter.hex);info.tactical=def;
+    const targetAim=target.faceAngle??aimAngle(target.facing),flankAngle=angleDelta(targetAim,aimAngle(dirToward(targetHex,shooter.hex)));info.flanked=flankAngle>Math.PI/2+.05;   // uses the target's REAL current angle, not its turn-target -- mid-rotation, a shot from the side it hasn't caught up to yet is a genuine flank
+    const dodge=target.sprinting?.55:isMoving(target)?.8:1;   // sprinting (drag-a-path) target: -45% hit chance; marching (tap-to-move) target: -20%; stationary: no dodge
+    info.chance=Math.max(.05,Math.min(1,info.chance*(1-def.reduction+def.exposurePenalty)*(info.flanked?1.5:1)*dodge));}return info;}
+function isEnemyCovered(team,h){return units.some(u=>u.alive&&allyOf(u.team)!==allyOf(team)&&coverInfo(u,h));}
+function canStand(h,ui){return h>=0&&!cells[h].wall&&!unitAt(h,ui);}
+function pathReach(ui){const u=units[ui],seen=new Set([u.hex]),paths=new Map(),front=[u.hex];for(let step=0;step<MOVERANGE;step++){const next=[];for(const h of front){for(const k of adj[h]){if(seen.has(k)||!canStand(k,ui))continue;seen.add(k);const prev=paths.get(h)||[u.hex];const path=prev.concat(k);paths.set(k,path);next.push(k);}}front.splice(0,front.length,...next);}return paths;}
+function ensureSelection(){if(!S||S.over)return;const u=S.sel!=null?units[S.sel]:null;if(!u||!u.alive||!isMyTeam(u.team)){const mine=units.filter(x=>x.alive&&isMyTeam(x.team));S.sel=mine.length?units.indexOf(mine[0]):null;}if(S.sel!=null&&units[S.sel])S.current=units[S.sel].team;}
+function isHumanTeam(t){return S&&S.ai&&S.ai[t]===false;}
+function isMyTeam(t){if(mp.active)return t===mp.myTeam;return isHumanTeam(t);}   // "can THIS device see/control this team" -- distinct from isHumanTeam ("is anyone controlling it") once real opponents exist over the network
+function humanTeamsAlive(){const out=[];if(!S)return out;for(let t=0;t<S.players;t++)if(isHumanTeam(t)&&teamAlive(t))out.push(t);return out;}
+function allHumanReady(){const h=humanTeamsAlive();return h.length===0||h.every(t=>rt.ready.has(t));}
+function startWave(){if(!S)return;rt.phase='combat';rt.phaseMs=0;rt.running=true;rt.wave=(rt.wave||0)+1;rt.ready.clear();lastEvent=`Wave ${rt.wave} begins — sim running.`;renderAP();renderStatus();}
+function enterRegroup(){if(!S)return;rt.phase='regroup';rt.phaseMs=0;rt.running=false;rt.ready.clear();lastEvent='Wave over — 30s to regroup, then the sim resumes.';renderAP();renderStatus();}
+function markReady(forceTeam){if(!S||S.over||rt.phase!=='regroup')return;const t=forceTeam!=null?forceTeam:S.current;if(forceTeam==null&&!isMyTeam(t))return;if(rt.ready.has(t))rt.ready.delete(t);else rt.ready.add(t);lastEvent=`${COLORS[t].n} commander ${rt.ready.has(t)?'ready':'still planning'}.`;renderAP();renderStatus();if(allHumanReady())startWave();}   // forceTeam: host applying a network ready-request on behalf of a connected peer's team
+function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLabel'),clock=document.getElementById('phaseClock'),pb=document.getElementById('pass'),rb=document.getElementById('readyBtn');if(!lab||!clock||!pb||!rb)return;
+  if(rt.phase==='regroup'&&!S.over){const left=Math.max(0,REGROUP_MS-rt.phaseMs),humans=humanTeamsAlive(),readyN=humans.filter(t=>rt.ready.has(t)).length,mine=S.current,amReady=isHumanTeam(mine)&&rt.ready.has(mine);
+    lab.textContent='Regroup';clock.textContent=`${Math.ceil(left/1000)}s`;pb.style.display='none';rb.style.display='';
+    const readyLabel=humans.length>1?`${amReady?'Ready ✓':'Ready'} (${readyN}/${humans.length})`:(amReady?'Ready ✓':'Ready');
+    rb.textContent=readyLabel;rb.classList.toggle('active',amReady);
+    regroupBanner.classList.add('show');regroupTitle.textContent=`Regroup — ${Math.ceil(left/1000)}s`;
+    regroupSub.textContent=`Wave ${rt.wave} done. Plan your moves${humans.length>1?`, ${readyN}/${humans.length} ready`:''} — the board still works.`;
+    regroupReadyBtn.textContent=readyLabel;regroupReadyBtn.classList.toggle('active',amReady);return;}
+  rb.style.display='none';pb.style.display='';regroupBanner.classList.remove('show');setupBanner.classList.remove('show');
+  if(rt.phase==='setup'){lab.textContent='Setup';clock.textContent='—';pb.textContent='Start battle';pb.classList.remove('active');setupBanner.classList.add('show');return;}
+  const left=Math.max(0,WAVE_MS-rt.phaseMs);lab.textContent=`Wave ${rt.wave}`;clock.textContent=`${Math.ceil(left/1000)}s`;pb.textContent=rt.running?'Pause sim':'Run sim';pb.classList.toggle('active',rt.running);}
+function refreshReach(){ensureSelection();reachMap=new Map();if(S&&S.sel!=null&&!busy){const u=units[S.sel];if(u&&u.alive&&isMyTeam(u.team))reachMap=pathReach(S.sel);}renderAP();renderScore();renderStatus();}
+
+function randomOpenNear(x,y,used){let h=nearestHex(x,y),guard=0;while((used.has(h)||cells[h].wall||unitAt(h))&&guard++<80){const n=adj[h].filter(k=>!used.has(k)&&!cells[k].wall&&!unitAt(k));h=n.length?n[(Math.random()*n.length)|0]:nearestHex(x+(Math.random()-.5)*HEXR*6,y+(Math.random()-.5)*HEXR*6);}return h;}
+function growCluster(size,center,occ,seed){if(seed==null){let guard=0;seed=-1;while(guard++<300){const i=(Math.random()*cells.length)|0;if(i!==center&&!cells[i].wall&&!occ(i)){seed=i;break;}}if(seed<0)return null;}   // BFS-grow a contiguous blob of `size` hexes from a seed (random if none given, or a targeted spot near a specific team) -> reads as a bunker, not scattered rubble
+  else if(seed<0||seed===center||cells[seed].wall||occ(seed))return null;
+  const set=new Set([seed]);while(set.size<size){const frontier=[];for(const h of set)for(const k of adj[h])if(k!==center&&!set.has(k)&&!cells[k].wall&&!occ(k))frontier.push(k);if(!frontier.length)break;set.add(frontier[(Math.random()*frontier.length)|0]);}return[...set];}
+function touchesForeignWall(group){return group.some(h=>adj[h].some(k=>cells[k].wall&&!group.includes(k)));}   // reject a placement that would fuse into an existing wall/bunker instead of reading as its own distinct feature
+function placeTeamBunker(t,occ,center){   // guarantee at least one bunker in front of every team, so nobody spawns with zero cover
+  const hc=homes[t],cc=centers[hc],dx=cx-cc.x,dy=cy-cc.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  const distTries=[1.7,1.3,2.1,1,2.5,.8],perpTries=[0,.7,-.7,1.4,-1.4];
+  for(const size of [3,2,1])for(const dm of distTries)for(const pm of perpTries){
+    const sx=cc.x+dx/L*HEXR*dm+nx*HEXR*pm,sy=cc.y+dy/L*HEXR*dm+ny*HEXR*pm,seed=nearestHex(sx,sy);
+    if(seed<0||seed===center||occ(seed)||cells[seed].wall||adj[seed].some(occ))continue;
+    const cluster=growCluster(size,center,occ,seed);
+    if(!cluster||cluster.length<size||cluster.some(h=>adj[h].some(occ))||touchesForeignWall(cluster))continue;
+    const wtype=Math.random()<.3?1:0;for(const h of cluster){cells[h].wall=true;cells[h].wtype=wtype;}
+    return cluster.length;
+  }
+  return 0;
+}
+function carveCorridor(center,occ){   // a short winding 1-wide hallway flanked by walls -- a little maze to crawl through
+  const clear=h=>!cells[h].wall&&!adj[h].some(k=>cells[k].wall);   // stay a hex away from any existing wall so the corridor reads as its own feature, not an extension of a bunker
+  let guard=0,start=-1;while(guard++<200){const i=(Math.random()*cells.length)|0;if(i!==center&&clear(i)&&!occ(i)){start=i;break;}}
+  if(start<0)return 0;
+  const len=5+(Math.random()*4|0),path=[start],visited=new Set([start]);let cur=start;
+  for(let step=0;step<len;step++){const opts=adj[cur].filter(k=>k!==center&&clear(k)&&!occ(k)&&!visited.has(k));if(!opts.length)break;const next=opts[(Math.random()*opts.length)|0];path.push(next);visited.add(next);cur=next;}
+  if(path.length<4)return 0;
+  const flank=new Set();for(const h of path)for(const k of adj[h]){if(path.includes(k)||k===center||occ(k)||cells[k].wall||adj[k].some(m=>cells[m].wall))continue;flank.add(k);}   // a flank hex 1 ring out from the path can still land next to a pre-existing wall even though the path itself stayed clear -- drop it rather than let the corridor silently fuse onto that wall
+  let placed=0;for(const h of flank){if(!cells[h].wall){cells[h].wall=true;cells[h].wtype=Math.random()<.2?1:0;placed++;}}
+  return placed;
+}
+function newGame(){if(mp.active&&!mp.isHost){lastEvent='Only the host can start a new game.';renderStatus();return;}
+  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0}));units=[];homes=[];flag=null;reachMap=new Map();busy=false;pathDrag=false;dragPath=[];fx=[];shotFx=[];lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,ready:new Set()};
+  const center=hexAt(0,0),used=new Set(),slots=SQUAD_PRESETS[settings.squad]||SQUAD_PRESETS.standard;
+  for(let t=0;t<settings.players;t++){const ang=(settings.players===6?0:Math.PI/2)+2*Math.PI*t/settings.players,bx=cx+Math.cos(ang)*boardRad*.78,by=cy+Math.sin(ang)*boardRad*.78,perp=ang+Math.PI/2,fx=-Math.cos(ang),fy=-Math.sin(ang),px=Math.cos(perp),py=Math.sin(perp);
+    const teamHexes=[];for(let i=0;i<slots.length;i++){const slot=slots[i],tx=bx+slot.x*HEXR*1.28*px+slot.y*HEXR*1.24*fx,ty=by+slot.x*HEXR*1.28*py+slot.y*HEXR*1.24*fy,h=randomOpenNear(tx,ty,used),hp=UNIT_HP[slot.type]||4,initFacing=dirToward(h,center);used.add(h);teamHexes.push(h);units.push({team:t,type:slot.type,hex:h,focus:center,focusSource:'auto',facing:initFacing,faceAngle:aimAngle(initFacing),alive:true,hp,maxHp:hp,reacted:false,reactCd:0,cooldown:0,moveCooldown:0,order:[],state:'hold',userOrder:false,think:0,sprinting:false});}
+    let mx=0,my=0;teamHexes.forEach(h=>{mx+=centers[h].x;my+=centers[h].y;});homes[t]=nearestHex(mx/teamHexes.length,my/teamHexes.length);}
+  const occ=h=>used.has(h);
+  for(let t=0;t<settings.players;t++)placeTeamBunker(t,occ,center);   // guaranteed cover in front of every team -- the old version placed 3 independent single hexes with no retry, so some teams could end up with nothing
+  let want=settings.walls,guard=0;while(want>0&&guard++<3000){const size=Math.random()<.5?3:5,cluster=growCluster(size,center,occ);if(!cluster||cluster.length<size)continue;
+    const mirror=[];let ok=true;for(const i of cluster){const q=coordsG[i][0],r=coordsG[i][1],j=hexAt(-q,-r);if(j<0||j===center||cluster.includes(j)||cells[j].wall||occ(j)){ok=false;break;}mirror.push(j);}
+    if(!ok||cluster.some(i=>adj[i].some(occ))||mirror.some(j=>adj[j].some(occ))||touchesForeignWall([...cluster,...mirror]))continue;
+    const wtype=Math.random()<.25?1:0;for(const i of cluster){cells[i].wall=true;cells[i].wtype=wtype;}for(const j of mirror){cells[j].wall=true;cells[j].wtype=wtype;}want-=cluster.length+mirror.length;}   // bunkers come in mirrored pairs (180° symmetry) so neither side gets better cover; touchesForeignWall keeps separate bunkers from fusing into one mega-wall
+  guard=0;while(want>0&&guard++<1500){const i=(Math.random()*cells.length)|0,q=coordsG[i][0],r=coordsG[i][1],j=hexAt(-q,-r);if(i===center||j<0||j===i||cells[i].wall||cells[j].wall||occ(i)||occ(j)||adj[i].some(occ)||adj[j].some(occ))continue;cells[i].wall=true;cells[j].wall=true;cells[i].wtype=cells[j].wtype=Math.random()<.25?1:0;want-=2;}   // cramped boards can't always fit a 3/5-cluster — spend whatever budget is left as single-hex pairs so walls still hit the target count
+  const corridorTries=N>=8?3:N>=7?2:1;for(let k=0;k<corridorTries;k++)carveCorridor(center,occ);   // a couple of narrow winding hallways per map to crawl through
+  // Fortified but readable center approaches.
+  for(let d=0;d<6;d+=2){const h=hexShift(center,d,2);if(h>=0&&!occ(h)){cells[h].wall=true;cells[h].wtype=0;}}
+  flag=settings.objective==='ctf'?{hex:center,carrier:null,captured:false}:null;
+  S={current:0,players:settings.players,ai:settings.seats.slice(0,settings.players),sel:0,over:false,winner:null};
+  banner.classList.remove('show');beginTurn();}
+function beginTurn(){if(S.over)return;const mine=units.filter(u=>u.alive&&isMyTeam(u.team));S.sel=mine.length?units.indexOf(mine[0]):0;refreshReach();}
+
+function checkFlag(){if(settings.objective!=='ctf'||!flag)return;if(flag.carrier!=null){const c=units[flag.carrier];if(!c||!c.alive){flag.carrier=null;}else{flag.hex=c.hex;if(c.hex===homes[c.team]){S.over=true;S.winner=c.team;flag.captured=true;showBanner();}}}if(flag.carrier==null){for(let i=0;i<units.length;i++){const u=units[i];if(u.alive&&u.hex===flag.hex){flag.carrier=i;break;}}}}
+function checkWipe(){const live=new Set();units.forEach(u=>{if(u.alive)live.add(allyOf(u.team));});if(live.size<=1){let w=S.current;units.forEach(u=>{if(u.alive)w=u.team;});S.over=true;S.winner=w;showBanner();}}
+function showBanner(){renderScore();renderAP();bannerTitle.textContent=`${COLORS[S.winner].n} wins`;bannerTitle.style.color=COLORS[S.winner].c;bannerSub.textContent=flag&&flag.captured?'Flag secured.':'Team deathmatch complete.';banner.classList.add('show');}
+
+function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex;v.maxHp=max;v.hp=Math.max(0,(v.hp??max)-Math.max(1,dmg||1));v.reactCd=REACT_DELAY_MS;setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${Math.max(1,dmg||1)} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
+function captureUnit(victimIndex,shooterIndex,msg){const v=units[victimIndex],s=units[shooterIndex];if(!v||!v.alive)return;v.alive=false;v.hp=0;lastEvent=msg||`${COLORS[s.team].n} ${WEAP[s.type].label} captured ${COLORS[v.team].n} ${WEAP[v.type].label}.`;fx.push({hex:v.hex,t:performance.now(),col:s?COLORS[s.team].c:'#fff',big:true});if(flag&&flag.carrier===victimIndex){flag.carrier=null;flag.hex=v.hex;}if(s&&settings.explosions==='on')shockwave(v.hex,s.team);checkWipe();refreshReach();draw();}
+function shockwave(origin,team){for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||allyOf(u.team)===allyOf(team)||hexDistance(origin,u.hex)!==1)continue;const d=dirBetween(origin,u.hex),to=hexShift(u.hex,d);if(canStand(to,i)){u.hex=to;u.facing=(d*2)%AIM_STEPS;fx.push({hex:to,t:performance.now(),col:'#f5b53d'});if(flag&&flag.carrier===i)flag.hex=to;}}}
+function setFocusHex(ui,h,source='user'){const u=units[ui];if(!u||!u.alive||h<0||busy)return;setUnitFocus(u,h);u.focusSource=source;u.facing=dirToward(u.hex,h);lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} focus-locks hex ${h}; its cone will swivel while marching.`;refreshReach();draw();}
+function pivotSelected(dir){const u=units[S.sel];if(!u||!u.alive||busy)return;const a=aimAngle(dir),range=WEAP[u.type]?.range||3,c=centers[u.hex],h=nearestHex(c.x+Math.cos(a)*HEXR*1.55*range,c.y+Math.sin(a)*HEXR*1.55*range);setFocusHex(S.sel,h);}
+
+function setMoveOrder(ui,path,user=true,sprint=false){const u=units[ui];if(!u||!u.alive||!Array.isArray(path)||path.length<2)return;const base=Number(settings.tempo||2000);u.order=path.slice();u.userOrder=!!user;u.sprinting=!!sprint;u.moveStepMs=sprint?Math.max(90,base/MOVERANGE):base;u.state=user?(sprint?'sprint':'ordered'):'maneuver';u.think=THINK_MS;if((u.moveCooldown||0)<=0)u.moveCooldown=u.moveStepMs;if(user)lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} ${sprint?'sprints':'route set'} (${path.length-1} hex${path.length===2?'':'es'}).`;refreshReach();}   // sprint per-hex pace is fixed (not scaled by this order's actual length) so a full MOVERANGE-length sprint covers all 3 hexes in about one march-hex interval, and shorter sprints finish even faster -- a real full-tilt sprint, not a slightly-quicker march
+function toggleRun(force){if(!S||S.over)return;if(mp.active&&!mp.isHost){lastEvent='Only the host controls the sim.';renderStatus();return;}if(rt.phase==='setup'){startWave();const st=document.getElementById('stage');if(document.fullscreenElement!==st)st.requestFullscreen?.().catch(()=>{});return;}if(rt.phase==='regroup')return;rt.running=force==null?!rt.running:!!force;lastEvent=rt.running?'Simulation running. Units march, hold formation, and defend themselves.':'Simulation paused. Adjust routes and coverage cones.';renderAP();renderStatus();}
+function allTargetsFor(shooter){const out=[];for(let i=0;i<units.length;i++){const target=units[i];if(!target.alive||allyOf(target.team)===allyOf(shooter.team))continue;const info=coverInfo(shooter,target.hex);if(info)out.push({i,target,info});}return out;}
+function bestTargetFor(shooter){const all=allTargetsFor(shooter);if(!all.length)return null;let best=all[0];for(const c of all)if(c.info.dist<best.info.dist)best=c;return best;}
+function fireAt(si,ti,info){const s=units[si],t=units[ti];if(!s||!t||!s.alive||!t.alive)return false;const from=s.hex,to=t.hex,hit=Math.random()<=info.chance,travelMs=Math.round(TRAVEL_BASE_MS+(info.dist||1)*TRAVEL_PER_HEX_MS),dmg=weaponDamage(s.type,info.dist);shotFx.push({from,to,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[t.team].c,t:performance.now(),chance:info.chance,shooter:si,target:ti,weapon:s.type,travelMs,life:travelMs+900,dmg,resolved:false});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to} (${Math.round(info.chance*100)}%)${info.flanked?' FLANK':''} - in flight`;renderStatus();draw();return true;}
+function resolveShotFx(now){for(const s of shotFx){if(s.resolved||now-s.t<s.travelMs)continue;s.resolved=true;const v=units[s.target],sh=units[s.shooter];if(!sh)continue;const dodged=s.hit&&(!v||!v.alive||v.hex!==s.to);
+    if(s.hit&&!dodged){damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked});}
+    else{s.hit=false;lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
+function triggerFire(si){const s=units[si];if(!s||!s.alive||s.cooldown>0||(s.reactCd||0)>0||s.sprinting)return false;   // full-sprint troopers can't fire -- the tradeoff for the big dodge bonus
+  const targets=allTargetsFor(s);if(!targets.length)return false;
+  s.cooldown=WEAP[s.type].reload||FIRE_MS;s.reacted=true;
+  const pellets=WEAP[s.type].pellets||1;
+  if(pellets<=1){let best=targets[0];for(const c of targets)if(c.info.dist<best.info.dist)best=c;fireAt(si,best.i,best.info);return true;}
+  const totalW=targets.reduce((sum,c)=>sum+c.info.chance,0)||1;   // multi-pellet: each round independently picks a target weighted by ease-of-hit -- one enemy in cone means all rounds go at them, several means it's a genuine spray
+  for(let p=0;p<pellets;p++){let r=Math.random()*totalW,pick=targets[targets.length-1];for(const c of targets){if(r<c.info.chance){pick=c;break;}r-=c.info.chance;}fireAt(si,pick.i,pick.info);}
+  return true;}
+function autoEngage(ui){const u=units[ui];if(!u||!u.alive||u.sprinting)return;   // AUTO-DEFENSE: no eye-line babysitting at close range -- any visible enemy within AUTO_ENGAGE_R pulls the unit's focus (and body-turn) onto it
+  const cur=u.focus!=null?unitAt(u.focus,ui):null;
+  if(cur&&cur.alive&&allyOf(cur.team)!==allyOf(u.team)&&hexDistance(u.hex,cur.hex)<=AUTO_ENGAGE_R&&visibleFraction(u.hex,cur.hex,ui)>0)return;   // already locked on a live close threat -- don't thrash between equidistant enemies
+  let best=-1,bd=1e9;
+  for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;const d=hexDistance(u.hex,e.hex);if(d<1||d>AUTO_ENGAGE_R||d>=bd)continue;if(visibleFraction(u.hex,e.hex,ui)<=0)continue;bd=d;best=e.hex;}
+  if(best>=0&&u.focus!==best){setUnitFocus(u,best);u.focusSource='auto';u.facing=dirToward(u.hex,best);}}
+function autoFireAll(){for(let i=0;i<units.length;i++)autoEngage(i);for(let i=0;i<units.length;i++)triggerFire(i);}
+function dangerInfoFor(ui){const u=units[ui];if(!u||!u.alive)return null;let best=null;for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;const info=coverInfo(e,u.hex);if(info&&(!best||info.dist<best.info.dist))best={i,shooter:e,info};}return best;}
+function safeStepPath(ui,danger){const u=units[ui];if(!u||!danger)return null;let best=u.hex,bscore=(isEnemyCovered(u.team,u.hex)?-60:0)+hexDistance(u.hex,danger.shooter.hex)*8+formationScore(u.team,u.hex,ui);for(const h of adj[u.hex]){if(!canStand(h,ui))continue;let score=hexDistance(h,danger.shooter.hex)*8-(isEnemyCovered(u.team,h)?85:0)+formationScore(u.team,h,ui);if(flag&&flag.carrier===ui)score-=hexDistance(h,homes[u.team])*3;if(score>bscore){bscore=score;best=h;}}return best!==u.hex?[u.hex,best]:null;}
+function maybeEvade(ui){const u=units[ui];if(!u||!u.alive)return;const danger=dangerInfoFor(ui);if(!danger)return;setUnitFocus(u,danger.shooter.hex);u.focusSource='auto';u.facing=dirToward(u.hex,u.focus);const canFight=bestTargetFor(u);if(canFight)return;const path=safeStepPath(ui,danger);if(path&&(!u.userOrder||danger.info.chance>=.65)){u.order=path;u.userOrder=false;u.sprinting=false;u.moveStepMs=Number(settings.tempo||2000);u.state='evade';lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} breaks line of sight.`;}}
+function unitRenderPos(u){if(u.animTo==null)return centers[u.hex];const t=Math.min(1,(performance.now()-u.animT0)/(u.animDur||1));if(t>=1)return centers[u.hex];const a=centers[u.animFrom],b=centers[u.animTo];if(!a||!b)return centers[u.hex];const e=1-Math.pow(1-t,3);return{x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e};}   // ease-out glide between hex centers over the move-cooldown window -- steps used to teleport, which read as choppy
+function eyeRenderPos(u){if(u.focus==null||!centers[u.focus])return null;const target=centers[u.focus];if(!u.eyeFrom||u.eyeT0==null)return target;const t=Math.min(1,(performance.now()-u.eyeT0)/EYE_TURN_MS);if(t>=1)return target;const e=1-Math.pow(1-t,3);return{x:u.eyeFrom.x+(target.x-u.eyeFrom.x)*e,y:u.eyeFrom.y+(target.y-u.eyeFrom.y)*e};}
+function setUnitFocus(u,h){if(!u||h==null||u.focus===h)return;u.eyeFrom=eyeRenderPos(u)||centers[u.focus]||centers[u.hex];u.eyeT0=performance.now();u.focus=h;}   // eye-mark glides from wherever it currently is (even mid-glide) to the new target, instead of snapping there
+function stepUnit(ui){const u=units[ui];if(!u||!u.alive||u.moveCooldown>0||!u.order||u.order.length<2)return;const from=u.hex,to=u.order[1],stepMs=u.moveStepMs||Number(settings.tempo||2000);if(!canStand(to,ui)){u.order=[];u.userOrder=false;u.sprinting=false;u.state='blocked';u.moveCooldown=stepMs*.5;return;}u.lastHex=from;u.hex=to;u.moveCooldown=stepMs;u.animFrom=from;u.animTo=to;u.animT0=performance.now();u.animDur=u.moveCooldown;if(u.focus!=null)u.facing=dirToward(u.hex,u.focus);else u.facing=dirToward(from,to);u.order.shift();u.state=u.order.length>1?(u.userOrder?(u.sprinting?'sprint':'ordered'):'maneuver'):'cooldown';if(u.order.length<=1){u.order=[];u.userOrder=false;u.sprinting=false;}fx.push({hex:u.hex,t:performance.now(),col:COLORS[u.team].c});checkFlag();}
+function aiPlanUnit(ui){const u=units[ui];if(!u||!u.alive||!S.ai[u.team])return;const target=aiTarget(u.team),paths=pathReach(ui);setUnitFocus(u,target);u.focusSource='auto';u.facing=dirToward(u.hex,target);const score=h=>{let sc=-hexDistance(h,target)*2.2+laneThreatScore(ui,h)*1.1+formationScore(u.team,h,ui);if(isEnemyCovered(u.team,h))sc-=70;if(flag&&flag.carrier===ui)sc-=hexDistance(h,homes[u.team])*7;return sc;};let best=null,bscore=-1e9;for(const [h,path] of paths){let sc=score(h);if(path.length>2)sc-=6;if(h===u.lastHex)sc-=28;if(sc>bscore){bscore=sc;best=path;}}const stay=score(u.hex)+9;if(best&&bscore>stay){const shortOrder=best.length>2?best.slice(0,2):best;setMoveOrder(ui,shortOrder,false);}else{u.state='hold';}   // hysteresis: a move must clearly beat holding position (+ don't hop straight back to the hex just vacated) -- kills the back-and-forth jitter
+}
+function updateSim(dt){if(!S||S.over)return;
+  if(mp.active&&!mp.isHost)return;   // non-host peers never simulate locally -- they only ever apply whatever the host broadcasts, so there's exactly one writer of shared game state
+  resolveShotFx(performance.now());   // runs regardless of phase so a bullet already in flight when a wave ends still resolves against real target position
+  if(rt.phase==='regroup'){rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}if(rt.phaseMs>=REGROUP_MS||allHumanReady())startWave();return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
+  if(rt.phase!=='combat'||!rt.running)return;
+  rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
+  if(rt.phaseMs>=WAVE_MS){enterRegroup();return;}   // wave's up -- auto-pause into the regroup window
+  for(const u of units){if(!u.alive)continue;u.cooldown=Math.max(0,(u.cooldown||0)-dt);u.moveCooldown=Math.max(0,(u.moveCooldown||0)-dt);u.reactCd=Math.max(0,(u.reactCd||0)-dt);u.reacted=u.cooldown>0;u.think=Math.max(0,(u.think||0)-dt);if(u.state==='cooldown'&&u.moveCooldown<=0)u.state='hold';
+    if(u.faceAngle==null)u.faceAngle=aimAngle(u.facing);u.faceAngle=rotateToward(u.faceAngle,aimAngle(u.facing),FACE_TURN_RATE*dt);}   // facing turns at a limited rate instead of snapping -- while mid-turn the unit's REAL cone lags behind where it wants to look, opening a flanking window
+  rt.think+=dt;if(rt.think>=THINK_MS){rt.think=0;for(let i=0;i<units.length;i++){maybeEvade(i);const u=units[i];if(u&&u.alive&&S.ai[u.team]&&(!u.order||u.order.length<2||u.think<=0)){aiPlanUnit(i);u.think=THINK_MS;}}}autoFireAll();for(let i=0;i<units.length;i++){stepUnit(i);autoFireAll();}checkFlag();if(!S.over)checkWipe();rt.ui+=dt;if(rt.ui>180){rt.ui=0;refreshReach();}}
+
+function aiTarget(team){const carrier=flag&&flag.carrier!=null?units[flag.carrier]:null;if(settings.objective==='ctf'&&carrier&&carrier.team===team)return homes[team];if(settings.objective==='ctf'&&flag&&flag.carrier==null)return flag.hex;let best=-1,bd=1e9;for(const u of units){if(!u.alive||allyOf(u.team)===allyOf(team))continue;for(const m of aliveUnits(team)){const d=hexDistance(m.hex,u.hex);if(d<bd){bd=d;best=u.hex;}}}return best>=0?best:hexAt(0,0);}
+function laneThreatScore(ui,hex){const u=units[ui],oldHex=u.hex;let score=0;u.hex=hex;for(const e of units){if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;if(coverInfo(u,e.hex,dirToward(hex,e.hex)))score+=10;}u.hex=oldHex;return score;}   // pass the hypothetical facing explicitly instead of mutating u.facing -- coverInfo now defaults to the unit's live rotating angle, which we don't want to disturb for a what-if check
+function xy(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*(CW/r.width),y:(e.clientY-r.top)*(CH/r.height)};}
+function shortestSubPath(fromHex,toHex,maxSteps,ui){if(fromHex===toHex)return[fromHex];const seen=new Set([fromHex]),parent=new Map();let front=[fromHex];for(let step=0;step<maxSteps;step++){const next=[];for(const h of front){for(const k of adj[h]){if(seen.has(k)||!canStand(k,ui))continue;seen.add(k);parent.set(k,h);if(k===toHex){const path=[k];let cur=k;while(cur!==fromHex){cur=parent.get(cur);path.unshift(cur);}return path;}next.push(k);}}front=next;}return null;}   // bridges a gap when the pointer skips hexes mid-drag (fast/coarse pointermove sampling) instead of silently dropping the gesture
+function extendPath(p){if(S.sel==null)return;const h=nearestHexWithin(p.x,p.y,HEXR);if(h<0)return;const idx=dragPath.indexOf(h);if(idx>=0){dragPath.length=idx+1;return;}const tail=dragPath[dragPath.length-1];if(dragPath.length-1>=MOVERANGE)return;if(adj[tail].includes(h)){if(!canStand(h,S.sel))return;dragPath.push(h);return;}const room=MOVERANGE-(dragPath.length-1),sub=shortestSubPath(tail,h,room,S.sel);if(sub)dragPath.push(...sub.slice(1));}
+function orderMove(ui,path,sprint=false){if(mp.active&&!mp.isHost){mpSendInput({action:'move',unit:ui,path,sprint});return;}setMoveOrder(ui,path,true,sprint);}
+function orderFocus(ui,hex){if(mp.active&&!mp.isHost){mpSendInput({action:'focus',unit:ui,hex});return;}setFocusHex(ui,hex);}   // non-host peers never mutate units[] directly -- they ask the host, who's the only device actually running the sim
+cv.addEventListener('pointerdown',e=>{if(!S||S.over||busy)return;down=xy(e);downUnit=false;pivotPoint=null;pathDrag=false;dragPath=[];const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)){S.sel=units.indexOf(u);S.current=u.team;downUnit=true;refreshReach();}else if(h>=0&&reachMap.has(h)&&S.sel!=null){pathDrag=true;dragPath=[units[S.sel].hex];}cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!down)return;const p=xy(e);if(pathDrag){extendPath(p);return;}if(downUnit&&Math.hypot(p.x-down.x,p.y-down.y)>14)pivotPoint=p;});
+cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),start=down,wasPath=pathDrag,path=dragPath.slice(),wasUnit=downUnit,pp=pivotPoint;down=null;pathDrag=false;dragPath=[];downUnit=false;pivotPoint=null;if(!S||S.over||busy)return;
+  if(wasPath){if(path.length>1){orderMove(S.sel,path,true);return;}const h=nearestHexWithin(up.x,up.y,HEXR);if(h>=0&&reachMap.has(h)){orderMove(S.sel,reachMap.get(h),false);return;}refreshReach();return;}
+  const h=nearestHexWithin(up.x,up.y,HEXR),u=h>=0?unitAt(h):-1;if(wasUnit&&pp){if(h>=0&&reachMap.has(h)&&units[S.sel]&&h!==units[S.sel].hex){orderMove(S.sel,reachMap.get(h),true);return;}orderFocus(S.sel,nearestHex(pp.x,pp.y));return;}   // dragging the trooper itself onto a glowing reachable hex sprints there (the intuitive "grab and drag the piece" gesture); dragging anywhere else still just re-aims, as before
+  if(u&&isMyTeam(u.team)){S.sel=units.indexOf(u);S.current=u.team;refreshReach();return;}if(h>=0&&reachMap.has(h)&&S.sel!=null){orderMove(S.sel,reachMap.get(h),false);return;}if(h>=0&&S.sel!=null&&units[S.sel]&&isMyTeam(units[S.sel].team)){orderFocus(S.sel,h);return;}renderStatus();});   // hand-traced drag = sprint (fast, no fire, big dodge); tap/click BFS path = march (slower cadence, can still fire, smaller dodge)
+function dirFromVector(vx,vy){return aimDirFromVector(vx,vy);}
+function updateFullscreenButton(){const b=document.getElementById('fsBtn');if(b)b.textContent=document.fullscreenElement===document.getElementById('stage')?'Exit fullscreen':'Fullscreen field';}
+async function toggleBattlefieldFullscreen(){const st=document.getElementById('stage');if(document.fullscreenElement===st){await document.exitFullscreen?.();return;}await st.requestFullscreen?.();draw();}
+document.getElementById('pass').addEventListener('click',()=>toggleRun());
+document.getElementById('readyBtn').addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
+regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
+setupStartBtn.addEventListener('click',()=>toggleRun());
+document.getElementById('fsBtn').addEventListener('click',()=>toggleBattlefieldFullscreen());
+document.getElementById('newGame').addEventListener('click',newGame);
+document.getElementById('bannerBtn').addEventListener('click',newGame);
+document.addEventListener('fullscreenchange',()=>{updateFullscreenButton();draw();});
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')toggleBattlefieldFullscreen();});
+
+function renderBranchControls(){const host=document.getElementById('branchSeg');if(!host)return;host.innerHTML='';[['squad','Squad'],['lanes','Lanes']].forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=l;b.addEventListener('click',()=>{if(v==='squad')location.href='index.html';else{settings.branch='lanes';markAll();renderRuleSummary();}});host.appendChild(b);});}
+function renderControlGroup(host,cfg){const group=document.createElement('div');group.className='group';const lab=document.createElement('label');lab.textContent=cfg.label;group.appendChild(lab);const seg=document.createElement('div');seg.className='seg';seg.dataset.group=cfg.key;cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);b.textContent=l;b.addEventListener('click',()=>{settings[cfg.key]=typeof v==='number'?v:String(v);if(cfg.key==='format'){settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;renderSeats();}markAll();renderRuleSummary();});seg.appendChild(b);});group.appendChild(seg);host.appendChild(group);}
+function markAll(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.group;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('active',String(settings[k])===b.dataset.v));});}
+function renderSeats(){const host=document.getElementById('seats');host.innerHTML='';for(let p=0;p<settings.players;p++){if(settings.seats[p]===undefined)settings.seats[p]=p!==0;const s=document.createElement('button');s.className='btn ghost';s.type='button';s.style.color=COLORS[p].c;s.textContent=`${COLORS[p].n}: ${settings.seats[p]?'AI':'Human'}`;s.addEventListener('click',()=>{settings.seats[p]=!settings.seats[p];renderSeats();if(S&&p<S.players){S.ai[p]=settings.seats[p];ensureSelection();refreshReach();}});host.appendChild(s);}}
+function renderRuleSummary(){const f=FORMATS[settings.format]||FORMATS['1v1'],teams=f.ally.some((a,i,arr)=>i<f.np&&arr.indexOf(a)!==i),mode=f.np===2?'duel':teams?'teams':'free-for-all',tempo=Number(settings.tempo||2000)===2600?'slow':Number(settings.tempo||2000)===1400?'fast':'normal',objective=settings.objective==='ctf'?'CTF':'Team Deathmatch',squadSize=(SQUAD_PRESETS[settings.squad]||SQUAD_PRESETS.standard).length,squadLabel=(CONTROL_GROUPS.find(g=>g.key==='squad').options.find(o=>o[0]===settings.squad)||[])[1]||'Standard';ruleSummary.innerHTML=`<b>${objective}</b><span class="desc">: slower real-time routes, HP attrition, weapon-specific cones, cohesion, and automated self-defense.</span><span class="meta">${f.np} squads · ${mode} · ${squadLabel} (${squadSize} troopers each) · 34-104° cones · ${tempo} march pace</span>`;advancedHint.textContent=`${settings.walls} walls · ${settings.objective.toUpperCase()} · ${Math.round(Number(settings.tempo||2000)/100)/10}s steps · explosions ${settings.explosions}`;}
+function setupControls(){const a=document.getElementById('advancedControls');renderBranchControls();CONTROL_GROUPS.forEach(c=>renderControlGroup(a,c));ADVANCED_GROUPS.forEach(c=>renderControlGroup(a,c));markAll();renderSeats();renderRuleSummary();}
+
+function renderScore(){if(!S)return;scoreboard.innerHTML='';for(let p=0;p<S.players;p++){const col=COLORS[p].c,alive=aliveUnits(p).length,total=units.filter(u=>u.team===p).length,chip=document.createElement('div');chip.className='pchip'+(p===S.current&&!S.over?' cur':'')+(alive===0?' dead':'');chip.style.color=col;chip.style.borderColor=col+'66';chip.style.background=col+'18';chip.style.boxShadow=p===S.current&&!S.over?`0 0 0 1.5px ${col},0 0 16px -4px ${col}`:'none';const tag=(FORMATS[settings.format]||FORMATS['1v1']).ally.some((a,i,arr)=>i<S.players&&arr.indexOf(a)!==i)?` T${allyOf(p)+1}`:'';chip.innerHTML=`<span class="pdot" style="background:${col}"></span><span>${COLORS[p].n}${tag}</span><span style="opacity:.75">${alive}/${total}</span><span class="you">${S.ai[p]?'AI':(isMyTeam(p)?'You':'Player')}</span>`;scoreboard.appendChild(chip);}}   // in MP, a human-controlled team that isn't mine is a real opponent, not "You"
+function renderAP(){const host=document.getElementById('apdots');host.innerHTML='';if(!S)return;const speed=Number(settings.tempo||2000),lit=rt.phase==='combat'&&rt.running?(speed===1400?3:speed===2000?2:1):0;for(let i=0;i<3;i++){const d=document.createElement('i');if(i<lit&&!S.over)d.className='on';host.appendChild(d);}updatePhaseUI();}
+function renderStatus(){if(!S)return;const u=S.sel!=null?units[S.sel]:null,evt=lastEvent?` <span class="${lastEvent.includes('HIT')||lastEvent.includes('captured')||lastEvent.includes('drops')||lastEvent.includes('hits')||lastEvent.includes('fires')?'danger':'ok'}">${lastEvent}</span>`:'',mode=rt.phase==='setup'?'<b>Setup</b>':rt.phase==='regroup'?'<b>Regroup</b>':(rt.running?'<b>Running</b>':'<b>Paused</b>');if(S.over){status.innerHTML=evt;return;}if(u&&u.alive){const cd=u.moveCooldown>0?` Move cooldown ${Math.ceil(u.moveCooldown/100)/10}s.`:'',fcd=u.cooldown>0?` Fire cooldown ${Math.ceil(u.cooldown/100)/10}s.`:'',mv=u.sprinting?' <b style="color:#ff6b6b">Sprinting — can\'t fire, -45% to be hit.</b>':isMoving(u)?' <b style="color:#ffb37a">Marching — coverage cone narrowed, -20% to be hit.</b>':'',t=tacticalDefense(u.team,u.hex,S.sel),hp=`${u.hp??u.maxHp}/${u.maxHp||UNIT_HP[u.type]||4} HP`,focus=u.focusSource==='user'?'focus locked by you':'auto focus';status.innerHTML=`${mode} — <b>${COLORS[u.team].n}</b> <b>${WEAP[u.type].label}</b> ${hp}, ${WEAP[u.type].range} range, ${coneDeg(u.type)}° cone. ${focus}. Red hexes are enemy fire; dark hexes are fog. Cohesion ${t.support+t.overwatch>0?'supported':'isolated'}, cover ${t.cover}.${cd}${fcd}${mv}${evt}`;}else status.innerHTML=`${mode} — red hexes are enemy fire, dark hexes are fog, green hexes are safe moves. Select a human unit and run the sim.${evt}`;}
+
+function hexPath(x,y,R){ctx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90),px=x+R*Math.cos(a),py=y+R*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;}
+function addVisibleRadius(vis,start,range){let front=[start],seen=new Set([start]);vis.add(start);for(let d=0;d<range;d++){const next=[];for(const h of front){for(const n of adj[h]||[]){if(seen.has(n))continue;seen.add(n);vis.add(n);next.push(n);}}front=next;}}
+function visibleHexSet(){const teamVis=new Set(),selVis=new Set();if(!S)return Object.assign(teamVis,{team:teamVis,selected:selVis});
+  if(humanTeamsAlive().length===0){for(let h=0;h<cells.length;h++)teamVis.add(h);return Object.assign(new Set(teamVis),{team:teamVis,selected:teamVis});}   // nobody left to hide the map from -- your team's wiped, or it's AI-vs-AI spectating -- so fog lifts entirely instead of blacking out the board with no one alive to see through
+  for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||!isMyTeam(u.team))continue;
+    addVisibleRadius(teamVis,u.hex,VISION_RADIUS);for(const h of laneHexes(u))teamVis.add(h);   // MY team only, not every human -- in real multiplayer an opposing human's sightlines are exactly what fog should hide
+    if(S.sel===i){addVisibleRadius(selVis,u.hex,VISION_RADIUS+1);for(const h of laneHexes(u))selVis.add(h);}}   // the trooper you're actively commanding sees a little further/clearer
+  if(flag)teamVis.add(flag.carrier!=null&&units[flag.carrier]?units[flag.carrier].hex:flag.hex);
+  for(let t=0;t<homes.length;t++)if(isMyTeam(t)&&homes[t]!=null)addVisibleRadius(teamVis,homes[t],1);
+  const now=performance.now();for(const s of shotFx)if(now-s.t<(s.travelMs||900)+900)teamVis.add(s.from);   // muzzle flashes hint at a shooter's position briefly, even through fog -- a gunshot is a real, detectable event; clicking a hex isn't
+  const all=new Set(teamVis);for(const h of selVis)all.add(h);
+  return Object.assign(all,{team:teamVis,selected:selVis});}
+function drawLane(u,facing,preview=false){const enemy=S&&!S.over&&allyOf(u.team)!==allyOf(S.current),col=enemy?'#ff5656':COLORS[u.team].c,tint=preview?'#ffffff':col;   // only ever called for the selected unit now -- direct hex highlighting instead of a cone silhouette, no rays: "the actual hexes your person is covering," not a shape drawn over the map
+  const cover=coverageHexes(u,facing);if(!cover.length)return;
+  for(const item of cover){const c=centers[item.hex],edgeFade=1-item.edge*.35;hexPath(c.x,c.y,HEXR-7);ctx.fillStyle=hexA(col,(preview?.32:.26)*edgeFade);ctx.fill();ctx.strokeStyle=hexA(tint,.78*edgeFade);ctx.lineWidth=2.4;ctx.stroke();}}
+function drawUnit(x,y,col,type,facing,dim,angleOverride,moving,fast){ctx.save();ctx.translate(x,y);ctx.globalAlpha=dim ? .45 : 1;const R=HEXR*.48,a=angleOverride??aimAngle(facing),dark='#07131f',label={sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'}[type]||'',ux=Math.cos(a),uy=Math.sin(a),px=Math.cos(a+Math.PI/2),py=Math.sin(a+Math.PI/2),swing=(moving?Math.sin(performance.now()/(fast?48:85)):0)*R*(fast?.42:.34);   // little humanoid trooper: legs scissor while moving (faster/wider stride while sprinting), shouldered torso with two arms gripping the weapon out front, helmeted head with a visor glint facing outward
+  ctx.strokeStyle=dark;ctx.lineWidth=R*.22;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-R*.13,R*.2);ctx.lineTo(-R*.13+swing,R*.96);ctx.moveTo(R*.13,R*.2);ctx.lineTo(R*.13-swing,R*.96);ctx.stroke();
+  ctx.strokeStyle='#050a12';ctx.lineWidth=R*.13;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-R*.13+swing-px*R*.13,R*.96);ctx.lineTo(-R*.13+swing+px*R*.1,R*.96);ctx.moveTo(R*.13-swing-px*R*.13,R*.96);ctx.lineTo(R*.13-swing+px*R*.1,R*.96);ctx.stroke();   // boots, perpendicular to the leg so they read as feet rather than the leg just stopping
+  ctx.fillStyle=col;ctx.strokeStyle=dark;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-R*.4,-R*.22);ctx.lineTo(R*.4,-R*.22);ctx.lineTo(R*.3,R*.32);ctx.lineTo(-R*.3,R*.32);ctx.closePath();ctx.fill();ctx.stroke();   // shouldered torso -- a trapezoid reads as a human build, not a blob
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(0,R*.05,R*.19,R*.2,0,0,7);ctx.fill();   // chest-rig shading
+  ctx.strokeStyle=col;ctx.lineWidth=R*.16;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-R*.32,-R*.1);ctx.lineTo(ux*R*.2-px*R*.11,uy*R*.2-py*R*.11);ctx.moveTo(R*.32,-R*.1);ctx.lineTo(ux*R*.2+px*R*.11,uy*R*.2+py*R*.11);ctx.stroke();   // two arms reaching from the shoulders to grip the weapon out front
+  ctx.fillStyle=col;ctx.strokeStyle=dark;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,-R*.7,R*.29,0,7);ctx.fill();ctx.stroke();   // helmeted head
+  ctx.strokeStyle='rgba(0,0,0,.32)';ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(0,-R*.7,R*.29,Math.PI*.12,Math.PI*.88);ctx.stroke();   // helmet-brim shadow along the bottom rim
+  ctx.fillStyle='rgba(175,228,255,.9)';ctx.beginPath();ctx.ellipse(ux*R*.16,-R*.7+uy*R*.16,R*.08,R*.05,a,0,7);ctx.fill();   // visor glint, oriented toward facing
+  if(type==='shield'){ctx.save();ctx.translate(ux*R*.55,uy*R*.55);ctx.rotate(a+Math.PI/2);ctx.fillStyle=col;ctx.strokeStyle=dark;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-R*.62);ctx.lineTo(R*.5,-R*.3);ctx.lineTo(R*.42,R*.36);ctx.lineTo(0,R*.66);ctx.lineTo(-R*.42,R*.36);ctx.lineTo(-R*.5,-R*.3);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-R*.22,-R*.2);ctx.lineTo(0,R*.3);ctx.lineTo(R*.24,-R*.2);ctx.stroke();ctx.restore();}
+  else if(type==='sniper'){ctx.strokeStyle=dark;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(ux*R*.15,uy*R*.15);ctx.lineTo(ux*R*1.35,uy*R*1.35);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(ux*R*.62,uy*R*.62,R*.16,0,7);ctx.stroke();}
+  else if(type==='shotgun'){ctx.strokeStyle=dark;ctx.lineWidth=2.4;ctx.beginPath();for(const off of [-.2,.2]){ctx.moveTo(px*R*off+ux*R*.12,py*R*off+uy*R*.12);ctx.lineTo(px*R*off+ux*R*1.02,py*R*off+uy*R*1.02);}ctx.stroke();}
+  else if(type==='burst'){ctx.strokeStyle=dark;ctx.lineWidth=2.1;ctx.beginPath();for(const off of [-.15,0,.15]){ctx.moveTo(px*R*off+ux*R*.14,py*R*off+uy*R*.14);ctx.lineTo(px*R*off+ux*R*1.1,py*R*off+uy*R*1.1);}ctx.stroke();}   // three short parallel barrels = 3-round burst, distinct from shotgun's wider twin-barrel spray
+  else{ctx.strokeStyle=dark;ctx.lineWidth=2.3;ctx.beginPath();ctx.moveTo(ux*R*.14,uy*R*.14);ctx.lineTo(ux*R*1.15,uy*R*1.15);ctx.moveTo(ux*R*.6+px*R*.14,uy*R*.6+py*R*.14);ctx.lineTo(ux*R*.6-px*R*.14,uy*R*.6-py*R*.14);ctx.stroke();}
+  ctx.font=`700 ${Math.max(7,Math.round(R*.42))}px ui-sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2;ctx.strokeStyle='rgba(3,6,12,.85)';ctx.strokeText(label,0,R*1.2);ctx.fillStyle='#fff';ctx.fillText(label,0,R*1.2);ctx.restore();}
+function drawArrowhead(x,y,ang,size,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x+Math.cos(ang)*size,y+Math.sin(ang)*size);ctx.lineTo(x+Math.cos(ang+2.5)*size*.6,y+Math.sin(ang+2.5)*size*.6);ctx.lineTo(x+Math.cos(ang-2.5)*size*.6,y+Math.sin(ang-2.5)*size*.6);ctx.closePath();ctx.fill();}
+function drawOrderAndFocus(u,sel){const c=unitRenderPos(u);
+  if(u.order&&u.order.length>1){const a=sel?1:.55,lc=`rgba(255,255,255,${a})`;ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=sel?4:2;ctx.strokeStyle=lc;ctx.lineWidth=sel?3.6:2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(c.x,c.y);for(let j=1;j<u.order.length;j++){const p=centers[u.order[j]];ctx.lineTo(p.x,p.y);}ctx.stroke();ctx.shadowBlur=0;
+    let prev=c;for(let j=1;j<u.order.length;j++){const p=centers[u.order[j]],ang=Math.atan2(p.y-prev.y,p.x-prev.x);drawArrowhead((prev.x+p.x)/2,(prev.y+p.y)/2,ang,sel?7.5:5.5,lc);prev=p;}
+    const dest=centers[u.order[u.order.length-1]];ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(dest.x,dest.y,HEXR*.3,0,7);ctx.stroke();ctx.restore();
+    drawUnit(dest.x,dest.y,COLORS[u.team].c,u.type,u.facing,true,null,false);}   // ghost trooper at the destination -- the whole squad's planned end formation is readable at a glance, not just the path lines. order path is fixed white, not team color -- team 0 is Cyan by default and a cyan path was blending into the cyan reachable-hex glow
+  if(sel&&u.focus!=null&&centers[u.focus]){const f=eyeRenderPos(u),sight='rgba(255,214,140,.9)';ctx.save();ctx.strokeStyle=sight;ctx.lineWidth=1.6;ctx.lineCap='round';ctx.setLineDash([1.6,7]);ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(f.x,f.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.ellipse(f.x,f.y,HEXR*.26,HEXR*.15,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=sight;ctx.beginPath();ctx.arc(f.x,f.y,HEXR*.06,0,7);ctx.fill();ctx.restore();}}
+function drawCohesionLinks(vis){if(!S)return;ctx.save();ctx.lineWidth=1;ctx.setLineDash([1,5]);for(let i=0;i<units.length;i++){const a=units[i];if(!a.alive||!isMyTeam(a.team)||!vis.has(a.hex))continue;for(let j=i+1;j<units.length;j++){const b=units[j];if(!b.alive||allyOf(a.team)!==allyOf(b.team)||!vis.has(b.hex)||hexDistance(a.hex,b.hex)>2)continue;const ca=unitRenderPos(a),cb=unitRenderPos(b);ctx.strokeStyle=hexA(COLORS[a.team].c,hexDistance(a.hex,b.hex)===1?.22:.1);ctx.beginPath();ctx.moveTo(ca.x,ca.y);ctx.lineTo(cb.x,cb.y);ctx.stroke();}}ctx.restore();}
+function drawShotTracers(now){if(!shotFx.length)return;ctx.save();ctx.lineCap='round';for(const s of shotFx){const age=now-s.t,life=s.life||SHOT_TRACE_MS;if(age>life)continue;const c1=centers[s.from],c2=centers[s.to];if(!c1||!c2)continue;const dx=c2.x-c1.x,dy=c2.y-c1.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,ang=Math.atan2(dy,dx),core=s.hit?'#fff4b8':s.col,tm=s.travelMs||900,travel=Math.min(1,age/tm),fade=age<tm?1:Math.max(0,1-(age-tm)/(life-tm)),seg=Math.min(L*.34,HEXR*2.45),head=L*travel,tail=Math.max(0,head-seg),hx=c1.x+ux*head,hy=c1.y+uy*head,tx=c1.x+ux*tail,ty=c1.y+uy*tail;   // travel time scales with distance -- long sniper shots now take noticeably longer to arrive, giving reaction time
+  const wakeStart=Math.max(0,head-seg*1.8),wx=c1.x+ux*wakeStart,wy=c1.y+uy*wakeStart,grad=ctx.createLinearGradient(tx,ty,hx,hy);grad.addColorStop(0,hexA(s.col,0));grad.addColorStop(.34,hexA(s.col,.55*fade));grad.addColorStop(.78,s.hit?`rgba(255,244,184,${.88*fade})`:hexA(s.col,.9*fade));grad.addColorStop(1,`rgba(255,255,255,${.95*fade})`);
+  ctx.shadowColor=core;ctx.shadowBlur=18*fade;ctx.strokeStyle=hexA(s.col,.14*fade);ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(hx,hy);ctx.stroke();
+  ctx.strokeStyle=grad;ctx.lineWidth=4.2*fade+1.2;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke();
+  ctx.fillStyle=core;ctx.beginPath();ctx.arc(hx,hy,Math.max(2.8,HEXR*.12*fade),0,7);ctx.fill();
+  ctx.strokeStyle=hexA(s.col,.85*fade);ctx.lineWidth=2;ctx.beginPath();ctx.arc(c1.x,c1.y,HEXR*(.2+.22*(1-fade)),0,7);ctx.stroke();ctx.fillStyle=hexA(s.col,.2+.32*fade);ctx.beginPath();ctx.arc(c1.x,c1.y,HEXR*.12,0,7);ctx.fill();
+  if(travel>=.82){const impactFade=fade*Math.min(1,(travel-.82)/.18),flankHit=s.hit&&s.flanked;ctx.strokeStyle=flankHit?`rgba(255,90,220,${.95*impactFade})`:s.hit?`rgba(255,244,184,${.9*impactFade})`:hexA(s.targetCol||'#ffffff',.76*impactFade);ctx.lineWidth=flankHit?2.6:2;ctx.beginPath();ctx.moveTo(c2.x,c2.y);ctx.lineTo(c2.x-Math.cos(ang-.48)*HEXR*.32,c2.y-Math.sin(ang-.48)*HEXR*.32);ctx.moveTo(c2.x,c2.y);ctx.lineTo(c2.x-Math.cos(ang+.48)*HEXR*.32,c2.y-Math.sin(ang+.48)*HEXR*.32);ctx.stroke();ctx.beginPath();ctx.arc(c2.x,c2.y,HEXR*(flankHit?.3:s.hit?.22:.15),0,7);ctx.stroke();   // flank hits flash magenta instead of the usual pale-gold so a blindside reads differently from a normal hit
+    if(flankHit){ctx.fillStyle=`rgba(255,90,220,${.85*impactFade})`;ctx.font='bold 9px ui-sans-serif';ctx.textAlign='center';ctx.fillText('FLANK',c2.x,c2.y-HEXR*.7);ctx.textAlign='left';}}}
+  ctx.restore();shotFx=shotFx.filter(s=>now-s.t<(s.life||SHOT_TRACE_MS));}
+function draw(){ctx.clearRect(0,0,CW,CH);const vis=visibleHexSet();const g=ctx.createRadialGradient(cx,cy,40,cx,cy,Math.max(CW,CH)*.62);g.addColorStop(0,'#0e1730');g.addColorStop(1,'#080d1a');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+  ctx.lineWidth=7;ctx.strokeStyle='rgba(150,185,255,.18)';ctx.beginPath();for(let k=0;k<6;k++){const a=(60*k)*Math.PI/180,px=cx+boardRad*.97*Math.cos(a),py=cy+boardRad*.97*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
+  for(let i=0;i<cells.length;i++){const c=centers[i];hexPath(c.x,c.y,HEXR-3);if(cells[i].wall){ctx.fillStyle=cells[i].wtype?'#eef2f8':'#39414f';ctx.fill();ctx.strokeStyle=cells[i].wtype?'#9aa6ba':'#9099ad';ctx.lineWidth=2.4;ctx.stroke();continue;}ctx.fillStyle='#141d36';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;ctx.stroke();}
+  if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x,pivotPoint.y-sc.y):su.facing;drawLane(su,pf,!!pivotPoint);}   // only the selected trooper's coverage renders now -- every unit's cone wedge stacked up read as god-mode noise; the fog/vision system (team+selected tiers) already conveys general squad awareness
+  if(S&&!busy&&S.sel!=null&&units[S.sel]){const u=units[S.sel],pulse=.75+.25*Math.sin(performance.now()/260);for(const i of reachMap.keys()){const c=centers[i],danger=isEnemyCovered(u.team,i);hexPath(c.x,c.y,HEXR-6);
+    if(danger){ctx.fillStyle='rgba(255,86,86,.24)';ctx.fill();ctx.strokeStyle='rgba(255,86,86,.85)';ctx.lineWidth=2.4;ctx.stroke();}
+    else{ctx.fillStyle=`rgba(90,235,140,${.3*pulse})`;ctx.fill();ctx.strokeStyle=`rgba(140,255,180,${.75+.25*pulse})`;ctx.lineWidth=2.6;ctx.stroke();ctx.beginPath();ctx.arc(c.x,c.y,3,0,7);ctx.fillStyle='rgba(200,255,220,.9)';ctx.fill();}}}   // safe moves are bold pulsing green (not cyan) -- cyan collides with the default team color and read as too subtle
+  drawCohesionLinks(vis);
+  if(S){for(let i=0;i<units.length;i++){const u=units[i];if(u.alive&&isMyTeam(u.team))drawOrderAndFocus(u,i===S.sel);}}
+  if(S){for(let i=0;i<cells.length;i++){if(vis.has(i))continue;const c=centers[i];hexPath(c.x,c.y,HEXR-2);ctx.fillStyle='rgba(3,6,14,.72)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;ctx.stroke();}}
+  if(S&&settings.objective==='ctf'){for(let t=0;t<S.players;t++){if(homes[t]==null||!teamAlive(t)||(!isMyTeam(t)&&!vis.has(homes[t])))continue;const c=centers[homes[t]],col=COLORS[t].c;ctx.strokeStyle=hexA(col,.5);ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.78,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=hexA(col,.65);ctx.font='bold 9px ui-sans-serif';ctx.textAlign='center';ctx.fillText('HOME',c.x,c.y-HEXR*.82-3);ctx.textAlign='left';}}
+  if(flag){const carrier=flag.carrier!=null&&units[flag.carrier]&&units[flag.carrier].alive,fh=carrier?units[flag.carrier].hex:flag.hex,c=centers[fh],col=carrier?COLORS[units[flag.carrier].team].c:'#ffd24a';ctx.strokeStyle='rgba(255,210,74,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.58,0,7);ctx.stroke();ctx.fillStyle=col;ctx.font='bold 13px ui-sans-serif';ctx.textAlign='center';ctx.fillText('FLAG',c.x,c.y+4);ctx.textAlign='left';}
+  if(pathDrag&&dragPath.length>1){ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=4;ctx.strokeStyle='rgba(255,255,255,1)';ctx.lineWidth=4.4;ctx.lineCap='round';ctx.beginPath();dragPath.forEach((h,i)=>{const c=centers[h];i?ctx.lineTo(c.x,c.y):ctx.moveTo(c.x,c.y);});ctx.stroke();ctx.restore();}
+  const now=performance.now();for(const f of fx){const age=now-f.t;if(age>420||!vis.has(f.hex))continue;const c=centers[f.hex],a=1-age/420;ctx.strokeStyle=f.col==='#f5b53d'?`rgba(245,181,61,${a})`:hexA(f.col,a);ctx.lineWidth=(f.big?4:2.5)*a+.4;ctx.beginPath();ctx.arc(c.x,c.y,HEXR*(.4+age/700),0,7);ctx.stroke();}fx=fx.filter(f=>now-f.t<420);   // move/impact pulses were rendering through fog, silently pinging enemy positions on every step -- gate on current visibility
+  for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||(!isMyTeam(u.team)&&!vis.has(u.hex)))continue;const c=unitRenderPos(u),col=COLORS[u.team].c,sel=S&&S.sel===i&&!S.over;ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(c.x+1,c.y+4,HEXR*.42,HEXR*.24,0,0,7);ctx.fill();if(sel){ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.66,0,7);ctx.stroke();ctx.globalAlpha=1;}drawUnit(c.x,c.y,col,u.type,u.facing,u.reacted,u.faceAngle,isMoving(u),!!u.sprinting);
+    const maxHp=u.maxHp||UNIT_HP[u.type]||4,hp=Math.max(0,u.hp??maxHp),hpW=HEXR*.82,hpY=c.y+HEXR*.56,hpP=Math.max(0,Math.min(1,hp/maxHp));ctx.fillStyle='rgba(2,6,12,.78)';ctx.fillRect(c.x-hpW/2,hpY,hpW,4);ctx.fillStyle=hpP>.55?'#8ef6b1':hpP>.25?'#f5c85a':'#ff6b7a';ctx.fillRect(c.x-hpW/2,hpY,hpW*hpP,4);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=.7;ctx.strokeRect(c.x-hpW/2,hpY,hpW,4);
+    if(u.moveCooldown>0){const max=Number(settings.tempo||2000),p=1-Math.min(1,u.moveCooldown/max);ctx.strokeStyle='rgba(245,200,90,.9)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.73,-Math.PI/2,-Math.PI/2+Math.PI*2*p);ctx.stroke();}   // gold ring, clockwise = move cooldown
+    if(u.cooldown>0){const fp=1-Math.min(1,u.cooldown/FIRE_MS);ctx.strokeStyle='rgba(255,140,90,.92)';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.6,-Math.PI/2,-Math.PI/2-Math.PI*2*fp,true);ctx.stroke();}   // orange ring, counter-clockwise = fire cooldown -- distinct color + opposite spin from the move ring
+    if(u.reacted){ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='bold 10px ui-sans-serif';ctx.textAlign='center';ctx.fillText('spent',c.x,c.y-HEXR*.56);ctx.textAlign='left';}}
+  drawShotTracers(now);
+  if(pivotPoint&&S&&S.sel!=null){const u=units[S.sel],c=centers[u.hex];ctx.strokeStyle='rgba(255,255,255,.55)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(pivotPoint.x,pivotPoint.y);ctx.stroke();ctx.setLineDash([]);}
+}
+function drawClock(){if(!S||S.over||!rt||rt.phase!=='combat')return;const left=Math.max(0,WAVE_MS-rt.phaseMs),sec=Math.ceil(left/1000);ctx.save();ctx.font='800 30px ui-sans-serif,system-ui';ctx.textAlign='right';ctx.textBaseline='top';ctx.shadowColor='rgba(0,0,0,.75)';ctx.shadowBlur=7;ctx.fillStyle=left<10000?'#ffb37a':'rgba(233,238,251,.88)';ctx.fillText(`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`,CW-18,14);ctx.restore();}   // wave countdown lives on the canvas corner so it's visible in fullscreen too
+function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;updateSim(dt);draw();drawClock();
+  if(mp.active&&mp.isHost){mp.syncMs=(mp.syncMs||0)+dt;if(mp.syncMs>=90){mp.syncMs=0;mpSync();}}   // host broadcasts a fresh snapshot ~11x/sec regardless of sim phase, so regroup/setup state stays live too
+  if(lastEvent&&lastEvent!==lastEventSeen){lastEventSeen=lastEvent;pushEvent(lastEvent);}
+  requestAnimationFrame(loop);}
+
+function renderGameToText(){if(!S)return JSON.stringify({mode:'loading'});const vis=visibleHexSet(),now=performance.now(),activeShots=shotFx.filter(s=>now-s.t<(s.life||SHOT_TRACE_MS)),weaponProfiles=Object.fromEntries(Object.entries(WEAP).map(([k,w])=>[k,{label:w.label,range:w.range,coneDegrees:w.cone,reloadMs:w.reload||FIRE_MS,mark:{sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'}[k]}]));return JSON.stringify({coordinateSystem:'hex indices; canvas origin top-left, x right, y down',legend:{red:'enemy fire coverage or dangerous move destination',green:'safe reachable move destination (pulsing)',white:'move order path (arrowed line) or the actively-dragged path',dark:'fog of war / unseen hex',tracer:'moving laser segment from shooter to target',trooperMarks:'SN sniper, RF rifle, SG shotgun, SH shield, BR burst'},mode:S.over?'game-over':(rt.running?'running':'paused'),simulation:{running:rt.running,phase:rt.phase,wave:rt.wave,waveMs:WAVE_MS,regroupMs:REGROUP_MS,phaseRemainingMs:Math.max(0,(rt.phase==='regroup'?REGROUP_MS:WAVE_MS)-rt.phaseMs),readyTeams:[...rt.ready],humanTeamsAlive:humanTeamsAlive(),movingConeMul:MOVING_CONE_MUL,moveCooldownMs:Number(settings.tempo||2000),fireCooldownMs:FIRE_MS,visibleHexes:vis.size,teamVisibleHexes:vis.team?vis.team.size:vis.size,selectedVisibleHexes:vis.selected?vis.selected.size:0,totalHexes:cells.length,activeTracers:activeShots.length,fullscreen:document.fullscreenElement===document.getElementById('stage')},turn:{player:S.current,color:COLORS[S.current].n,selected:S.sel},settings:{branch:settings.branch,format:settings.format,squad:settings.squad,objective:settings.objective,board:settings.board,tempo:settings.tempo,walls:settings.walls,explosions:settings.explosions,aimDirections:AIM_STEPS,weaponProfiles},flag:flag?{hex:flag.hex,carrier:flag.carrier,captured:flag.captured}:null,scoreboard:Array.from({length:S.players},(_,p)=>({team:p,color:COLORS[p].n,alive:aliveUnits(p).length,total:units.filter(u=>u.team===p).length,ai:S.ai[p]})),shots:activeShots.map(s=>({from:s.from,to:s.to,hit:s.hit,shooter:s.shooter,target:s.target,weapon:s.weapon,chance:Math.round((s.chance||0)*100)})),units:units.map((u,i)=>{const coverage=u.alive?laneHexes(u):[];return{index:i,team:u.team,type:u.type,mark:weaponProfiles[u.type]?.mark,range:WEAP[u.type]?.range,coneDegrees:coneDeg(u.type),hex:u.hex,focus:u.focus,focusSource:u.focusSource||'auto',facing:u.facing,faceAngleDeg:u.faceAngle!=null?Math.round(u.faceAngle*180/Math.PI):null,turning:u.faceAngle!=null&&angleDelta(u.faceAngle,aimAngle(u.facing))>.02,hp:u.hp??0,maxHp:u.maxHp||UNIT_HP[u.type]||4,alive:u.alive,visible:isHumanTeam(u.team)||vis.has(u.hex),state:u.state,moving:isMoving(u),sprinting:!!u.sprinting,fireCooldown:Math.round(u.cooldown||0),moveCooldown:Math.round(u.moveCooldown||0),reactCooldown:Math.round(u.reactCd||0),tactical:u.alive?tacticalDefense(u.team,u.hex,i):null,order:u.order?u.order.slice():[],coverage,lane:coverage};}),reachable:[...reachMap.keys()],lastEvent});}
+window.render_game_to_text=renderGameToText;
+window.advanceTime=ms=>{const total=Math.max(0,Number(ms)||0),step=50;let left=total;while(left>0){const dt=Math.min(step,left);updateSim(dt);left-=dt;}draw();return renderGameToText();};
+
+/* ===================== EVENT FEED (scrolling log, not just the single latest lastEvent line) ===================== */
+function pushEvent(msg){const danger=msg.includes('HIT')||msg.includes('captured')||msg.includes('drops')||msg.includes('hits')||msg.includes('fires');eventLog.push({t:performance.now(),msg,danger});if(eventLog.length>60)eventLog.shift();renderEventFeed();}
+function renderEventFeed(){const host=document.getElementById('eventFeed');if(!host)return;const frag=document.createDocumentFragment();for(const e of eventLog.slice(-40)){const d=document.createElement('div');d.className=e.danger?'ef-danger':'ef-ok';d.textContent=e.msg;frag.appendChild(d);}host.innerHTML='';host.appendChild(frag);}
+
+/* ===================== MULTIPLAYER (PeerJS, host-authoritative real-time sync) =====================
+   Lanes runs a continuous real-time sim (units move/fire every frame), unlike Squad's discrete-turn
+   model -- so instead of "whoever acted broadcasts a full snapshot," there's exactly one writer: the
+   host runs updateSim() and periodically broadcasts full state; everyone else only ever applies what
+   they receive and sends discrete input requests (move/focus/ready) back to the host. */
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function mpSetStatus(h){const el=document.getElementById('mpStatus');if(el)el.innerHTML=h;}
+function mpShowRoom(on){const ids=['mpLeaveBtn'],hideIds=['mpHostBtn','mpJoinBtn','mpCode'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const chat=document.getElementById('mpChatWrap');if(chat)chat.style.display=on?'':'none';}
+function mpSnap(){return{now:performance.now(),
+  settings:{...settings,seats:settings.seats.slice()},
+  rt:{running:rt.running,phase:rt.phase,phaseMs:rt.phaseMs,wave:rt.wave,ready:[...rt.ready]},
+  cells:cells.map(c=>[c.wall?1:0,c.wtype||0]),homes:homes.slice(),
+  flag:flag?{hex:flag.hex,carrier:flag.carrier,captured:flag.captured?1:0}:null,
+  units:units.map(u=>({team:u.team,type:u.type,hex:u.hex,alive:u.alive?1:0,hp:u.hp,maxHp:u.maxHp,facing:u.facing,faceAngle:u.faceAngle,focus:u.focus??-1,focusSource:u.focusSource,order:u.order?u.order.slice():[],userOrder:u.userOrder?1:0,sprinting:u.sprinting?1:0,state:u.state,moveCooldown:u.moveCooldown,cooldown:u.cooldown,reactCd:u.reactCd,reacted:u.reacted?1:0,animFrom:u.animFrom??-1,animTo:u.animTo??-1,animT0:u.animT0??null,animDur:u.animDur||0,eyeFrom:u.eyeFrom||null,eyeT0:u.eyeT0??null})),
+  shotFx:shotFx.map(s=>({from:s.from,to:s.to,hit:s.hit?1:0,flanked:s.flanked?1:0,col:s.col,targetCol:s.targetCol,t:s.t,chance:s.chance,shooter:s.shooter,target:s.target,weapon:s.weapon,travelMs:s.travelMs,life:s.life})),
+  fx:fx.map(f=>({hex:f.hex,t:f.t,col:f.col,big:f.big?1:0})),
+  S:{current:S.current,players:S.players,ai:S.ai.slice(),over:S.over?1:0,winner:S.winner},
+  lastEvent};}
+function mpApply(snap){const clockOffset=performance.now()-snap.now;   // rebase the host's clock onto ours so elapsed-time animations (movement glide, tracers, fx) read correctly instead of using the sender's unrelated page-load epoch
+  Object.assign(settings,snap.settings);settings.seats=snap.settings.seats.slice();
+  if(N!==settings.board||!coordsG.length||coordsG.length!==snap.cells.length){N=settings.board;layout();}
+  cells=snap.cells.map(a=>({wall:!!a[0],wtype:a[1]}));homes=snap.homes.slice();
+  flag=snap.flag?{hex:snap.flag.hex,carrier:snap.flag.carrier,captured:!!snap.flag.captured}:null;
+  rt.running=snap.rt.running;rt.phase=snap.rt.phase;rt.phaseMs=snap.rt.phaseMs;rt.wave=snap.rt.wave;rt.ready=new Set(snap.rt.ready);
+  units=snap.units.map(a=>({team:a.team,type:a.type,hex:a.hex,alive:!!a.alive,hp:a.hp,maxHp:a.maxHp,facing:a.facing,faceAngle:a.faceAngle,focus:a.focus<0?null:a.focus,focusSource:a.focusSource,order:a.order.slice(),userOrder:!!a.userOrder,sprinting:!!a.sprinting,state:a.state,moveCooldown:a.moveCooldown,cooldown:a.cooldown,reactCd:a.reactCd,reacted:!!a.reacted,animFrom:a.animFrom<0?null:a.animFrom,animTo:a.animTo<0?null:a.animTo,animT0:a.animT0!=null?a.animT0+clockOffset:null,animDur:a.animDur,eyeFrom:a.eyeFrom,eyeT0:a.eyeT0!=null?a.eyeT0+clockOffset:null}));
+  shotFx=snap.shotFx.map(s=>({...s,hit:!!s.hit,flanked:!!s.flanked,t:s.t+clockOffset}));
+  fx=snap.fx.map(f=>({...f,big:!!f.big,t:f.t+clockOffset}));
+  if(S){S.current=snap.S.current;S.players=snap.S.players;S.ai=snap.S.ai.slice();S.over=!!snap.S.over;S.winner=snap.S.winner;}
+  else S={current:snap.S.current,players:snap.S.players,ai:snap.S.ai.slice(),sel:0,over:!!snap.S.over,winner:snap.S.winner};   // S.sel is intentionally never touched here -- each device keeps its own local selection, only ensureSelection() may change it
+  lastEvent=snap.lastEvent;
+  ensureSelection();renderSeats();renderScore();renderAP();renderRuleSummary();
+  if(S.over)showBanner();}
+function mpSendAll(msg,except){for(const c of mp.conns){if(c!==except&&c.open)try{c.send(msg);}catch(e){}}}
+function mpSendInput(msg){const c=mp.conns[0];if(c&&c.open)try{c.send({t:'input',team:mp.myTeam,...msg});}catch(e){}}
+function mpSync(){if(!mp.active||!mp.isHost)return;mpSendAll({t:'state',snap:mpSnap()});}
+function mpNextTeam(){const np=settings.players,taken=new Set(mp.conns.map(c=>c._team).filter(t=>t!=null));for(let t=1;t<np;t++)if(!taken.has(t))return t;return -1;}
+function mpHostReceive(conn,msg){
+  if(msg.t==='input'&&msg.team===conn._team){const{action,unit,path,hex,sprint}=msg;
+    if(action==='move'&&units[unit]&&units[unit].team===msg.team&&Array.isArray(path))setMoveOrder(unit,path,true,!!sprint);
+    else if(action==='focus'&&units[unit]&&units[unit].team===msg.team&&hex>=0)setFocusHex(unit,hex);
+    else if(action==='ready')markReady(msg.team);}
+  else if(msg.t==='chat'){chatReceive(msg.team,msg.text);mpSendAll(msg,conn);}}
+function mpHost(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
+  mpLeave(true);mp.isHost=true;mp.myTeam=0;mp.active=true;
+  const code=Math.random().toString(36).slice(2,6).toUpperCase();
+  mp.peer=new Peer('clanes-'+code.toLowerCase());
+  mp.peer.on('open',()=>{mp.roomCode=code;mpSetStatus(`Hosting — room code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b> · share it. Up to ${settings.players-1} can join (rest stay AI).`);mpShowRoom(true);
+    settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);});
+  mp.peer.on('connection',conn=>{conn.on('open',()=>{const team=mpNextTeam();if(team<0){conn.send({t:'full'});setTimeout(()=>conn.close(),300);return;}
+      conn._team=team;mp.conns.push(conn);S.ai[team]=false;settings.seats[team]=false;
+      conn.send({t:'assign',team,snap:mpSnap()});renderScore();renderSeats();
+      mpSetStatus(`Hosting — code <b style="color:#5ee0f0">${mp.roomCode}</b> · ${mp.conns.length} joined.`);chatSys(`${COLORS[team].n} joined the room.`);});
+    conn.on('data',msg=>mpHostReceive(conn,msg));
+    conn.on('close',()=>mpDrop(conn));conn.on('error',()=>mpDrop(conn));});
+  mp.peer.on('error',e=>{mpSetStatus('⚠ '+(e&&e.type||'connection error'));});}
+function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
+  const code=(document.getElementById('mpCode').value||'').trim();if(!code){mpSetStatus('Enter a room code first.');return;}
+  mpLeave(true);mp.active=true;mp.isHost=false;
+  mp.peer=new Peer();
+  mp.peer.on('open',()=>{const conn=mp.peer.connect('clanes-'+code.toLowerCase(),{reliable:true});
+    conn.on('open',()=>{mp.conns=[conn];mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);});
+    conn.on('data',msg=>{if(msg.t==='assign'){mp.myTeam=msg.team;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>.`);}
+      else if(msg.t==='state')mpApply(msg.snap);
+      else if(msg.t==='chat')chatReceive(msg.team,msg.text);
+      else if(msg.t==='full'){mpSetStatus('Room is full.');}});
+    conn.on('close',()=>{mpSetStatus('Host disconnected — game ended.');mpLeave();});
+    conn.on('error',()=>{mpSetStatus('⚠ could not reach that room.');});});
+  mp.peer.on('error',e=>{mpSetStatus('⚠ '+(e&&e.type==='peer-unavailable'?'no room with that code':(e&&e.type||'error')));});}
+function mpDrop(conn){const i=mp.conns.indexOf(conn);if(i<0)return;mp.conns.splice(i,1);const team=conn._team;
+  if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI. Code <b>${mp.roomCode}</b>.`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
+function mpLeave(silent){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0};mpShowRoom(false);const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';if(!silent){mpSetStatus('Left the room.');newGame();}}
+function chatAppend(html){const log=document.getElementById('mpChatLog');if(!log)return;const d=document.createElement('div');d.className='chat-msg';d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+function chatSys(text){chatAppend(`<span class="chat-sys">${escapeHtml(text)}</span>`);}
+function chatReceive(team,text){chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n}:</b> ${escapeHtml(text)}`);}
+function chatSend(){const input=document.getElementById('mpChatInput'),text=(input.value||'').trim();if(!text||!mp.active)return;input.value='';const team=mp.myTeam;
+  chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n} (you):</b> ${escapeHtml(text)}`);
+  if(mp.isHost)mpSendAll({t:'chat',team,text});else{const c=mp.conns[0];if(c&&c.open)try{c.send({t:'chat',team,text});}catch(e){}}}
+document.getElementById('mpHostBtn').addEventListener('click',mpHost);
+document.getElementById('mpJoinBtn').addEventListener('click',mpJoin);
+document.getElementById('mpLeaveBtn').addEventListener('click',()=>mpLeave());
+document.getElementById('mpChatSend').addEventListener('click',chatSend);
+document.getElementById('mpChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();chatSend();}});
+
+setupControls();newGame();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
