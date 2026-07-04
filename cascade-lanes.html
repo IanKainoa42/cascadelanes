@@ -132,7 +132,7 @@
     <summary>How to play</summary>
     <ul>
 	      <li><b>Goal.</b> Default mode is team deathmatch: wipe every opposing alliance. CTF is still available in Advanced.</li>
-	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 30-second Regroup — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
+	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 15-second Regroup (the outer ring cascades away during it — the crumble is the countdown) — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
 	      <li><b>Start battle.</b> Hitting Start battle also drops you into fullscreen automatically — no separate step needed. There's also a Start battle button floating right on the battlefield itself, so if you go fullscreen first, you're never stuck without a way to kick things off. Trio (sniper/shotgun/burst) is the default loadout; Standard and Fireteam are still there in the Squad picker.</li>
 	      <li><b>Vision.</b> No god's-eye toggle -- fog applies as long as your side is still in the fight. Every teammate contributes its local radius plus wherever its weapon actually has line of sight; the trooper you have selected sees a little further and clearer than the rest. Setting your focus point or planning a route doesn't reveal anything by itself -- only real sightlines do. A gunshot briefly reveals the shooter's hex even through fog, since a shot is something you'd actually notice. Once your whole squad is wiped, or if it's AI-vs-AI with no human seat at all, fog lifts entirely — nothing left to hide from.</li>
 	      <li><b>Board colors.</b> Red hexes are enemy fire coverage or dangerous move destinations. Dark covered hexes are fog. Pulsing green hexes are safe reachable moves — a white line with arrows shows the order once you set one.</li>
@@ -142,7 +142,7 @@
 	      <li><b>Auto-defense has a flinch.</b> Getting hit costs a brief beat (about a third of a second) before a unit can fire back, on top of its normal reload. A surprise shot buys you a real head start.</li>
 	      <li><b>Spray weapons.</b> Shotgun and Burst (Tommy gun) fire 3 rounds per trigger pull instead of one clean shot. Each round independently picks a target among whoever's in cone right now, weighted by how easy a shot it is -- one enemy in the open eats all 3, several enemies means the rounds spread across them. Burst holds a medium range/cone (a focused 3-round burst); Shotgun is wide and close (a genuine buckshot spray).</li>
 	      <li><b>Facing.</b> Each unit snaps to one of 12 aim positions around the hex, covering sides and corners instead of only six lanes.</li>
-	      <li><b>The arena shrinks.</b> In the last 15 seconds of every wave the doomed outer ring glows amber; when the wave ends it <b>falls away</b>. Troopers caught on it scramble inward (orders dropped), CTF home markers and a loose flag slide in with it. Sight and shots still cross the chasm — only feet can't. The field tightens every wave down to a small final arena, so claim ground that will still exist.</li>
+	      <li><b>The arena shrinks.</b> In the last 15 seconds of every wave the doomed outer ring glows amber. Then, <b>during the 15-second regroup, it cascades away hex by hex around the circle — the crumbling ring IS the timer</b>: when the cascade completes, the next wave begins. Troopers caught on a crumbling hex scramble inward (orders dropped); CTF home markers and a loose flag slide in with it. Sight and shots still cross the chasm — only feet can't. The field tightens every wave down to a small final arena, so claim ground that will still exist.</li>
       <li><b>Coverage.</b> Each weapon has its own cone: snipers watch a narrow long slice, rifles hold a medium lane, and shotgun/shield units cover wider short arcs. A marching unit's cone narrows a little — still open, but holding position aims better.</li>
       <li><b>Partial cover caps the odds.</b> A wall corner poking into your sightline doesn't just block or not-block a shot — it's measured across the target hex. Can only see 20% of them past that corner? The shot's capped at roughly a 20% chance no matter how good the angle or range otherwise looks. Fully hidden behind a wall, no shot at all.</li>
 	      <li><b>Cover is directional.</b> A wall only counts as cover if it's actually on the side facing the shooter — tucking in behind a bunker works, but it won't save you from a flank or a shot from your unprotected side. Stand out in the open with no cover and no allies nearby and you're now hit almost every trigger pull someone gets a bead on you — don't linger in open ground.</li>
@@ -187,7 +187,7 @@ const CONTROL_GROUPS=[
   {key:'walls',label:'Walls',options:[[6,'6'],[10,'10'],[14,'14'],[20,'20']]}
 ];
 const ADVANCED_GROUPS=[{key:'explosions',label:'Explosions',options:[['off','Off'],['on','On']]}];
-const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=30000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
+const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
 let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:7,tempo:2000,walls:10,explosions:'off',seats:[false,true,true,true,true,true]};
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
 let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
@@ -253,7 +253,14 @@ function coverInfo(shooter,targetHex,facing){const info=coverageInfo(shooter,tar
     info.chance=Math.max(.05,Math.min(1,info.chance*(1-def.reduction+def.exposurePenalty)*(info.flanked?1.5:1)*dodge));}return info;}
 function isEnemyCovered(team,h){return units.some(u=>u.alive&&allyOf(u.team)!==allyOf(team)&&coverInfo(u,h));}
 function hexRing(k){const c=coordsG[k];return c?Math.max(Math.abs(c[0]),Math.abs(c[1]),Math.abs(c[0]+c[1])):0;}
-function fallenRing(k){return hexRing(k)>N-(rt.shrink||0);}   /* BATTLE-ROYALE SHRINK: rings beyond the surviving radius have fallen away */
+let _ringMemo={r:-1,n:-1,list:[]};
+function doomedRingR(){return N-(rt.shrink||0);}
+function doomList(){const rr=doomedRingR();if(_ringMemo.r!==rr||_ringMemo.n!==N){const list=[];for(let k=0;k<cells.length;k++)if(hexRing(k)===rr)list.push(k);list.sort((a,b)=>Math.atan2(centers[a].y-cy,centers[a].x-cx)-Math.atan2(centers[b].y-cy,centers[b].x-cx));_ringMemo={r:rr,n:N,list};}return _ringMemo.list;}
+function cascadeActive(){return rt.phase==='regroup'&&doomedRingR()>SHRINK_MIN_R;}
+function cascadeCount(){if(!cascadeActive())return 0;const l=doomList();return Math.min(l.length,Math.floor((rt.phaseMs/REGROUP_MS)*(l.length+1)));}   /* the ring crumbles hex-by-hex around the circle across the whole regroup window -- the cascade IS the timer */
+function fallenRing(k){const ring=hexRing(k);if(ring>N-(rt.shrink||0))return true;
+  if(!cascadeActive()||ring!==doomedRingR())return false;
+  const l=doomList(),idx=l.indexOf(k);return idx>-1&&idx<cascadeCount();}
 function shrinkArmed(){return rt.phase==='combat'&&(WAVE_MS-rt.phaseMs)<SHRINK_WARN_MS&&N-(rt.shrink||0)>SHRINK_MIN_R;}
 function warnRing(k){return shrinkArmed()&&hexRing(k)===N-(rt.shrink||0);}
 function canStand(h,ui){return h>=0&&!cells[h].wall&&!fallenRing(h)&&!unitAt(h,ui);}
@@ -267,17 +274,18 @@ function startWave(){if(!S)return;rt.phase='combat';rt.phaseMs=0;rt.running=true
 function slideInward(start,ok){let dest=-1;const seen=new Set([start]);let front=[start];
   while(front.length&&dest<0){const next=[];for(const h of front){for(const k of adj[h]){if(seen.has(k))continue;seen.add(k);if(ok(k)){dest=k;break;}next.push(k);}if(dest>=0)break;}front=next;}
   return dest;}
-function collapseRing(){if(N-(rt.shrink||0)<=SHRINK_MIN_R)return false;rt.shrink=(rt.shrink||0)+1;const edge=N-rt.shrink+1;
-  for(let k=0;k<cells.length;k++)if(hexRing(k)===edge)fx.push({hex:k,t:performance.now(),col:'#ffb37a',big:true});
-  for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||!fallenRing(u.hex))continue;
-    const dest=slideInward(u.hex,k=>canStand(k,i));
-    if(dest>=0){u.hex=dest;u.animTo=null;u.order=[];u.userOrder=false;u.sprinting=false;u.state='hold';fx.push({hex:dest,t:performance.now(),col:COLORS[u.team].c});}
-    else{u.alive=false;u.hp=0;}}   /* scramble inward; only dies if the entire interior is somehow full */
-  const open=k=>!cells[k].wall&&!fallenRing(k);
-  for(let t=0;t<homes.length;t++){if(homes[t]!=null&&fallenRing(homes[t])){const d=slideInward(homes[t],open);if(d>=0)homes[t]=d;}}
-  if(flag&&flag.carrier==null&&fallenRing(flag.hex)){const d=slideInward(flag.hex,open);if(d>=0)flag.hex=d;}
-  return true;}
-function enterRegroup(){if(!S)return;rt.phase='regroup';rt.phaseMs=0;rt.running=false;rt.ready.clear();const fell=collapseRing();lastEvent=fell?'The outer ring falls away! 30s to regroup on smaller ground.':'Wave over — 30s to regroup, then the sim resumes.';renderAP();renderStatus();refreshReach();draw();}
+function hexFalls(k){fx.push({hex:k,t:performance.now(),col:'#ffb37a',big:true});
+  const uu=unitAt(k);
+  if(uu&&uu.alive){const uidx=units.indexOf(uu);const dest=slideInward(k,h=>canStand(h,uidx));
+    if(dest>=0){uu.hex=dest;uu.animTo=null;uu.order=[];uu.userOrder=false;uu.sprinting=false;uu.state='hold';fx.push({hex:dest,t:performance.now(),col:COLORS[uu.team].c});}
+    else{uu.alive=false;uu.hp=0;}}   /* scramble inward as YOUR hex crumbles; only dies if the interior is somehow full */
+  const open=h=>!cells[h].wall&&!fallenRing(h);
+  if(flag&&flag.carrier==null&&flag.hex===k){const d=slideInward(k,open);if(d>=0)flag.hex=d;}
+  for(let t=0;t<homes.length;t++)if(homes[t]===k){const d=slideInward(k,open);if(d>=0)homes[t]=d;}}
+function finishCascade(){if(!cascadeActive())return;const l=doomList();
+  for(let i=rt.cascDone||0;i<l.length;i++)hexFalls(l[i]);
+  rt.shrink=(rt.shrink||0)+1;rt.cascDone=0;refreshReach();}
+function enterRegroup(){if(!S)return;rt.phase='regroup';rt.phaseMs=0;rt.cascDone=0;rt.running=false;rt.ready.clear();lastEvent=(N-(rt.shrink||0)>SHRINK_MIN_R)?'Wave over — the outer ring is cascading away. Next wave when it finishes.':'Wave over — regroup, then the sim resumes.';renderAP();renderStatus();refreshReach();draw();}
 function markReady(forceTeam){if(!S||S.over||rt.phase!=='regroup')return;const t=forceTeam!=null?forceTeam:S.current;if(forceTeam==null&&!isMyTeam(t))return;if(rt.ready.has(t))rt.ready.delete(t);else rt.ready.add(t);lastEvent=`${COLORS[t].n} commander ${rt.ready.has(t)?'ready':'still planning'}.`;renderAP();renderStatus();if(allHumanReady())startWave();}   // forceTeam: host applying a network ready-request on behalf of a connected peer's team
 function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLabel'),clock=document.getElementById('phaseClock'),pb=document.getElementById('pass'),rb=document.getElementById('readyBtn');if(!lab||!clock||!pb||!rb)return;
   if(rt.phase==='regroup'&&!S.over){const left=Math.max(0,REGROUP_MS-rt.phaseMs),humans=humanTeamsAlive(),readyN=humans.filter(t=>rt.ready.has(t)).length,mine=S.current,amReady=isHumanTeam(mine)&&rt.ready.has(mine);
@@ -406,7 +414,9 @@ function aiPlanUnit(ui){const u=units[ui];if(!u||!u.alive||!S.ai[u.team])return;
 function updateSim(dt){if(!S||S.over)return;
   if(mp.active&&!mp.isHost)return;   // non-host peers never simulate locally -- they only ever apply whatever the host broadcasts, so there's exactly one writer of shared game state
   resolveShotFx(performance.now());   // runs regardless of phase so a bullet already in flight when a wave ends still resolves against real target position
-  if(rt.phase==='regroup'){rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}if(rt.phaseMs>=REGROUP_MS||allHumanReady())startWave();return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
+  if(rt.phase==='regroup'){rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
+    if(cascadeActive()){const cnt=cascadeCount(),l=doomList();for(let i=rt.cascDone||0;i<cnt;i++)hexFalls(l[i]);if(cnt>(rt.cascDone||0)){rt.cascDone=cnt;refreshReach();}}
+    if(rt.phaseMs>=REGROUP_MS||allHumanReady()){finishCascade();startWave();}return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
   if(rt.phase!=='combat'||!rt.running)return;
   rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
   if(rt.phaseMs>=WAVE_MS){enterRegroup();return;}   // wave's up -- auto-pause into the regroup window
