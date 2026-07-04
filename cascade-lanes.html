@@ -142,7 +142,7 @@
 	      <li><b>Auto-defense has a flinch.</b> Getting hit costs a brief beat (about a third of a second) before a unit can fire back, on top of its normal reload. A surprise shot buys you a real head start.</li>
 	      <li><b>Spray weapons.</b> Shotgun and Burst (Tommy gun) fire 3 rounds per trigger pull instead of one clean shot. Each round independently picks a target among whoever's in cone right now, weighted by how easy a shot it is -- one enemy in the open eats all 3, several enemies means the rounds spread across them. Burst holds a medium range/cone (a focused 3-round burst); Shotgun is wide and close (a genuine buckshot spray).</li>
 	      <li><b>Facing.</b> Each unit snaps to one of 12 aim positions around the hex, covering sides and corners instead of only six lanes.</li>
-	      <li><b>The arena shrinks.</b> In the last 15 seconds of every wave the doomed outer ring glows amber. Then, <b>during the 15-second regroup, it cascades away hex by hex around the circle — the crumbling ring IS the timer</b>: when the cascade completes, the next wave begins. Troopers caught on a crumbling hex scramble inward (orders dropped); CTF home markers and a loose flag slide in with it. Sight and shots still cross the chasm — only feet can't. The field tightens every wave down to a small final arena, so claim ground that will still exist.</li>
+	      <li><b>The arena shrinks.</b> In the last 15 seconds of every wave the doomed outer ring glows amber. Then, <b>during the 15-second regroup, it cascades away hex by hex around the circle — the crumbling ring IS the timer</b>: when the cascade completes, the next wave begins. Troopers caught on a crumbling hex scramble inward (orders dropped); CTF home markers and a loose flag slide in with it. Sight and shots still cross the chasm — only feet can't. Barriers aren't forever either: <b>every stray round that strikes a wall cracks it, and the fifth one crumbles it</b> — a long firefight eats its own cover. The field tightens every wave down to a small final arena, so claim ground that will still exist.</li>
       <li><b>Coverage.</b> Each weapon has its own cone: snipers watch a narrow long slice, rifles hold a medium lane, and shotgun/shield units cover wider short arcs. A marching unit's cone narrows a little — still open, but holding position aims better.</li>
       <li><b>Partial cover caps the odds.</b> A wall corner poking into your sightline doesn't just block or not-block a shot — it's measured across the target hex. Can only see 20% of them past that corner? The shot's capped at roughly a 20% chance no matter how good the angle or range otherwise looks. Fully hidden behind a wall, no shot at all.</li>
 	      <li><b>Cover is directional.</b> A wall only counts as cover if it's actually on the side facing the shooter — tucking in behind a bunker works, but it won't save you from a flank or a shot from your unprotected side. Stand out in the open with no cover and no allies nearby and you're now hit almost every trigger pull someone gets a bead on you — don't linger in open ground.</li>
@@ -187,7 +187,7 @@ const CONTROL_GROUPS=[
   {key:'walls',label:'Walls',options:[[6,'6'],[10,'10'],[14,'14'],[20,'20']]}
 ];
 const ADVANCED_GROUPS=[{key:'explosions',label:'Explosions',options:[['off','Off'],['on','On']]}];
-const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
+const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=5,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
 let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:7,tempo:2000,walls:10,explosions:'off',seats:[false,true,true,true,true,true]};
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
 let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
@@ -232,10 +232,13 @@ function isMoving(u){return!!(u&&((u.order&&u.order.length>1)||(u.moveCooldown||
 function hitChance(type,dist){const w=WEAP[type];if(!w)return 0;if(type==='sniper'&&dist<=2)return dist<=1?.35:.6;if(dist<=1)return 1;return Math.max(.08,Math.min(1,w.baseHit-w.falloff*(dist-1)));}   // a sniper up close fumbles the shot -- its edge is range
 function weaponDamage(type,dist){if(type==='sniper')return dist<=2?1:dist<=4?2:dist<=6?3:4;if(type==='shotgun')return dist<=1?2:1;if(type==='burst')return dist<=2?2:1;if(type==='shield')return 1;return 1;}   // sniper ramps 1->4 dmg with range -- weak fumble up close, deadliest near its max range
 function rayBlocked(ax,ay,bx,by,fromHex,toHex,except){const steps=Math.max(2,Math.ceil(Math.hypot(bx-ax,by-ay)/(HEXR*.38))),seen=new Set();for(let i=1;i<steps;i++){const h=nearestHex(ax+(bx-ax)*i/steps,ay+(by-ay)*i/steps);if(h<0||h===fromHex||h===toHex||seen.has(h))continue;seen.add(h);if(cells[h].wall||unitAt(h,except))return true;}return false;}
+let _angCache=null;
+function hexAngle(a,b){const n=cells.length;if(!_angCache||_angCache.n!==n){_angCache={n,arr:new Float32Array(n*n).fill(99)};}   /* angles between hex pairs, computed once and reused -- combat math stops re-running atan2 on the hot path */
+  const i=a*n+b;let v=_angCache.arr[i];if(v>10){v=Math.atan2(centers[b].y-centers[a].y,centers[b].x-centers[a].x);_angCache.arr[i]=v;}return v;}
 function visibleFraction(fromHex,toHex,except=-1){const a=centers[fromHex],b=centers[toHex];if(!a||!b)return 0;let clear=0,total=0;for(let k=-1;k<6;k++){const dx=k<0?0:Math.cos(k*Math.PI/3)*HEXR*.55,dy=k<0?0:Math.sin(k*Math.PI/3)*HEXR*.55;total++;if(!rayBlocked(a.x,a.y,b.x+dx,b.y+dy,fromHex,toHex,except))clear++;}return clear/total;}   // samples the hex's center plus 6 points across its face -- a wall corner that eclipses most of those sightlines caps the shot near that same fraction, instead of an all-or-nothing block
 function coverageInfo(shooter,targetHex,facing){const sHex=losHex(shooter);if(!shooter||!shooter.alive||sHex===targetHex)return null;const w=WEAP[shooter.type],a=centers[sHex],b=centers[targetHex],half=coneHalf(shooter.type,isMoving(shooter));if(!w||!a||!b||w.range<=0||cells[targetHex].wall||fallenRing(targetHex))return null;const dist=hexDistance(sHex,targetHex);if(dist<1||dist>w.range)return null;
   const aimA=facing!=null?aimAngle(facing):(shooter.faceAngle??aimAngle(shooter.facing));   // real combat/vision use the unit's live (rotating) angle, not the instantly-set target facing -- an explicit `facing` override is for hypothetical "what if I faced this way" checks (AI planning, drag preview)
-  const diff=angleDelta(aimA,Math.atan2(b.y-a.y,b.x-a.x));if(diff>half+.001)return null;const vis=visibleFraction(sHex,targetHex,units.indexOf(shooter));if(vis<=0)return null;const edge=diff/half,peek=coverAt(sHex,targetHex),peekMul=1+Math.min(.2,peek*.08),chance=Math.max(.05,Math.min(hitChance(shooter.type,dist)*(1-edge*.18)*peekMul,vis));return{dist,chance,edge,cone:coneDeg(shooter.type),visibility:Number(vis.toFixed(2)),peek:peek>0};}   // a wall tucked against the shooter's own hex, angled toward this target, reads as bracing around the hex's corner to take a steadier shot -- up to +20% accuracy. The matching defense side (harder to hit while tucked behind your own corner) already exists via tacticalDefense's directional cover
+  const diff=angleDelta(aimA,hexAngle(sHex,targetHex));if(diff>half+.001)return null;const vis=visibleFraction(sHex,targetHex,units.indexOf(shooter));if(vis<=0)return null;const edge=diff/half,peek=coverAt(sHex,targetHex),peekMul=1+Math.min(.2,peek*.08),chance=Math.max(.05,Math.min(hitChance(shooter.type,dist)*(1-edge*.18)*peekMul,vis));return{dist,chance,edge,cone:coneDeg(shooter.type),visibility:Number(vis.toFixed(2)),peek:peek>0};}   // a wall tucked against the shooter's own hex, angled toward this target, reads as bracing around the hex's corner to take a steadier shot -- up to +20% accuracy. The matching defense side (harder to hit while tucked behind your own corner) already exists via tacticalDefense's directional cover
 function coverageHexes(u,facing){if(!u||!u.alive)return[];const out=[];for(let h=0;h<cells.length;h++){const info=coverageInfo(u,h,facing);if(info)out.push({hex:h,...info});}out.sort((a,b)=>a.dist-b.dist||a.edge-b.edge||a.hex-b.hex);return out;}
 function laneHexes(u,facing){return coverageHexes(u,facing).map(c=>c.hex);}
 function allySupportAt(team,h,except=-1){let n1=0,n2=0,shieldBonus=0;for(let i=0;i<units.length;i++){const u=units[i];if(i===except||!u.alive||allyOf(u.team)!==allyOf(team))continue;const d=hexDistance(u.hex,h);
@@ -270,7 +273,7 @@ function isHumanTeam(t){return S&&S.ai&&S.ai[t]===false;}
 function isMyTeam(t){if(mp.active)return t===mp.myTeam;return isHumanTeam(t);}   // "can THIS device see/control this team" -- distinct from isHumanTeam ("is anyone controlling it") once real opponents exist over the network
 function humanTeamsAlive(){const out=[];if(!S)return out;for(let t=0;t<S.players;t++)if(isHumanTeam(t)&&teamAlive(t))out.push(t);return out;}
 function allHumanReady(){const h=humanTeamsAlive();return h.length===0||h.every(t=>rt.ready.has(t));}
-function startWave(){if(!S)return;rt.phase='combat';rt.phaseMs=0;rt.running=true;rt.wave=(rt.wave||0)+1;rt.ready.clear();lastEvent=`Wave ${rt.wave} begins — sim running.`;renderAP();renderStatus();}
+function startWave(){if(!S)return;finishCascade();rt.phase='combat';   /* Ready presses call startWave directly -- finishing the cascade HERE (before the phase flips) guarantees the ring falls and the shrink commits no matter who starts the wave */rt.phaseMs=0;rt.running=true;rt.wave=(rt.wave||0)+1;rt.ready.clear();lastEvent=`Wave ${rt.wave} begins — sim running.`;renderAP();renderStatus();}
 function slideInward(start,ok){let dest=-1;const seen=new Set([start]);let front=[start];
   while(front.length&&dest<0){const next=[];for(const h of front){for(const k of adj[h]){if(seen.has(k))continue;seen.add(k);if(ok(k)){dest=k;break;}next.push(k);}if(dest>=0)break;}front=next;}
   return dest;}
@@ -365,9 +368,15 @@ function toggleRun(force){if(!S||S.over)return;if(mp.active&&!mp.isHost){lastEve
 function allTargetsFor(shooter){const out=[];for(let i=0;i<units.length;i++){const target=units[i];if(!target.alive||allyOf(target.team)===allyOf(shooter.team))continue;const seen=losHex(target),info=coverInfo(shooter,seen);if(info){info.seenHex=seen;out.push({i,target,info});}}return out;}
 function bestTargetFor(shooter){const all=allTargetsFor(shooter);if(!all.length)return null;let best=all[0];for(const c of all)if(c.info.dist<best.info.dist)best=c;return best;}
 function fireAt(si,ti,info){const s=units[si],t=units[ti];if(!s||!t||!s.alive||!t.alive)return false;const from=losHex(s),to=info.seenHex??t.hex,hit=Math.random()<=info.chance,travelMs=Math.round(TRAVEL_BASE_MS+(info.dist||1)*TRAVEL_PER_HEX_MS),dmg=weaponDamage(s.type,info.dist);shotFx.push({from,to,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[t.team].c,t:performance.now(),chance:info.chance,shooter:si,target:ti,weapon:s.type,travelMs,life:travelMs+900,dmg,resolved:false});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to} (${Math.round(info.chance*100)}%)${info.flanked?' FLANK':''} - in flight`;renderStatus();draw();return true;}
+function chipWallAlong(fromHex,toHex){const a=centers[fromHex],b=centers[toHex];if(!a||!b)return;   /* DESTRUCTIBLE BARRIERS: stray rounds strike the first wall along the flight line (plus a short overshoot past the target) -- WALL_HP hits and it crumbles to open ground */
+  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,end=L+HEXR*2.2,steps=Math.ceil(end/(HEXR*.38)),seen=new Set();
+  for(let i=1;i<=steps;i++){const h=nearestHex(a.x+ux*end*i/steps,a.y+uy*end*i/steps);if(h<0||h===fromHex||seen.has(h))continue;seen.add(h);
+    if(cells[h].wall){cells[h].dmg=(cells[h].dmg||0)+1;fx.push({hex:h,t:performance.now(),col:'#cfd8ef'});
+      if(cells[h].dmg>=WALL_HP){cells[h].wall=false;cells[h].wtype=0;cells[h].dmg=0;fx.push({hex:h,t:performance.now(),col:'#ffffff',big:true});lastEvent='A barrier crumbles under sustained fire!';refreshReach();}
+      return;}}}
 function resolveShotFx(now){for(const s of shotFx){if(s.resolved||now-s.t<s.travelMs)continue;s.resolved=true;const v=units[s.target],sh=units[s.shooter];if(!sh)continue;const dodged=s.hit&&(!v||!v.alive||v.hex!==s.to);
     if(s.hit&&!dodged){damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked});}
-    else{s.hit=false;lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
+    else{s.hit=false;chipWallAlong(s.from,s.to);lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
 function triggerFire(si){const s=units[si];if(!s||!s.alive||s.cooldown>0||(s.reactCd||0)>0||(s.aimSettle||0)>0||s.sprinting)return false;   // full-sprint troopers can't fire -- the tradeoff for the big dodge bonus
   const targets=allTargetsFor(s).filter(c=>s.seen&&s.seen.has(c.i));if(!targets.length)return false;   /* can only fire at enemies this trooper has actually noticed */
   s.cooldown=WEAP[s.type].reload||FIRE_MS;s.reacted=true;
@@ -378,14 +387,14 @@ function triggerFire(si){const s=units[si];if(!s||!s.alive||s.cooldown>0||(s.rea
   return true;}
 function tryNotice(ui,dt){const u=units[ui];if(!u||!u.alive)return;   // ATTENTION MODEL v2: every enemy must be NOTICED per-unit before it can be shot at ALL. In your cone = fast (base ms); off-gaze scales with angle; moving is slower. u.seen = the set of enemies this trooper is currently aware of
   if(!u.spotAcc)u.spotAcc={};if(!u.seen)u.seen=new Set();
-  const me=losHex(u),gaze=u.faceAngle??aimAngle(u.facing),c=centers[me],half=coneHalf(u.type,isMoving(u));
+  const me=losHex(u),gaze=u.faceAngle??aimAngle(u.facing),half=coneHalf(u.type,isMoving(u));
   const R=Math.max(AUTO_ENGAGE_R,WEAP[u.type].range);
   for(let i=0;i<units.length;i++){const e=units[i];
     if(!e||!e.alive||allyOf(e.team)===allyOf(u.team)){delete u.spotAcc[i];u.seen.delete(i);continue;}
     const eh=losHex(e),d=hexDistance(me,eh);
     if(d<1||d>R||visibleFraction(me,eh,ui)<=0){delete u.spotAcc[i];u.seen.delete(i);continue;}   // line of sight broken: forgotten -- must be re-noticed when they reappear
     if(u.seen.has(i))continue;
-    const t=centers[eh],ang=angleDelta(gaze,Math.atan2(t.y-c.y,t.x-c.x));
+    const ang=angleDelta(gaze,hexAngle(me,eh));
     let need=SPOT_BASE_MS+(ang<=half?0:(ang/Math.PI)*SPOT_ANGLE_MS);
     if(u.sprinting)need*=2.2;else if(isMoving(u))need*=1.6;
     u.spotAcc[i]=(u.spotAcc[i]||0)+dt;
@@ -416,7 +425,7 @@ function updateSim(dt){if(!S||S.over)return;
   resolveShotFx(performance.now());   // runs regardless of phase so a bullet already in flight when a wave ends still resolves against real target position
   if(rt.phase==='regroup'){rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
     if(cascadeActive()){const cnt=cascadeCount(),l=doomList();for(let i=rt.cascDone||0;i<cnt;i++)hexFalls(l[i]);if(cnt>(rt.cascDone||0)){rt.cascDone=cnt;refreshReach();}}
-    if(rt.phaseMs>=REGROUP_MS||allHumanReady()){finishCascade();startWave();}return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
+    if(rt.phaseMs>=REGROUP_MS||allHumanReady())startWave();return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
   if(rt.phase!=='combat'||!rt.running)return;
   rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
   if(rt.phaseMs>=WAVE_MS){enterRegroup();return;}   // wave's up -- auto-pause into the regroup window
@@ -521,7 +530,9 @@ function draw(){ctx.clearRect(0,0,CW,CH);const vis=visibleHexSet();const g=ctx.c
   for(let i=0;i<cells.length;i++){const c=centers[i];
     if(fallenRing(i)){hexPath(c.x,c.y,HEXR-6);ctx.fillStyle='rgba(2,4,9,.92)';ctx.fill();ctx.strokeStyle='rgba(120,150,210,.10)';ctx.lineWidth=1;ctx.stroke();continue;}   /* fallen ring: a dark chasm -- impassable but sight and shots cross it */
     hexPath(c.x,c.y,HEXR-3);
-    if(cells[i].wall){ctx.fillStyle=cells[i].wtype?'#eef2f8':'#39414f';ctx.fill();ctx.strokeStyle=cells[i].wtype?'#9aa6ba':'#9099ad';ctx.lineWidth=2.4;ctx.stroke();continue;}
+    if(cells[i].wall){ctx.fillStyle=cells[i].wtype?'#eef2f8':'#39414f';ctx.fill();ctx.strokeStyle=cells[i].wtype?'#9aa6ba':'#9099ad';ctx.lineWidth=2.4;ctx.stroke();
+      const dm=cells[i].dmg||0;if(dm>0){ctx.strokeStyle=cells[i].wtype?'rgba(60,70,90,.65)':'rgba(10,14,24,.8)';ctx.lineWidth=1.6;for(let d=0;d<dm;d++){const aa=d*2.4+.7;ctx.beginPath();ctx.moveTo(c.x+Math.cos(aa)*HEXR*.14,c.y+Math.sin(aa)*HEXR*.14);ctx.lineTo(c.x+Math.cos(aa)*HEXR*.62,c.y+Math.sin(aa)*HEXR*.62);ctx.stroke();}}   /* cracks build up shot by shot */
+      continue;}
     if(warnRing(i)){const wp=.35+.4*Math.abs(Math.sin(performance.now()/180));ctx.fillStyle=`rgba(255,140,60,${wp*.5})`;ctx.fill();ctx.strokeStyle=`rgba(255,160,80,${wp})`;ctx.lineWidth=2.2;ctx.stroke();continue;}   /* doomed ring pulses amber through the last seconds of the wave */
     ctx.fillStyle='#141d36';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;ctx.stroke();}
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x,pivotPoint.y-sc.y):su.facing;drawLane(su,pf,!!pivotPoint);}   // only the selected trooper's coverage renders now -- every unit's cone wedge stacked up read as god-mode noise; the fog/vision system (team+selected tiers) already conveys general squad awareness
@@ -568,7 +579,7 @@ function mpShowRoom(on){const ids=['mpLeaveBtn'],hideIds=['mpHostBtn','mpJoinBtn
 function mpSnap(){return{now:performance.now(),
   settings:{...settings,seats:settings.seats.slice()},
   rt:{running:rt.running,phase:rt.phase,phaseMs:rt.phaseMs,wave:rt.wave,shrink:rt.shrink||0,ready:[...rt.ready]},
-  cells:cells.map(c=>[c.wall?1:0,c.wtype||0]),homes:homes.slice(),
+  cells:cells.map(c=>[c.wall?1:0,c.wtype||0,c.dmg||0]),homes:homes.slice(),
   flag:flag?{hex:flag.hex,carrier:flag.carrier,captured:flag.captured?1:0}:null,
   units:units.map(u=>({team:u.team,type:u.type,hex:u.hex,alive:u.alive?1:0,hp:u.hp,maxHp:u.maxHp,facing:u.facing,faceAngle:u.faceAngle,focus:u.focus??-1,focusSource:u.focusSource,order:u.order?u.order.slice():[],userOrder:u.userOrder?1:0,sprinting:u.sprinting?1:0,state:u.state,moveCooldown:u.moveCooldown,cooldown:u.cooldown,reactCd:u.reactCd,reacted:u.reacted?1:0,animFrom:u.animFrom??-1,animTo:u.animTo??-1,animT0:u.animT0??null,animDur:u.animDur||0,eyeFrom:u.eyeFrom||null,eyeT0:u.eyeT0??null})),
   shotFx:shotFx.map(s=>({from:s.from,to:s.to,hit:s.hit?1:0,flanked:s.flanked?1:0,col:s.col,targetCol:s.targetCol,t:s.t,chance:s.chance,shooter:s.shooter,target:s.target,weapon:s.weapon,travelMs:s.travelMs,life:s.life})),
@@ -578,7 +589,7 @@ function mpSnap(){return{now:performance.now(),
 function mpApply(snap){const clockOffset=performance.now()-snap.now;   // rebase the host's clock onto ours so elapsed-time animations (movement glide, tracers, fx) read correctly instead of using the sender's unrelated page-load epoch
   Object.assign(settings,snap.settings);settings.seats=snap.settings.seats.slice();
   if(N!==settings.board||!coordsG.length||coordsG.length!==snap.cells.length){N=settings.board;layout();}
-  cells=snap.cells.map(a=>({wall:!!a[0],wtype:a[1]}));homes=snap.homes.slice();
+  cells=snap.cells.map(a=>({wall:!!a[0],wtype:a[1],dmg:a[2]||0}));homes=snap.homes.slice();
   flag=snap.flag?{hex:snap.flag.hex,carrier:snap.flag.carrier,captured:!!snap.flag.captured}:null;
   rt.running=snap.rt.running;rt.phase=snap.rt.phase;rt.phaseMs=snap.rt.phaseMs;rt.wave=snap.rt.wave;rt.shrink=snap.rt.shrink||0;rt.ready=new Set(snap.rt.ready);
   units=snap.units.map(a=>({team:a.team,type:a.type,hex:a.hex,alive:!!a.alive,hp:a.hp,maxHp:a.maxHp,facing:a.facing,faceAngle:a.faceAngle,focus:a.focus<0?null:a.focus,focusSource:a.focusSource,order:a.order.slice(),userOrder:!!a.userOrder,sprinting:!!a.sprinting,state:a.state,moveCooldown:a.moveCooldown,cooldown:a.cooldown,reactCd:a.reactCd,reacted:!!a.reacted,animFrom:a.animFrom<0?null:a.animFrom,animTo:a.animTo<0?null:a.animTo,animT0:a.animT0!=null?a.animT0+clockOffset:null,animDur:a.animDur,eyeFrom:a.eyeFrom,eyeT0:a.eyeT0!=null?a.eyeT0+clockOffset:null}));
