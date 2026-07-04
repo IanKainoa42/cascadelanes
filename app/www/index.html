@@ -181,7 +181,7 @@
 const COLORS=[{n:'Cyan',c:'#22d3ee'},{n:'Rose',c:'#fb7185'},{n:'Amber',c:'#f5b53d'},{n:'Violet',c:'#a78bfa'},{n:'Emerald',c:'#34d399'},{n:'Coral',c:'#fb923c'}];
 const FORMATS={'1v1':{np:2,ally:[0,1]},'3-ffa':{np:3,ally:[0,1,2]},'4-ffa':{np:4,ally:[0,1,2,3]},'3v3':{np:6,ally:[0,0,0,1,1,1]}};
 const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
-const WEAP={sniper:{label:'Sniper',range:9,cone:34,baseHit:.92,falloff:.075,reload:3800},rifle:{label:'Rifle',range:5,cone:58,baseHit:.86,falloff:.15,reload:1500},shotgun:{label:'Shotgun',range:5,cone:96,baseHit:.96,falloff:.28,reload:2000,pellets:3},shield:{label:'Shield',range:4,cone:104,baseHit:.62,falloff:.2,reload:1000},burst:{label:'Burst',range:7,cone:48,baseHit:.8,falloff:.16,reload:2400,pellets:3}};   // sniper reloads much slower than the rest and fumbles up close -- its edge is long range (sweet spot ~7-8), not a knife fight. shotgun/burst spray `pellets` rounds per trigger pull, each independently resolved against whichever enemies are in cone
+const WEAP={sniper:{label:'Sniper',range:8,cone:34,baseHit:.92,falloff:.075,reload:3800},rifle:{label:'Rifle',range:5,cone:58,baseHit:.86,falloff:.15,reload:1500},shotgun:{label:'Shotgun',range:5,cone:96,baseHit:.96,falloff:.28,reload:2000,pellets:3},shield:{label:'Shield',range:4,cone:104,baseHit:.62,falloff:.2,reload:1000},burst:{label:'Burst',range:7,cone:48,baseHit:.8,falloff:.16,reload:2400,pellets:3}};   // sniper reloads much slower than the rest and fumbles up close -- its edge is long range (sweet spot ~7-8), not a knife fight. shotgun/burst spray `pellets` rounds per trigger pull, each independently resolved against whichever enemies are in cone
 const UNIT_HP={sniper:3,rifle:4,shotgun:4,shield:5,burst:4};
 const SQUAD_PRESETS={   // pick your loadout, mirroring Squad's loadout selector -- Standard is the default 7-trooper roster, Trio is a small elite fireteam (sniper/shotgun/burst, Rainbow Six-style), Fireteam is a 5-trooper middle ground
   standard:[{type:'rifle',x:-.62,y:1},{type:'shotgun',x:.62,y:1},{type:'sniper',x:-1.18,y:0},{type:'shield',x:0,y:0},{type:'rifle',x:1.18,y:0},{type:'burst',x:-.62,y:-1},{type:'shotgun',x:.62,y:-1}],
@@ -197,7 +197,7 @@ const CONTROL_GROUPS=[
   {key:'walls',label:'Walls',options:[[6,'6'],[10,'10'],[14,'14'],[20,'20']]}
 ];
 const ADVANCED_GROUPS=[{key:'explosions',label:'Explosions',options:[['off','Off'],['on','On']]}];
-const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=400,TRAVEL_PER_HEX_MS=220,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=5,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
+const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=300,TRAVEL_PER_HEX_MS=160,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=5,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
 let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:7,tempo:2000,walls:10,explosions:'off',seats:[false,true,true,true,true,true]};
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
 let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
@@ -271,6 +271,23 @@ function doomedRingR(){return N-(rt.shrink||0);}
 function doomList(){const rr=doomedRingR();if(_ringMemo.r!==rr||_ringMemo.n!==N){const list=[];for(let k=0;k<cells.length;k++)if(hexRing(k)===rr)list.push(k);list.sort((a,b)=>Math.atan2(centers[a].y-cy,centers[a].x-cx)-Math.atan2(centers[b].y-cy,centers[b].x-cx));_ringMemo={r:rr,n:N,list};}return _ringMemo.list;}
 function cascadeActive(){return rt.phase==='regroup'&&doomedRingR()>SHRINK_MIN_R;}
 function cascadeCount(){if(!cascadeActive())return 0;const l=doomList();return Math.min(l.length,Math.floor((rt.phaseMs/REGROUP_MS)*(l.length+1)));}   /* the ring crumbles hex-by-hex around the circle across the whole regroup window -- the cascade IS the timer */
+function liveRadius(){const se=(rt.shrink||0)+(cascadeActive()?Math.min(1,rt.phaseMs/REGROUP_MS):0);return Math.max(SHRINK_MIN_R,N-se);}
+function viewZoom(){if(!S)return 1;return Math.min(2.4,(N+0.5)/(liveRadius()+0.5));}   /* the camera pushes in as the arena shrinks -- the surviving field always fills the canvas like the original did */
+let booms=[],_boomed=new Set(),hitFx=[];
+function boom(k){const c=centers[k];if(c)booms.push({x:c.x,y:c.y,t:performance.now(),seed:(k%7)+1});}
+function drawHitFx(){const now=performance.now();hitFx=hitFx.filter(m=>now-m.t<900);
+  for(const m of hitFx){const pr=(now-m.t)/900,inv=1-pr;ctx.globalAlpha=inv;
+    if(m.hit){ctx.strokeStyle=m.col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(m.x,m.y,HEXR*(.3+pr*.9),0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(m.x,m.y,3.2*inv+.5,0,7);ctx.fill();
+      ctx.font='bold 11px ui-sans-serif';ctx.textAlign='center';ctx.fillStyle=m.col;ctx.fillText('-'+(m.dmg||1),m.x,m.y-HEXR*(.5+pr*.5));ctx.textAlign='left';}
+    else{ctx.strokeStyle='rgba(170,180,200,.9)';ctx.lineWidth=2;const r=HEXR*.26;ctx.beginPath();ctx.moveTo(m.x-r,m.y-r);ctx.lineTo(m.x+r,m.y+r);ctx.moveTo(m.x+r,m.y-r);ctx.lineTo(m.x-r,m.y+r);ctx.stroke();
+      ctx.font='bold 9px ui-sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(170,180,200,.85)';ctx.fillText(m.dodged?'DODGED':'MISS',m.x,m.y-HEXR*.4);ctx.textAlign='left';}
+    ctx.globalAlpha=1;}}   /* every resolved shot leaves a readable verdict where it landed: colored ring + damage for a hit, gray cross for a whiff */
+function drawBooms(){const now=performance.now();booms=booms.filter(b=>now-b.t<750);
+  for(const b of booms){const pr=(now-b.t)/750,inv=1-pr;
+    ctx.globalAlpha=inv;ctx.strokeStyle='#ffb37a';ctx.lineWidth=3*inv+.5;ctx.beginPath();ctx.arc(b.x,b.y,HEXR*(0.3+pr*1.8),0,7);ctx.stroke();
+    ctx.fillStyle=`rgba(255,225,170,${(inv*.85).toFixed(3)}`+')';ctx.beginPath();ctx.arc(b.x,b.y,HEXR*.34*inv,0,7);ctx.fill();
+    for(let d=0;d<7;d++){const a=d*0.9+b.seed,r=HEXR*(0.3+pr*2.0);ctx.fillStyle=`rgba(255,${160+d*10},90,${inv.toFixed(3)})`;ctx.beginPath();ctx.arc(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r,2.8*inv+.5,0,7);ctx.fill();}
+    ctx.globalAlpha=1;}}
 function fallenRing(k){const ring=hexRing(k);if(ring>N-(rt.shrink||0))return true;
   if(!cascadeActive()||ring!==doomedRingR())return false;
   const l=doomList(),idx=l.indexOf(k);return idx>-1&&idx<cascadeCount();}
@@ -287,7 +304,7 @@ function startWave(){if(!S)return;finishCascade();rt.phase='combat';   /* Ready 
 function slideInward(start,ok){let dest=-1;const seen=new Set([start]);let front=[start];
   while(front.length&&dest<0){const next=[];for(const h of front){for(const k of adj[h]){if(seen.has(k))continue;seen.add(k);if(ok(k)){dest=k;break;}next.push(k);}if(dest>=0)break;}front=next;}
   return dest;}
-function hexFalls(k){fx.push({hex:k,t:performance.now(),col:'#ffb37a',big:true});
+function hexFalls(k){
   const uu=unitAt(k);
   if(uu&&uu.alive){const uidx=units.indexOf(uu);const dest=slideInward(k,h=>canStand(h,uidx));
     if(dest>=0){uu.hex=dest;uu.animTo=null;uu.order=[];uu.userOrder=false;uu.sprinting=false;uu.state='hold';fx.push({hex:dest,t:performance.now(),col:COLORS[uu.team].c});}
@@ -298,8 +315,8 @@ function hexFalls(k){fx.push({hex:k,t:performance.now(),col:'#ffb37a',big:true})
 function finishCascade(){if(!cascadeActive())return;const l=doomList();
   for(let i=rt.cascDone||0;i<l.length;i++)hexFalls(l[i]);
   rt.shrink=(rt.shrink||0)+1;rt.cascDone=0;refreshReach();}
-function enterRegroup(){if(!S)return;rt.phase='regroup';rt.phaseMs=0;rt.cascDone=0;rt.running=false;rt.ready.clear();lastEvent=(N-(rt.shrink||0)>SHRINK_MIN_R)?'Wave over — the outer ring is cascading away. Next wave when it finishes.':'Wave over — regroup, then the sim resumes.';renderAP();renderStatus();refreshReach();draw();}
-function markReady(forceTeam){if(!S||S.over||rt.phase!=='regroup')return;const t=forceTeam!=null?forceTeam:S.current;if(forceTeam==null&&!isMyTeam(t))return;if(rt.ready.has(t))rt.ready.delete(t);else rt.ready.add(t);lastEvent=`${COLORS[t].n} commander ${rt.ready.has(t)?'ready':'still planning'}.`;renderAP();renderStatus();if(allHumanReady())startWave();}   // forceTeam: host applying a network ready-request on behalf of a connected peer's team
+function enterRegroup(){if(!S)return;rt.phase='regroup';rt.phaseMs=0;rt.cascDone=0;rt.fastCasc=false;rt.running=false;rt.ready.clear();lastEvent=(N-(rt.shrink||0)>SHRINK_MIN_R)?'Wave over — the outer ring is cascading away. Next wave when it finishes.':'Wave over — regroup, then the sim resumes.';renderAP();renderStatus();refreshReach();draw();}
+function markReady(forceTeam){if(!S||S.over||rt.phase!=='regroup')return;const t=forceTeam!=null?forceTeam:S.current;if(forceTeam==null&&!isMyTeam(t))return;if(rt.ready.has(t))rt.ready.delete(t);else rt.ready.add(t);lastEvent=`${COLORS[t].n} commander ${rt.ready.has(t)?'ready':'still planning'}.`;renderAP();renderStatus();if(allHumanReady()){if(cascadeActive())rt.fastCasc=true;else startWave();}/* everyone ready mid-cascade: rip through the remaining ring fast instead of skipping it */}   // forceTeam: host applying a network ready-request on behalf of a connected peer's team
 function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLabel'),clock=document.getElementById('phaseClock'),pb=document.getElementById('pass'),rb=document.getElementById('readyBtn');if(!lab||!clock||!pb||!rb)return;
   if(rt.phase==='regroup'&&!S.over){const left=Math.max(0,REGROUP_MS-rt.phaseMs),humans=humanTeamsAlive(),readyN=humans.filter(t=>rt.ready.has(t)).length,mine=S.current,amReady=isHumanTeam(mine)&&rt.ready.has(mine);
     lab.textContent='Regroup';clock.textContent=`${Math.ceil(left/1000)}s`;pb.style.display='none';rb.style.display='';
@@ -318,18 +335,20 @@ function growCluster(size,center,occ,seed){if(seed==null){let guard=0;seed=-1;wh
   else if(seed<0||seed===center||cells[seed].wall||occ(seed))return null;
   const set=new Set([seed]);while(set.size<size){const frontier=[];for(const h of set)for(const k of adj[h])if(k!==center&&!set.has(k)&&!cells[k].wall&&!occ(k))frontier.push(k);if(!frontier.length)break;set.add(frontier[(Math.random()*frontier.length)|0]);}return[...set];}
 function touchesForeignWall(group){return group.some(h=>adj[h].some(k=>cells[k].wall&&!group.includes(k)));}   // reject a placement that would fuse into an existing wall/bunker instead of reading as its own distinct feature
-function placeTeamBunker(t,occ,center){   // guarantee at least one bunker in front of every team, so nobody spawns with zero cover
+function placeTeamBunker(t,occ,center){   /* every team gets a spawn COMPOUND: a main bunker plus a flanking cluster, so snipers can't cross-map each other on wave 1 */
   const hc=homes[t],cc=centers[hc],dx=cx-cc.x,dy=cy-cc.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
-  const distTries=[1.7,1.3,2.1,1,2.5,.8],perpTries=[0,.7,-.7,1.4,-1.4];
-  for(const size of [3,2,1])for(const dm of distTries)for(const pm of perpTries){
-    const sx=cc.x+dx/L*HEXR*dm+nx*HEXR*pm,sy=cc.y+dy/L*HEXR*dm+ny*HEXR*pm,seed=nearestHex(sx,sy);
-    if(seed<0||seed===center||occ(seed)||cells[seed].wall||adj[seed].some(occ))continue;
-    const cluster=growCluster(size,center,occ,seed);
-    if(!cluster||cluster.length<size||cluster.some(h=>adj[h].some(occ))||touchesForeignWall(cluster))continue;
-    const wtype=Math.random()<.3?1:0;for(const h of cluster){cells[h].wall=true;cells[h].wtype=wtype;}
-    return cluster.length;
-  }
-  return 0;
+  const tryPlace=(distTries,perpTries,sizes)=>{
+    for(const size of sizes)for(const dm of distTries)for(const pm of perpTries){
+      const sx=cc.x+dx/L*HEXR*dm+nx*HEXR*pm,sy=cc.y+dy/L*HEXR*dm+ny*HEXR*pm,seed=nearestHex(sx,sy);
+      if(seed<0||seed===center||occ(seed)||cells[seed].wall||adj[seed].some(occ))continue;
+      const cluster=growCluster(size,center,occ,seed);
+      if(!cluster||cluster.length<size||cluster.some(h=>adj[h].some(occ))||touchesForeignWall(cluster))continue;
+      const wtype=Math.random()<.3?1:0;for(const h of cluster){cells[h].wall=true;cells[h].wtype=wtype;}
+      return cluster.length;}
+    return 0;};
+  const main=tryPlace([1.7,1.3,2.1,1,2.5,.8],[0,.7,-.7,1.4,-1.4],[3,2,1]);
+  const flank=tryPlace([1.9,1.5,2.3,1.2],[2.1,-2.1,2.8,-2.8],[2,3,1]);
+  return main+flank;
 }
 function carveCorridor(center,occ){   // a short winding 1-wide hallway flanked by walls -- a little maze to crawl through
   const clear=h=>!cells[h].wall&&!adj[h].some(k=>cells[k].wall);   // stay a hex away from any existing wall so the corridor reads as its own feature, not an extension of a bunker
@@ -385,8 +404,8 @@ function chipWallAlong(fromHex,toHex){const a=centers[fromHex],b=centers[toHex];
       if(cells[h].dmg>=WALL_HP){cells[h].wall=false;cells[h].wtype=0;cells[h].dmg=0;fx.push({hex:h,t:performance.now(),col:'#ffffff',big:true});lastEvent='A barrier crumbles under sustained fire!';refreshReach();}
       return;}}}
 function resolveShotFx(now){for(const s of shotFx){if(s.resolved||now-s.t<s.travelMs)continue;s.resolved=true;const v=units[s.target],sh=units[s.shooter];if(!sh)continue;const dodged=s.hit&&(!v||!v.alive||v.hex!==s.to);
-    if(s.hit&&!dodged){damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked});}
-    else{s.hit=false;chipWallAlong(s.from,s.to);lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
+    if(s.hit&&!dodged){const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:true,col:s.col,dmg:s.dmg});damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked});}
+    else{s.hit=false;const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:false,dodged});chipWallAlong(s.from,s.to);lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
 function triggerFire(si){const s=units[si];if(!s||!s.alive||s.cooldown>0||(s.reactCd||0)>0||(s.aimSettle||0)>0||s.sprinting)return false;   // full-sprint troopers can't fire -- the tradeoff for the big dodge bonus
   const targets=allTargetsFor(s).filter(c=>s.seen&&s.seen.has(c.i));if(!targets.length)return false;   /* can only fire at enemies this trooper has actually noticed */
   s.cooldown=WEAP[s.type].reload||FIRE_MS;s.reacted=true;
@@ -433,9 +452,9 @@ function aiPlanUnit(ui){const u=units[ui];if(!u||!u.alive||!S.ai[u.team])return;
 function updateSim(dt){if(!S||S.over)return;
   if(mp.active&&!mp.isHost)return;   // non-host peers never simulate locally -- they only ever apply whatever the host broadcasts, so there's exactly one writer of shared game state
   resolveShotFx(performance.now());   // runs regardless of phase so a bullet already in flight when a wave ends still resolves against real target position
-  if(rt.phase==='regroup'){rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
+  if(rt.phase==='regroup'){rt.phaseMs+=dt*(rt.fastCasc?9:1);rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
     if(cascadeActive()){const cnt=cascadeCount(),l=doomList();for(let i=rt.cascDone||0;i<cnt;i++)hexFalls(l[i]);if(cnt>(rt.cascDone||0)){rt.cascDone=cnt;refreshReach();}}
-    if(rt.phaseMs>=REGROUP_MS||allHumanReady())startWave();return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
+    if(rt.phaseMs>=REGROUP_MS||(allHumanReady()&&!cascadeActive()))startWave();return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
   if(rt.phase!=='combat'||!rt.running)return;
   rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
   if(rt.phaseMs>=WAVE_MS){enterRegroup();return;}   // wave's up -- auto-pause into the regroup window
@@ -446,7 +465,7 @@ function updateSim(dt){if(!S||S.over)return;
 
 function aiTarget(team){const carrier=flag&&flag.carrier!=null?units[flag.carrier]:null;if(settings.objective==='ctf'&&carrier&&carrier.team===team)return homes[team];if(settings.objective==='ctf'&&flag&&flag.carrier==null)return flag.hex;let best=-1,bd=1e9;for(const u of units){if(!u.alive||allyOf(u.team)===allyOf(team))continue;for(const m of aliveUnits(team)){const d=hexDistance(m.hex,u.hex);if(d<bd){bd=d;best=u.hex;}}}return best>=0?best:hexAt(0,0);}
 function laneThreatScore(ui,hex){const u=units[ui],oldHex=u.hex;let score=0;u.hex=hex;for(const e of units){if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;if(coverInfo(u,e.hex,dirToward(hex,e.hex)))score+=10;}u.hex=oldHex;return score;}   // pass the hypothetical facing explicitly instead of mutating u.facing -- coverInfo now defaults to the unit's live rotating angle, which we don't want to disturb for a what-if check
-function xy(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*(CW/r.width),y:(e.clientY-r.top)*(CH/r.height)};}
+function xy(e){const r=cv.getBoundingClientRect(),z=viewZoom(),px=(e.clientX-r.left)*(CW/r.width),py=(e.clientY-r.top)*(CH/r.height);return{x:(px-cx)/z+cx,y:(py-cy)/z+cy};}   /* invert the camera zoom so taps land on the hex you touched */
 function shortestSubPath(fromHex,toHex,maxSteps,ui){if(fromHex===toHex)return[fromHex];const seen=new Set([fromHex]),parent=new Map();let front=[fromHex];for(let step=0;step<maxSteps;step++){const next=[];for(const h of front){for(const k of adj[h]){if(seen.has(k)||!canStand(k,ui))continue;seen.add(k);parent.set(k,h);if(k===toHex){const path=[k];let cur=k;while(cur!==fromHex){cur=parent.get(cur);path.unshift(cur);}return path;}next.push(k);}}front=next;}return null;}   // bridges a gap when the pointer skips hexes mid-drag (fast/coarse pointermove sampling) instead of silently dropping the gesture
 function extendPath(p){if(S.sel==null)return;const h=nearestHexWithin(p.x,p.y,HEXR);if(h<0)return;const idx=dragPath.indexOf(h);if(idx>=0){dragPath.length=idx+1;return;}const tail=dragPath[dragPath.length-1];if(dragPath.length-1>=MOVERANGE)return;if(adj[tail].includes(h)){if(!canStand(h,S.sel))return;dragPath.push(h);return;}const room=MOVERANGE-(dragPath.length-1),sub=shortestSubPath(tail,h,room,S.sel);if(sub)dragPath.push(...sub.slice(1));}
 function orderMove(ui,path,sprint=false){if(mp.active&&!mp.isHost){mpSendInput({action:'move',unit:ui,path,sprint});return;}setMoveOrder(ui,path,true,sprint);}
@@ -535,8 +554,12 @@ function drawShotTracers(now){if(!shotFx.length)return;ctx.save();ctx.lineCap='r
   if(travel>=.82){const impactFade=fade*Math.min(1,(travel-.82)/.18),flankHit=s.hit&&s.flanked;ctx.strokeStyle=flankHit?`rgba(255,90,220,${.95*impactFade})`:s.hit?`rgba(255,244,184,${.9*impactFade})`:hexA(s.targetCol||'#ffffff',.76*impactFade);ctx.lineWidth=flankHit?2.6:2;ctx.beginPath();ctx.moveTo(c2.x,c2.y);ctx.lineTo(c2.x-Math.cos(ang-.48)*HEXR*.32,c2.y-Math.sin(ang-.48)*HEXR*.32);ctx.moveTo(c2.x,c2.y);ctx.lineTo(c2.x-Math.cos(ang+.48)*HEXR*.32,c2.y-Math.sin(ang+.48)*HEXR*.32);ctx.stroke();ctx.beginPath();ctx.arc(c2.x,c2.y,HEXR*(flankHit?.3:s.hit?.22:.15),0,7);ctx.stroke();   // flank hits flash magenta instead of the usual pale-gold so a blindside reads differently from a normal hit
     if(flankHit){ctx.fillStyle=`rgba(255,90,220,${.85*impactFade})`;ctx.font='bold 9px ui-sans-serif';ctx.textAlign='center';ctx.fillText('FLANK',c2.x,c2.y-HEXR*.7);ctx.textAlign='left';}}}
   ctx.restore();shotFx=shotFx.filter(s=>now-s.t<(s.life||SHOT_TRACE_MS));}
-function draw(){ctx.clearRect(0,0,CW,CH);const vis=visibleHexSet();const g=ctx.createRadialGradient(cx,cy,40,cx,cy,Math.max(CW,CH)*.62);g.addColorStop(0,'#0e1730');g.addColorStop(1,'#080d1a');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
-  ctx.lineWidth=7;ctx.strokeStyle='rgba(150,185,255,.18)';ctx.beginPath();for(let k=0;k<6;k++){const a=(60*k)*Math.PI/180,px=cx+boardRad*.97*Math.cos(a),py=cy+boardRad*.97*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
+function draw(){ctx.clearRect(0,0,CW,CH);const g=ctx.createRadialGradient(cx,cy,40,cx,cy,Math.max(CW,CH)*.62);g.addColorStop(0,'#0e1730');g.addColorStop(1,'#080d1a');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+  if(cascadeActive()){const l=doomList(),cnt=cascadeCount();for(let i=0;i<cnt;i++){const k=l[i];if(!_boomed.has(k)){_boomed.add(k);boom(k);}}}else if(rt.phase!=='regroup'&&_boomed.size)_boomed.clear();   /* explosions derive from the synced clock, so multiplayer joiners see the ring blow too */
+  const _z=viewZoom();ctx.save();if(_z>1.001){ctx.translate(cx,cy);ctx.scale(_z,_z);ctx.translate(-cx,-cy);}
+  try{drawWorld();drawBooms();drawHitFx();}finally{ctx.restore();}}
+function drawWorld(){const vis=visibleHexSet();
+  const rimR=boardRad*(liveRadius()+0.5)/(N+0.5);ctx.lineWidth=7;ctx.strokeStyle='rgba(150,185,255,.18)';ctx.beginPath();for(let k=0;k<6;k++){const a=(60*k)*Math.PI/180,px=cx+rimR*.97*Math.cos(a),py=cy+rimR*.97*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
   for(let i=0;i<cells.length;i++){const c=centers[i];
     if(fallenRing(i)){hexPath(c.x,c.y,HEXR-6);ctx.fillStyle='rgba(2,4,9,.92)';ctx.fill();ctx.strokeStyle='rgba(120,150,210,.10)';ctx.lineWidth=1;ctx.stroke();continue;}   /* fallen ring: a dark chasm -- impassable but sight and shots cross it */
     hexPath(c.x,c.y,HEXR-3);
