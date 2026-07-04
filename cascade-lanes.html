@@ -6,134 +6,266 @@
 <title>CASCADE · Squad Lanes</title>
 <link rel="icon" href="data:," />
 <style>
-  :root{--bg:#080c18;--panel:#0e1426;--panel2:#131b30;--ink:#e8edf9;--muted:#8e9ab8;--line:rgba(255,255,255,.08)}
-  *{box-sizing:border-box}html,body{margin:0;min-height:100%}
-  body{background:radial-gradient(1200px 700px at 18% -10%,#11203f 0%,transparent 55%),radial-gradient(1000px 600px at 112% 8%,#2a1033 0%,transparent 50%),var(--bg);
-    color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;display:flex;justify-content:center;padding:16px 12px 36px;-webkit-user-select:none;user-select:none}
-  .wrap{width:100%;max-width:880px}
-  header.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-  h1{font-size:22px;letter-spacing:0;margin:0;font-weight:800;background:linear-gradient(90deg,#22d3ee,#a78bfa 60%,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tag{color:var(--muted);font-size:12.5px}
-  .setup-panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin:11px 0 8px}
-  .setup-main{display:grid;grid-template-columns:minmax(220px,1fr) minmax(250px,1.15fr) auto;gap:10px 14px;align-items:center}
-  .setup-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.seat-group{grid-column:1 / -1}.seat-row{display:flex;gap:6px;flex-wrap:wrap}
-  .controls,.advanced-grid{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-  .group{display:flex;align-items:center;gap:7px}.group>label{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:0}
-  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
-  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:6px 9px;font:inherit;font-size:12px;cursor:pointer}
-  .seg button+button{border-left:1px solid var(--line)}.seg button.active{background:linear-gradient(180deg,#243152,#1a2440);color:#fff;font-weight:700}
-  .btn{appearance:none;border:0;border-radius:8px;cursor:pointer;color:#06121f;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;background:linear-gradient(180deg,#5ee0f0,#22d3ee)}
+  /* ============ tokens (design handoff: CascadeLanes nav shell) ============ */
+  :root{--bg:#080c18;--panel:#0e1426;--panel2:#131b30;--ink:#e8edf9;--muted:#8e9ab8;--line:rgba(255,255,255,.08);
+    --acc:#22d3ee;--mv:#5aeb8c;--lk:#f4a8cc;--rose:#fb7185;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+  *{box-sizing:border-box}html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;overflow:hidden;-webkit-user-select:none;user-select:none}
+  #phaseClock,.dmark,.davatar,.res-tile b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .btn{appearance:none;border:0;border-radius:10px;cursor:pointer;color:#06121f;font:inherit;font-weight:800;font-size:13px;padding:9px 16px;background:linear-gradient(180deg,#5ee0f0,#22d3ee)}
   .btn.ghost{background:var(--panel2);color:#cfe0ff;border:1px solid var(--line)}
   .btn.ghost.active{background:linear-gradient(180deg,#f5c85a,#e0a93d);color:#2a1c06;border-color:#f5c85a}
-  .rule-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:#dce6fb;font-size:12.5px;min-height:52px}
-  .rule-card b{color:#fff}.rule-card .meta{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
-  .drawer{margin-top:9px;border-top:1px solid var(--line);padding-top:3px}
-  .drawer summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;cursor:pointer;list-style:none;color:#dbe3f6;font-weight:700;font-size:13px;padding:8px 0}.drawer summary::-webkit-details-marker{display:none}
-  .drawer summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:#9fb2d6;font-weight:800;margin-right:1px}.drawer[open] summary::before{content:"-"}
-  .drawer summary span:first-child{display:flex;align-items:center;gap:7px;justify-self:start}.drawer .hint{color:var(--muted);font-size:11.5px;font-weight:500;text-align:right;justify-self:end}
-  .players{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
-  .pchip{display:flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px;font-size:13px;border:1px solid transparent}
-  .pchip .pdot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 8px currentColor}.pchip.cur{font-weight:800}.pchip.dead{opacity:.32;text-decoration:line-through}.pchip .you{font-size:10px;opacity:.7}
-  .barrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 2px 0}
-  .apwrap{display:flex;align-items:center;gap:7px}.aplab{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0}
-  .phaseval{color:var(--ink);font-weight:800;font-size:13px}
-  #readyBtn.active{background:linear-gradient(180deg,#8ef6b1,#4bd483);color:#052b12;border-color:#4bd483}
-  .ap{display:inline-flex;gap:4px}.ap i{width:11px;height:11px;border-radius:50%;background:#2a3450;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.ap i.on{background:radial-gradient(circle at 35% 30%,#bff0ff,#22d3ee);box-shadow:0 0 8px -1px #22d3ee}
-  .field-key{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-left:auto;color:#b8c5e2;font-size:11.5px}
-  .field-key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.field-key i{display:inline-block;flex:0 0 auto}
-  .field-key .key-line{width:22px;height:0;border-top:2px solid #fff4b8;box-shadow:0 0 7px #fff4b8}
-  .field-key .key-hex{width:13px;height:11px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border:1px solid transparent}
-  .field-key .danger{background:rgba(255,86,86,.38);box-shadow:0 0 0 1px rgba(255,86,86,.8)}
-  .field-key .move{background:rgba(90,235,140,.4);box-shadow:0 0 0 1px rgba(120,255,170,.9)}
-  .field-key .route{width:22px;height:0;border-top:3px solid #fff;box-shadow:0 0 6px #fff}
-  .field-key .fog{background:rgba(3,6,14,.84);box-shadow:0 0 0 1px rgba(255,255,255,.18)}
-  .status{height:3.4em;overflow:hidden;margin:9px 2px 0;color:#cfd8ef;font-size:13.5px}.status b{color:#fff}.status .danger{color:#ff8a6b}.status .ok{color:#5ee0f0}
-	  .stage{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#0a1020;margin-top:10px}
-	  .stage:fullscreen{border:0;border-radius:0;margin:0;width:100vw;height:100vh;background:#050913;display:grid;place-items:center}
-	  .stage:fullscreen canvas{width:min(100vw,calc(100vh * 800 / 760));height:min(100vh,calc(100vw * 760 / 800))}
-  .stage.pseudo-full{position:fixed;inset:0;z-index:50;border:0;border-radius:0;margin:0;width:100vw;height:100vh;background:#050913;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-  .stage.pseudo-full canvas{width:min(100vw,calc(100vh * 800 / 760));height:min(100vh,calc(100vw * 760 / 800))}
-  #pseudoExit{display:none;position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:8px;z-index:60;width:38px;height:34px;border:1px solid var(--line);border-radius:8px;background:rgba(10,16,32,.85);color:#cfe0ff;font:700 15px ui-sans-serif;cursor:pointer}
-  .stage.pseudo-full #pseudoExit{display:block}
-	  canvas{display:block;width:min(100%,calc((100dvh - 150px) * 800 / 760));max-width:100%;height:auto;margin:0 auto;touch-action:none;cursor:crosshair}   /* contain-fit: the board hexagon is limited by device width OR height, whichever binds (fullscreen has its own rule below) */
-  .banner{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,rgba(6,10,20,.28),rgba(6,10,20,.68));z-index:20}
-  .banner.show{display:flex}.banner h2{margin:0;font-size:30px;text-shadow:0 2px 14px #000,0 0 30px rgba(0,0,0,.85)}.banner p{margin:0;color:#dbe6ff;text-shadow:0 1px 8px #000}
-  /* small non-blocking HUD strip, not a full-stage modal -- the board underneath must stay clickable so you can still plan moves during regroup */
-  .regroup-toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;z-index:20;pointer-events:none;align-items:center;gap:12px;background:rgba(6,10,20,.78);border:1px solid rgba(255,214,140,.45);border-radius:999px;padding:8px 10px 8px 18px;box-shadow:0 6px 26px rgba(0,0,0,.55);max-width:min(94%,640px)}
+  #readyBtn.active,#regroupReadyBtn.active{background:linear-gradient(180deg,#8ef6b1,#4bd483);color:#052b12;border-color:#4bd483}
+  /* ============ screen router: home / battle ============ */
+  #home,#battle{position:fixed;inset:0}
+  body[data-screen="home"] #battle{visibility:hidden}
+  body[data-screen="battle"] #home{display:none}
+  /* ============ HOME (1c: hero hex + bottom nav) ============ */
+  #home{display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;
+    background:radial-gradient(560px 560px at 50% 36%,rgba(167,139,250,.14),transparent 62%),radial-gradient(900px 560px at 12% -10%,#11203f 0%,transparent 55%),radial-gradient(800px 500px at 112% 8%,#2a1033 0%,transparent 50%),var(--bg)}
+  h1.wordmark{margin:0;font-size:clamp(34px,9vw,46px);line-height:1.1;font-weight:800;letter-spacing:.02em;background:linear-gradient(90deg,#22d3ee,#a78bfa 60%,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+  .wordsub{color:var(--muted);font-size:13px;letter-spacing:.55em;text-indent:.55em;margin-top:2px;text-align:center}
+  .hexwrap{margin-top:34px;filter:drop-shadow(0 0 26px rgba(34,211,238,.45));animation:hexpulse 2.8s ease-in-out infinite}
+  @keyframes hexpulse{50%{filter:drop-shadow(0 0 44px rgba(34,211,238,.75))}}
+  #playHex{appearance:none;border:0;cursor:pointer;display:block;width:172px;height:154px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+    background:linear-gradient(180deg,#5ee0f0,#22d3ee);color:#06121f;font-weight:800;font-size:19px;letter-spacing:.05em}
+  #playHex:active{filter:brightness(1.12)}
+  .chip-link{appearance:none;cursor:pointer;margin-top:16px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;color:#cfe0ff;font-weight:700;font-size:12px;letter-spacing:.14em;padding:10px 20px}
+  #resumeChip{border-color:rgba(94,224,240,.5);color:#5ee0f0}
+  .home-nav{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;
+    padding:10px 10px calc(10px + var(--sab));background:rgba(11,16,32,.92);border-top:1px solid rgba(255,255,255,.1)}
+  .home-nav button{appearance:none;background:none;border:0;cursor:pointer;color:var(--muted);font:600 11px/1.2 inherit;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;padding:4px 0}
+  .home-nav button i{font-style:normal;font-size:17px;line-height:1}
+  .home-nav button.active,.home-nav button:active{color:var(--acc)}
+  #branchLink{position:absolute;top:calc(12px + var(--sat));right:16px;color:var(--muted);font-size:11px;text-decoration:none;opacity:.75}
+  /* ============ BATTLE: full-bleed board + overlay HUD pods ============ */
+  #battle{background:#0a1020}
+  .stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background-color:#0a1020;padding-bottom:calc(58px + var(--sab));
+    background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="46" height="80" viewBox="0 0 46 80"><g fill="none" stroke="%2322d3ee" stroke-opacity=".05"><polygon points="23,1 45,13 45,39 23,51 1,39 1,13"/><polygon points="23,53 45,65 45,91 23,103 1,91 1,65"/></g></svg>');background-size:46px 80px}
+  canvas{display:block;width:min(100vw,calc((100dvh - 58px - var(--sab) - var(--sat)) * 800 / 760));max-width:100vw;height:auto;touch-action:none;cursor:crosshair}
+  .pod{position:absolute;z-index:12;display:flex;align-items:center;gap:8px;background:rgba(8,12,24,.74);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #phasePod{top:calc(10px + var(--sat));left:calc(10px + var(--sal))}
+  #phaseLabel{font-weight:800;font-size:12.5px;white-space:nowrap}
+  #phaseClock{font-weight:800;font-size:13px;color:#5ee0f0}
+  #pass,#readyBtn{padding:6px 11px;font-size:12px;border-radius:9px}
+  .ap{display:inline-flex;gap:4px}.ap i{width:8px;height:8px;border-radius:50%;background:#2a3450;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.ap i.on{background:radial-gradient(circle at 35% 30%,#bff0ff,#22d3ee);box-shadow:0 0 8px -1px #22d3ee}
+  #scorePod{top:calc(10px + var(--sat));right:calc(10px + var(--sar));max-width:66vw;flex-wrap:wrap;justify-content:flex-end;row-gap:4px}
+  .players{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  .pchip{display:flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-size:10.5px;border:1px solid transparent}
+  .pchip .pdot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+  .pchip.cur{font-weight:800}.pchip.dead{opacity:.32;text-decoration:line-through}.pchip .you{font-size:9px;opacity:.7}
+  .icon-btn{appearance:none;border:1px solid rgba(255,255,255,.14);background:rgba(19,27,48,.8);color:#cfe0ff;border-radius:9px;width:34px;height:30px;cursor:pointer;font-size:13px;line-height:1}
+  @media(max-width:600px){#scorePod{top:calc(56px + var(--sat))}.pchip .you{display:none}}   /* phones: the two top pods can't share one row -- scoreboard drops below the phase pod */
+  /* event feed: fading overlay strip above the dock, never blocks board taps */
+  .event-feed{position:absolute;left:calc(10px + var(--sal));bottom:calc(70px + var(--sab));z-index:11;width:min(64vw,420px);max-height:64px;overflow:hidden;font-size:10.5px;line-height:1.45;color:#aeb9d6;display:flex;flex-direction:column-reverse;gap:1px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.9);
+    -webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)}
+  .event-feed .ef-danger{color:#ff9a80}.event-feed .ef-ok{color:#9ecbff}.event-feed .ef-t{color:#5a6584;margin-right:5px}
+  /* field key: collapsed into a ? pod */
+  #keyBtn{position:absolute;right:calc(10px + var(--sar));bottom:calc(70px + var(--sab));z-index:12}
+  #keyCard{position:absolute;right:calc(10px + var(--sar));bottom:calc(108px + var(--sab));z-index:13;display:none;flex-direction:column;gap:7px;background:rgba(8,12,24,.9);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font-size:11px;color:#b8c5e2}
+  #keyCard.show{display:flex}
+  #keyCard span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#keyCard i{display:inline-block;flex:0 0 auto}
+  #keyCard .key-line{width:22px;height:0;border-top:2px solid #fff4b8;box-shadow:0 0 7px #fff4b8}
+  #keyCard .key-hex{width:13px;height:11px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border:1px solid transparent}
+  #keyCard .danger{background:rgba(255,86,86,.38);box-shadow:0 0 0 1px rgba(255,86,86,.8)}
+  #keyCard .move{background:rgba(90,235,140,.4);box-shadow:0 0 0 1px rgba(120,255,170,.9)}
+  #keyCard .route{width:22px;height:0;border-top:3px solid #fff;box-shadow:0 0 6px #fff}
+  #keyCard .fog{background:rgba(3,6,14,.84);box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+  /* ============ trooper dock (1c): roster chips + per-unit MOVE/LOOK + cycle ============ */
+  #dock{position:absolute;left:0;right:0;bottom:0;z-index:14;display:none;align-items:center;gap:7px;
+    padding:8px calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal));
+    background:rgba(11,16,32,.94);border-top:1px solid rgba(255,255,255,.12);overflow-x:auto;overscroll-behavior:contain}
+  #dock.show{display:flex}
+  .dchip{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:5px 8px;color:var(--muted);cursor:pointer;min-height:42px}
+  .dchip .dmark{font-weight:800;font-size:11px;color:var(--tc)}
+  .dchip .dhp{width:26px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+  .dchip .dhp b{display:block;height:100%;background:var(--tc);transition:width .2s}
+  .dchip.sel{border-color:var(--tc);box-shadow:0 0 14px -4px var(--tc);cursor:default;padding:5px 9px}
+  .davatar{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:11px;color:#06121f;flex:0 0 auto}
+  .dinfo{display:flex;flex-direction:column;gap:3px}
+  .dmode{display:flex;gap:6px}
+  .mbtn{appearance:none;border:1px solid rgba(255,255,255,.15);background:transparent;color:#b8c5e2;border-radius:8px;font:700 11.5px/1 inherit;letter-spacing:.06em;padding:8px 15px;cursor:pointer}
+  .mbtn.mv.on{background:rgba(31,143,77,.45);border-color:rgba(90,235,140,.7);color:#8ef6b1;box-shadow:0 0 10px -2px rgba(90,235,140,.6)}
+  .mbtn.lk.on{background:rgba(192,57,122,.35);border-color:rgba(244,168,204,.65);color:#f4a8cc;box-shadow:0 0 10px -2px rgba(244,168,204,.55)}
+  .mbtn.nudge{animation:nudge .7s ease}
+  @keyframes nudge{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 3px rgba(244,168,204,.65);color:#f4a8cc;border-color:#f4a8cc}}
+  .ddetail{font-size:9.5px;color:var(--muted);white-space:nowrap}
+  .dcycle{appearance:none;flex:0 0 auto;margin-left:auto;width:46px;min-height:42px;border-radius:11px;border:1px solid rgba(94,224,240,.4);background:rgba(34,211,238,.12);color:#5ee0f0;font-weight:800;font-size:15px;cursor:pointer}
+  .dcycle:active{background:rgba(34,211,238,.3)}
+  /* ============ toasts over the board ============ */
+  .regroup-toast{position:absolute;top:calc(10px + var(--sat));left:50%;transform:translateX(-50%);display:none;z-index:20;pointer-events:none;align-items:center;gap:12px;background:rgba(6,10,20,.82);border:1px solid rgba(255,214,140,.45);border-radius:999px;padding:8px 10px 8px 18px;box-shadow:0 6px 26px rgba(0,0,0,.55);max-width:min(94%,640px)}
   .regroup-toast.show{display:flex}.regroup-toast-text{display:flex;flex-direction:column;gap:1px;text-align:left}
   .regroup-toast h2{margin:0;font-size:13px;white-space:nowrap;text-shadow:0 1px 6px #000}.regroup-toast p{margin:0;font-size:11px;color:#dbe6ff;text-shadow:0 1px 6px #000}
   .regroup-toast button{pointer-events:auto;flex-shrink:0}
-  details.help{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 16px}
-  details.help summary{cursor:pointer;padding:11px 0;font-weight:700;color:#dbe3f6;list-style:none}details.help summary::-webkit-details-marker{display:none}
-  details.help summary::before{content:"▸ ";color:var(--muted)}details.help[open] summary::before{content:"▾ "}
-  .help ul{margin:.2em 0 1em;padding-left:1.1em;color:#c4cee6}.help li{margin:.45em 0}
-  footer{color:var(--muted);font-size:12px;margin-top:12px;text-align:center}
-  @media(max-width:720px){
-    body{padding:12px 12px 28px}.wrap{max-width:100%}header.top{gap:6px}h1{font-size:20px}.tag{font-size:12px}
-    .setup-panel{padding:9px 10px}.setup-main{grid-template-columns:1fr;gap:8px}.setup-actions{justify-content:flex-start}.seat-group{grid-column:auto}
-    .rule-card{min-height:0;padding:7px 9px}.rule-card .desc{display:none}
-    .drawer{margin-top:6px}.drawer summary{align-items:flex-start;padding:6px 0}.drawer .hint{text-align:left}.advanced-grid .group{align-items:flex-start}.field-key{margin-left:0;font-size:11px;gap:7px}.status{font-size:13px;height:6.4em}
-  }
-  .mp-status{color:var(--muted);font-size:12.5px;margin-top:7px}.mp-status b{color:var(--ink)}
-  #mpCode,#mpChatInput{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
-  .chat-log{max-height:120px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;display:flex;flex-direction:column;gap:3px;margin-top:8px}
+  #setupBanner{top:auto;bottom:calc(84px + var(--sab));flex-direction:column;text-align:center;gap:8px;border-radius:16px;border-color:rgba(94,224,240,.45);padding:12px 22px}
+  #setupBanner .regroup-toast-text{text-align:center;align-items:center}
+  #setupBanner button{font-size:15px;padding:12px 26px;border-radius:12px;box-shadow:0 0 24px -6px rgba(34,211,238,.8)}
+  /* ============ results (1c: hexagon scorecard) ============ */
+  .banner{position:absolute;inset:0;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,rgba(6,10,20,.55),rgba(6,10,20,.9));z-index:22}
+  .banner.show{display:flex}
+  .res-wrap{--rescol:#22d3ee;filter:drop-shadow(0 0 34px var(--rescol))}
+  .res-hex{width:170px;height:152px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);display:grid;place-items:center;background:rgba(34,211,238,.14)}
+  .banner h2{margin:0;font-size:27px;letter-spacing:.04em;text-shadow:0 2px 14px #000}
+  .banner p{margin:0;color:#dbe6ff;font-size:13px;text-shadow:0 1px 8px #000}
+  .res-tiles{display:flex;gap:10px}
+  .res-tile{background:rgba(19,27,48,.85);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-width:80px}
+  .res-tile b{display:block;font-size:19px}
+  .res-tile span{font-size:9.5px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .res-btns{display:flex;gap:10px;margin-top:4px}
+  .res-btns .btn{padding:12px 24px;font-size:14px;border-radius:12px}
+  /* ============ bottom sheets (setup wizard + multiplayer) ============ */
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(105%);transition:transform .28s ease;background:rgba(15,22,38,.97);border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:10px 16px calc(14px + var(--sab));max-height:80dvh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+  .sheet.show{transform:translateY(0)}
+  .grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:2px auto 10px;flex:0 0 auto}
+  .sheet-head{display:flex;align-items:center;gap:10px}
+  .sheet-head h3{margin:0;font-size:15px;flex:1}
+  .wstep{color:var(--muted);font-size:11px;white-space:nowrap}
+  .sheet-x,#wizBack{appearance:none;border:1px solid var(--line);background:var(--panel2);color:#cfe0ff;border-radius:9px;width:34px;height:31px;cursor:pointer;font-size:14px;line-height:1;flex:0 0 auto}
+  #wizBody,#mpBody{overflow-y:auto;padding:12px 2px 4px;display:flex;flex-direction:column;gap:13px}
+  .wcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+  .wcard{appearance:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:13px 8px;display:flex;flex-direction:column;gap:3px;align-items:center}
+  .wcard b{font-size:14px}.wcard span{font-size:10px;color:var(--muted)}
+  .wcard.active{border-color:var(--acc);background:rgba(34,211,238,.1);box-shadow:0 0 14px -6px var(--acc)}
+  .wrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .wrow>label{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;min-width:70px}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:9px 13px;font:inherit;font-size:12.5px;cursor:pointer}
+  .seg button+button{border-left:1px solid var(--line)}.seg button.active{background:linear-gradient(180deg,#243152,#1a2440);color:#fff;font-weight:700}
+  .seat-row{display:flex;gap:6px;flex-wrap:wrap}
+  .rule-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:#dce6fb;font-size:12px;margin-top:10px}
+  .rule-card b{color:#fff}.rule-card .meta{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  #wizNext{width:100%;margin-top:10px;padding:13px;font-size:15px;border-radius:12px;box-shadow:0 0 22px -6px rgba(34,211,238,.65);flex:0 0 auto}
+  .mp-status{color:var(--muted);font-size:12.5px}.mp-status b{color:var(--ink)}
+  #mpCode,#mpChatInput{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 9px}
+  #mpCode{width:76px;text-transform:uppercase;font-weight:800;letter-spacing:.12em;text-align:center}
+  .chat-log{max-height:150px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
   .chat-log .chat-msg b{margin-right:5px}.chat-log .chat-sys{color:var(--muted);font-style:italic}
   .chat-row{display:flex;gap:6px;margin-top:6px}.chat-row input{flex:1}
-  .event-feed{max-height:92px;overflow-y:auto;margin:7px 2px 0;padding:6px 9px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:11.5px;line-height:1.5;color:#aeb9d6;display:flex;flex-direction:column-reverse;gap:1px}
-  .event-feed .ef-danger{color:#ff8a6b}.event-feed .ef-ok{color:#8ec7ff}.event-feed .ef-t{color:#5a6584;margin-right:5px}
+  /* ============ overlays: menu + rules ============ */
+  .overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(4,7,14,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .overlay.show{display:flex}
+  .ov-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:min(600px,92vw);max-height:82dvh;overflow-y:auto;padding:16px 18px}
+  .menu-card{display:flex;flex-direction:column;gap:8px;min-width:240px}
+  .menu-card .btn.ghost{padding:12px;font-size:14px}
+  .help-list{margin:.4em 0 .6em;padding-left:1.1em;color:#c4cee6;font-size:13.5px}.help-list li{margin:.45em 0}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 </head>
-<body>
-<div class="wrap">
-  <header class="top"><h1>CASCADE · SQUAD</h1><span class="tag">Lanes branch · real-time command sim</span></header>
-  <section class="setup-panel" aria-label="Game setup">
-    <div class="setup-main">
-      <div class="group"><label>Branch</label><div class="seg" id="branchSeg" data-group="branch"></div></div>
-      <div class="rule-card" id="ruleSummary"></div>
-      <div class="setup-actions"><button class="btn" id="newGame">New game</button></div>
-      <div class="group seat-group"><label>Seats</label><div class="seat-row" id="seats"></div></div>
-    </div>
-    <details class="drawer" id="advanced">
-	      <summary><span>Advanced rules</span><span class="hint" id="advancedHint">Format · board · objective · cooldown</span></summary>
-      <div class="advanced-grid" id="advancedControls"></div>
-    </details>
-    <details class="drawer" id="mpDrawer">
-      <summary><span>Multiplayer</span><span class="hint" id="mpHint">Host or join a room by code</span></summary>
-      <div class="advanced-grid" id="mpSetup">
-        <div class="group"><button class="btn" id="mpHostBtn">Host game</button></div>
-        <div class="group"><input id="mpCode" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:70px;text-transform:uppercase;font:inherit;font-weight:800;letter-spacing:.12em;text-align:center;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:7px 8px"><button class="btn ghost" id="mpJoinBtn">Join</button></div>
-        <button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button>
-      </div>
-      <div id="mpStatus" class="mp-status"></div>
-      <div id="mpChatWrap" style="display:none">
-        <div id="mpChatLog" class="chat-log"></div>
-        <div class="chat-row"><input id="mpChatInput" placeholder="Message the room…" maxlength="200"><button class="btn ghost" id="mpChatSend">Send</button></div>
-      </div>
-    </details>
-  </section>
-  <div class="players" id="scoreboard"></div>
-  <div class="barrow">
-	    <div class="apwrap"><span class="aplab">Move CD</span><span class="ap" id="apdots"></span></div>
-	    <div class="apwrap"><span class="aplab" id="phaseLabel">Setup</span><span class="phaseval" id="phaseClock">—</span></div>
-	    <button class="btn ghost" id="pass">Run sim</button>
-	    <button class="btn ghost" id="readyBtn" style="display:none">Ready</button>
-	    <button class="btn ghost" id="fsBtn">Fullscreen field</button>
-	    <div class="field-key"><span><i class="key-line"></i>tracer</span><span><i class="key-hex danger"></i>red = enemy fire</span><span><i class="key-hex move"></i>green = safe move</span><span><i class="route"></i>white = order path</span><span><i class="key-hex fog"></i>dark = fog</span></div>
+<body data-screen="home">
+<!-- ===================== HOME — hero hex + bottom nav (approach 1c) ===================== -->
+<div id="home">
+  <a id="branchLink" href="index.html">⬡ Hex Squad branch →</a>
+  <div style="text-align:center">
+    <h1 class="wordmark">CASCADE</h1>
+    <div class="wordsub">LANES</div>
   </div>
-  <div class="status" id="status"></div>
+  <div class="hexwrap"><button id="playHex">▶ PLAY</button></div>
+  <button class="chip-link" id="resumeChip" style="display:none">RESUME BATTLE</button>
+  <button class="chip-link" id="mpChip">MULTIPLAYER</button>
+  <nav class="home-nav">
+    <button data-nav="play" class="active"><i>⬢</i>Play</button>
+    <button data-nav="loadouts"><i>⬡</i>Loadouts</button>
+    <button data-nav="rules"><i>?</i>Rules</button>
+    <button data-nav="setup"><i>⚙</i>Arena</button>
+  </nav>
+</div>
+
+<!-- ===================== BATTLE — full-bleed board, HUD as overlay pods ===================== -->
+<div id="battle">
+  <div class="stage" id="stage"><canvas id="cv" width="800" height="760"></canvas></div>
+
+  <div class="pod" id="phasePod">
+    <span id="phaseLabel">Setup</span><span id="phaseClock">—</span>
+    <span class="ap" id="apdots"></span>
+    <button class="btn ghost" id="pass">▶</button>
+    <button class="btn ghost" id="readyBtn" style="display:none">Ready</button>
+  </div>
+
+  <div class="pod" id="scorePod">
+    <div class="players" id="scoreboard"></div>
+    <button class="icon-btn" id="chatBtn" style="display:none" aria-label="Room chat">💬</button>
+    <button class="icon-btn" id="menuBtn" aria-label="Battle menu">⋯</button>
+  </div>
+
   <div class="event-feed" id="eventFeed"></div>
-	  <div class="stage" id="stage"><button id="pseudoExit" aria-label="Exit fullscreen">✕</button><canvas id="cv" width="800" height="760"></canvas>
-    <div class="banner" id="banner"><h2 id="bannerTitle">-</h2><p id="bannerSub"></p><button class="btn" id="bannerBtn">Play again</button></div>
-    <div class="regroup-toast" id="regroupBanner"><div class="regroup-toast-text"><h2 id="regroupTitle">Wave complete</h2><p id="regroupSub"></p></div><button class="btn" id="regroupReadyBtn">Ready</button></div>
-    <div class="regroup-toast" id="setupBanner"><div class="regroup-toast-text"><h2>Ready to deploy</h2><p>Adjust routes and coverage, then start whenever — works in fullscreen too.</p></div><button class="btn" id="setupStartBtn">Start battle</button></div>
+
+  <button class="icon-btn" id="keyBtn" aria-label="Field key">?</button>
+  <div id="keyCard">
+    <span><i class="key-line"></i>tracer</span>
+    <span><i class="key-hex danger"></i>red = enemy fire</span>
+    <span><i class="key-hex move"></i>green = safe move</span>
+    <span><i class="route"></i>white = order path</span>
+    <span><i class="key-hex fog"></i>dark = fog</span>
   </div>
-  <details class="help">
-    <summary>How to play</summary>
-    <ul>
+
+  <div id="dock"></div>
+
+  <div class="regroup-toast" id="regroupBanner"><div class="regroup-toast-text"><h2 id="regroupTitle">Wave complete</h2><p id="regroupSub"></p></div><button class="btn" id="regroupReadyBtn">Ready</button></div>
+  <div class="regroup-toast" id="setupBanner"><div class="regroup-toast-text"><h2>Ready to deploy</h2><p>Set routes and coverage first if you like — then launch.</p></div><button class="btn" id="setupStartBtn">START BATTLE</button></div>
+
+  <div class="banner" id="banner">
+    <div class="res-wrap"><div class="res-hex" id="resHex"><h2 id="bannerTitle">-</h2></div></div>
+    <p id="bannerSub"></p>
+    <div class="res-tiles">
+      <div class="res-tile"><b id="resKills">0</b><span>kills</span></div>
+      <div class="res-tile"><b id="resLost">0</b><span>lost</span></div>
+      <div class="res-tile"><b id="resTime">0:00</b><span>time</span></div>
+    </div>
+    <div class="res-btns"><button class="btn" id="bannerBtn">REMATCH</button><button class="btn ghost" id="homeBtn">HOME</button></div>
+  </div>
+</div>
+
+<!-- ===================== SETUP — bottom-sheet wizard (step 1/3) ===================== -->
+<div class="sheet" id="setupSheet">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <button id="wizBack" aria-label="Back">‹</button>
+    <h3 id="wizTitle">Choose format</h3>
+    <span class="wstep" id="wizStep">step 1 / 3</span>
+    <button class="sheet-x" id="wizClose" aria-label="Close">✕</button>
+  </div>
+  <div id="wizBody"></div>
+  <div class="rule-card" id="ruleSummary" style="display:none"></div>
+  <button class="btn" id="wizNext">Continue</button>
+</div>
+
+<!-- ===================== MULTIPLAYER sheet ===================== -->
+<div class="sheet" id="mpSheet">
+  <div class="grab"></div>
+  <div class="sheet-head"><h3>Multiplayer</h3><button class="sheet-x" id="mpClose" aria-label="Close">✕</button></div>
+  <div id="mpBody">
+    <div class="wrow" id="mpSetup">
+      <button class="btn" id="mpHostBtn">Host game</button>
+      <input id="mpCode" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn ghost" id="mpJoinBtn">Join</button>
+      <button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button>
+    </div>
+    <div id="mpStatus" class="mp-status">Host a room to get a 4-letter code — share it and friends take the open seats.</div>
+    <div id="mpChatWrap" style="display:none">
+      <div id="mpChatLog" class="chat-log"></div>
+      <div class="chat-row"><input id="mpChatInput" placeholder="Message the room…" maxlength="200"><button class="btn ghost" id="mpChatSend">Send</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== battle menu + rules overlays ===================== -->
+<div class="overlay" id="menuOverlay"><div class="ov-card menu-card">
+  <h3 style="margin:2px 0 6px">Battle menu</h3>
+  <button class="btn ghost" id="mResume">Resume</button>
+  <button class="btn ghost" id="mSetup">Battle setup</button>
+  <button class="btn ghost" id="mMp">Multiplayer</button>
+  <button class="btn ghost" id="mRules">How to play</button>
+  <button class="btn ghost" id="mRematch">Restart battle</button>
+  <button class="btn ghost" id="mHome">Home</button>
+</div></div>
+
+<div class="overlay" id="rulesOverlay"><div class="ov-card">
+  <div class="sheet-head"><h3>How to play</h3><button class="sheet-x" id="rulesClose" aria-label="Close">✕</button></div>
+  <ul class="help-list" id="helpList">
 	      <li><b>Goal.</b> Default mode is team deathmatch: wipe every opposing alliance. CTF is still available in Advanced.</li>
 	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 15-second Regroup (the outer ring cascades away during it — the crumble is the countdown) — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
-	      <li><b>Start battle.</b> Hitting Start battle also drops you into fullscreen automatically — no separate step needed. There's also a Start battle button floating right on the battlefield itself, so if you go fullscreen first, you're never stuck without a way to kick things off. Trio (sniper/shotgun/burst) is the default loadout; Standard and Fireteam are still there in the Squad picker.</li>
+	      <li><b>Start battle.</b> DEPLOY builds the arena from your setup; START BATTLE launches wave 1. Trio (sniper/shotgun/burst) is the default loadout — Standard and Fireteam live in the Squad step.</li>
 	      <li><b>Vision.</b> No god's-eye toggle -- fog applies as long as your side is still in the fight. Every teammate contributes its local radius plus wherever its weapon actually has line of sight; the trooper you have selected sees a little further and clearer than the rest. Setting your focus point or planning a route doesn't reveal anything by itself -- only real sightlines do. A gunshot briefly reveals the shooter's hex even through fog, since a shot is something you'd actually notice. Once your whole squad is wiped, or if it's AI-vs-AI with no human seat at all, fog lifts entirely — nothing left to hide from.</li>
 	      <li><b>Board colors.</b> Red hexes are enemy fire coverage or dangerous move destinations. Dark covered hexes are fog. Pulsing green hexes are safe reachable moves — a white line with arrows shows the order once you set one.</li>
 	      <li><b>Troopers.</b> RF = Rifle, SN = Sniper, SG = Shotgun, SH = Shield, BR = Burst. Each role also has a different silhouette.</li>
@@ -160,14 +292,12 @@
       <li><b>Damage.</b> Hits chip health; a unit is removed at 0 HP. Snipers and close shotguns/bursts hit harder; rifles pressure steadily; shields survive longer but only carry a weak sidearm. Snipers reload slower than the other roles and fumble badly up close (35-60% accuracy inside 2 hexes) -- their range and accuracy come at a real close-quarters cost.</li>
       <li><b>Map fairness.</b> Every squad is guaranteed at least a small bunker in front of its spawn. Distinct wall clusters stay separated instead of fusing into one mega-wall, and a couple of narrow winding corridors get carved into each map to crawl through.</li>
       <li><b>Hit math.</b> Adjacent shots are near certain. Snipers keep accuracy at range with narrow coverage, rifles are balanced, shotguns are broader and close, and shields have a weak wide sidearm cone.</li>
-      <li><b>Controls.</b> Tap a unit to select it. Tap a glowing hex to march there; drag across glowing hexes to sprint along a hand-traced route instead. Drag from a selected unit to point its line of sight.</li>
+      <li><b>Controls.</b> Tap one of your troopers (on the board or in the bottom dock) to command it — the ⟩⟩ dock button cycles through your squad. Each trooper has an explicit mode: in <b>MOVE</b> tap a glowing green hex to march, drag a route to sprint it, or tap an adjacent wall to shoulder it forward; in <b>LOOK</b> tap or drag anywhere to point line of sight. Selecting a trooper always starts in MOVE.</li>
       <li><b>Explosions.</b> Optional and experimental: a capture shoves adjacent enemies one hex away if there is room.</li>
       <li><b>Multiplayer.</b> Host a room to get a 4-letter code, share it, and whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI). The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. If someone drops, their team reverts to AI automatically. A room chat is built in.</li>
       <li><b>Event feed.</b> The scrolling panel above the field logs recent shots, hits, and captures, not just the single latest line in the status bar.</li>
     </ul>
-  </details>
-	  <footer>Cascade branch: same squads, colors, and board language; different combat engine.</footer>
-</div>
+</div></div>
 <script>
 const COLORS=[{n:'Cyan',c:'#22d3ee'},{n:'Rose',c:'#fb7185'},{n:'Amber',c:'#f5b53d'},{n:'Violet',c:'#a78bfa'},{n:'Emerald',c:'#34d399'},{n:'Coral',c:'#fb923c'}];
 const FORMATS={'1v1':{np:2,ally:[0,1]},'3-ffa':{np:3,ally:[0,1,2]},'4-ffa':{np:4,ally:[0,1,2,3]},'3v3':{np:6,ally:[0,0,0,1,1,1]}};
@@ -194,13 +324,14 @@ let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],board
 let pickups=[];
 let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
 let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0},eventLog=[],lastEventSeen='';   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
+let inputMode='move',wizStep=1,_dockSig='',_lastSelSeen=null;   // EXPLICIT interaction mode for the commanded trooper (design handoff): board taps either MOVE or LOOK per the dock toggle, never inferred from tap-vs-drag. Resets to 'move' whenever command switches troopers
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const scoreboard=document.getElementById('scoreboard'),status=document.getElementById('status'),banner=document.getElementById('banner');
+const scoreboard=document.getElementById('scoreboard'),banner=document.getElementById('banner');
 const bannerTitle=document.getElementById('bannerTitle'),bannerSub=document.getElementById('bannerSub');
 const regroupBanner=document.getElementById('regroupBanner'),regroupTitle=document.getElementById('regroupTitle'),regroupSub=document.getElementById('regroupSub'),regroupReadyBtn=document.getElementById('regroupReadyBtn');
 const setupBanner=document.getElementById('setupBanner'),setupStartBtn=document.getElementById('setupStartBtn');
-const ruleSummary=document.getElementById('ruleSummary'),advancedHint=document.getElementById('advancedHint');
+const ruleSummary=document.getElementById('ruleSummary');
 
 function allyOf(t){const f=FORMATS[settings.format]||FORMATS['1v1'];return f.ally[t]!=null?f.ally[t]:t;}
 function key(q,r){return q+','+r;}
@@ -329,17 +460,21 @@ function finishCascade(){if(!cascadeActive())return;const l=doomList();
 function enterRegroup(){if(!S)return;rt.phase='regroup';rt.phaseMs=0;rt.cascDone=0;rt.fastCasc=false;rt.running=false;rt.ready.clear();lastEvent=(N-(rt.shrink||0)>SHRINK_MIN_R)?'Wave over — the outer ring is cascading away. Next wave when it finishes.':'Wave over — regroup, then the sim resumes.';renderAP();renderStatus();refreshReach();draw();}
 function markReady(forceTeam){if(!S||S.over||rt.phase!=='regroup')return;const t=forceTeam!=null?forceTeam:S.current;if(forceTeam==null&&!isMyTeam(t))return;if(rt.ready.has(t))rt.ready.delete(t);else rt.ready.add(t);lastEvent=`${COLORS[t].n} commander ${rt.ready.has(t)?'ready':'still planning'}.`;renderAP();renderStatus();if(allHumanReady()){if(cascadeActive())rt.fastCasc=true;else startWave();}/* everyone ready mid-cascade: rip through the remaining ring fast instead of skipping it */}   // forceTeam: host applying a network ready-request on behalf of a connected peer's team
 function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLabel'),clock=document.getElementById('phaseClock'),pb=document.getElementById('pass'),rb=document.getElementById('readyBtn');if(!lab||!clock||!pb||!rb)return;
-  if(rt.phase==='regroup'&&!S.over){const left=Math.max(0,regroupDur()-rt.phaseMs),humans=humanTeamsAlive(),readyN=humans.filter(t=>rt.ready.has(t)).length,mine=S.current,amReady=isHumanTeam(mine)&&rt.ready.has(mine);
+  const sheetOpen=document.body.classList.contains('sheet-open');
+  if(S.over){lab.textContent='Battle over';clock.textContent='—';pb.style.display='none';rb.style.display='none';regroupBanner.classList.remove('show');setupBanner.classList.remove('show');return;}
+  if(rt.phase==='regroup'){const left=Math.max(0,regroupDur()-rt.phaseMs),humans=humanTeamsAlive(),readyN=humans.filter(t=>rt.ready.has(t)).length,mine=S.current,amReady=isHumanTeam(mine)&&rt.ready.has(mine);
     lab.textContent='Regroup';clock.textContent=`${Math.ceil(left/1000)}s`;pb.style.display='none';rb.style.display='';
     const readyLabel=humans.length>1?`${amReady?'Ready ✓':'Ready'} (${readyN}/${humans.length})`:(amReady?'Ready ✓':'Ready');
     rb.textContent=readyLabel;rb.classList.toggle('active',amReady);
     regroupBanner.classList.add('show');regroupTitle.textContent=`Regroup — ${Math.ceil(left/1000)}s`;
     regroupSub.textContent=`Wave ${rt.wave} done. Plan your moves${humans.length>1?`, ${readyN}/${humans.length} ready`:''} — the board still works.`;
-    regroupReadyBtn.textContent=readyLabel;regroupReadyBtn.classList.toggle('active',amReady);return;}
-  rb.style.display='none';pb.style.display='';regroupBanner.classList.remove('show');setupBanner.classList.remove('show');
-  if(rt.phase==='setup'){lab.textContent='Setup';clock.textContent='—';pb.textContent='Start battle';pb.classList.remove('active');setupBanner.classList.add('show');return;}
-  const left=Math.max(0,WAVE_MS-rt.phaseMs);lab.textContent=`Wave ${rt.wave}`;clock.textContent=`${Math.ceil(left/1000)}s`;pb.textContent=rt.running?'Pause sim':'Run sim';pb.classList.toggle('active',rt.running);}
-function refreshReach(){ensureSelection();reachMap=new Map();if(S&&S.sel!=null&&!busy){const u=units[S.sel];if(u&&u.alive&&isMyTeam(u.team))reachMap=pathReach(S.sel);}renderAP();renderScore();renderStatus();}
+    regroupReadyBtn.textContent=readyLabel;regroupReadyBtn.classList.toggle('active',amReady);setupBanner.classList.remove('show');return;}
+  rb.style.display='none';regroupBanner.classList.remove('show');
+  if(rt.phase==='setup'){lab.textContent='Setup';clock.textContent='—';pb.style.display='none';setupBanner.classList.toggle('show',!sheetOpen);return;}   // setup CTA lives on the big START BATTLE toast, not the pod -- and hides while the wizard sheet is up
+  setupBanner.classList.remove('show');
+  const left=Math.max(0,WAVE_MS-rt.phaseMs);lab.textContent=`Wave ${rt.wave}`;clock.textContent=`${Math.ceil(left/1000)}s`;
+  pb.style.display=(mp.active&&!mp.isHost)?'none':'';pb.textContent=rt.running?'❚❚':'▶';pb.title=rt.running?'Pause sim':'Run sim';pb.classList.toggle('active',rt.running);}   // peers don't get a pause button -- only the host controls the sim clock
+function refreshReach(){ensureSelection();if(S&&S.sel!==_lastSelSeen){_lastSelSeen=S.sel;inputMode='move';pivotPoint=null;}reachMap=new Map();if(S&&S.sel!=null&&!busy){const u=units[S.sel];if(u&&u.alive&&isMyTeam(u.team))reachMap=pathReach(S.sel);}renderAP();renderScore();renderStatus();}   // command moved to a different trooper (tap, dock, cycle, or a death) -> its mode always opens on MOVE
 
 function randomOpenNear(x,y,used){let h=nearestHex(x,y),guard=0;while((used.has(h)||cells[h].wall||unitAt(h))&&guard++<80){const n=adj[h].filter(k=>!used.has(k)&&!cells[k].wall&&!unitAt(k));h=n.length?n[(Math.random()*n.length)|0]:nearestHex(x+(Math.random()-.5)*HEXR*6,y+(Math.random()-.5)*HEXR*6);}return h;}
 function growCluster(size,center,occ,seed){if(seed==null){let guard=0;seed=-1;while(guard++<300){const i=(Math.random()*cells.length)|0;if(i!==center&&!cells[i].wall&&!occ(i)){seed=i;break;}}if(seed<0)return null;}   // BFS-grow a contiguous blob of `size` hexes from a seed (random if none given, or a targeted spot near a specific team) -> reads as a bunker, not scattered rubble
@@ -373,7 +508,7 @@ function carveCorridor(center,occ){   // a short winding 1-wide hallway flanked 
   return placed;
 }
 function newGame(){if(mp.active&&!mp.isHost){lastEvent='Only the host can start a new game.';renderStatus();return;}
-  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0}));units=[];homes=[];flag=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];fx=[];shotFx=[];lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
+  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0}));units=[];homes=[];flag=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];pivotPoint=null;inputMode='move';fx=[];shotFx=[];lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,combatMs:0,ready:new Set()};
   const center=hexAt(0,0),used=new Set(),slots=SQUAD_PRESETS[settings.squad]||SQUAD_PRESETS.standard;
   for(let t=0;t<settings.players;t++){const ang=(settings.players===6?0:Math.PI/2)+2*Math.PI*t/settings.players,bx=cx+Math.cos(ang)*boardRad*.78,by=cy+Math.sin(ang)*boardRad*.78,perp=ang+Math.PI/2,fx=-Math.cos(ang),fy=-Math.sin(ang),px=Math.cos(perp),py=Math.sin(perp);
     const teamHexes=[];for(let i=0;i<slots.length;i++){const slot=slots[i],tx=bx+slot.x*HEXR*1.28*px+slot.y*HEXR*1.24*fx,ty=by+slot.x*HEXR*1.28*py+slot.y*HEXR*1.24*fy,h=randomOpenNear(tx,ty,used),hp=UNIT_HP[slot.type]||4,initFacing=dirToward(h,center);used.add(h);teamHexes.push(h);units.push({team:t,type:slot.type,hex:h,focus:center,focusSource:'auto',facing:initFacing,faceAngle:aimAngle(initFacing),alive:true,hp,maxHp:hp,reacted:false,reactCd:0,cooldown:0,moveCooldown:0,order:[],state:'hold',userOrder:false,think:0,sprinting:false});}
@@ -389,22 +524,35 @@ function newGame(){if(mp.active&&!mp.isHost){lastEvent='Only the host can start 
   // Fortified but readable center approaches.
   for(let d=0;d<6;d+=2){const h=hexShift(center,d,2);if(h>=0&&!occ(h)){cells[h].wall=true;cells[h].wtype=0;}}
   flag=settings.objective==='ctf'?{hex:center,carrier:null,captured:false}:null;
-  S={current:0,players:settings.players,ai:settings.seats.slice(0,settings.players),sel:0,over:false,winner:null};
+  S={current:0,players:settings.players,ai:settings.seats.slice(0,settings.players),sel:0,over:false,winner:null,kills:Array(settings.players).fill(0)};
   banner.classList.remove('show');beginTurn();}
 function beginTurn(){if(S.over)return;const mine=units.filter(u=>u.alive&&isMyTeam(u.team));S.sel=mine.length?units.indexOf(mine[0]):0;refreshReach();}
 
 function checkFlag(){if(settings.objective!=='ctf'||!flag)return;if(flag.carrier!=null){const c=units[flag.carrier];if(!c||!c.alive){flag.carrier=null;}else{flag.hex=c.hex;if(c.hex===homes[c.team]){S.over=true;S.winner=c.team;flag.captured=true;showBanner();}}}if(flag.carrier==null){for(let i=0;i<units.length;i++){const u=units[i];if(u.alive&&u.hex===flag.hex){flag.carrier=i;break;}}}}
 function checkWipe(){const live=new Set();units.forEach(u=>{if(u.alive)live.add(allyOf(u.team));});if(live.size<=1){let w=S.current;units.forEach(u=>{if(u.alive)w=u.team;});S.over=true;S.winner=w;showBanner();}}
-function showBanner(){renderScore();renderAP();bannerTitle.textContent=`${COLORS[S.winner].n} wins`;bannerTitle.style.color=COLORS[S.winner].c;bannerSub.textContent=flag&&flag.captured?'Flag secured.':'Team deathmatch complete.';banner.classList.add('show');}
+function showBanner(){renderScore();renderAP();renderStatus();   // results screen: hexagon scorecard (VICTORY/DEFEAT from THIS device's perspective) + kills/lost/time tiles
+  const winner=S.winner??0,myTeams=[];for(let t=0;t<S.players;t++)if(isMyTeam(t))myTeams.push(t);
+  const spect=myTeams.length===0,won=!spect&&myTeams.some(t=>allyOf(t)===allyOf(winner));
+  const col=spect?COLORS[winner].c:(won?'#34d399':'#fb7185');
+  bannerTitle.textContent=spect?`${COLORS[winner].n} wins`:(won?'VICTORY':'DEFEAT');bannerTitle.style.color=col;
+  const wrap=document.querySelector('.res-wrap');if(wrap)wrap.style.setProperty('--rescol',col);
+  const hexEl=document.getElementById('resHex');if(hexEl)hexEl.style.background=hexA(col,.14);
+  bannerSub.textContent=(flag&&flag.captured?'Flag secured':(spect?'Team deathmatch complete':won?'Enemy squads eliminated':'Squad wiped'))+` · wave ${rt.wave||1}`;
+  const kt=spect?[winner]:myTeams;let kills=0;for(const t of kt)kills+=(S.kills&&S.kills[t])||0;
+  let lost=0;for(const u of units)if(!u.alive&&(spect||myTeams.includes(u.team)))lost++;
+  const secs=Math.floor((rt.combatMs||0)/1000);
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  set('resKills',kills);set('resLost',lost);set('resTime',`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`);
+  banner.classList.add('show');}
 
 function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex;v.maxHp=max;v.hp=Math.max(0,(v.hp??max)-Math.max(1,dmg||1));v.reactCd=REACT_DELAY_MS;v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${Math.max(1,dmg||1)} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
-function captureUnit(victimIndex,shooterIndex,msg){const v=units[victimIndex],s=units[shooterIndex];if(!v||!v.alive)return;v.alive=false;v.hp=0;lastEvent=msg||`${COLORS[s.team].n} ${WEAP[s.type].label} captured ${COLORS[v.team].n} ${WEAP[v.type].label}.`;fx.push({hex:v.hex,t:performance.now(),col:s?COLORS[s.team].c:'#fff',big:true});if(flag&&flag.carrier===victimIndex){flag.carrier=null;flag.hex=v.hex;}if(s&&settings.explosions==='on')shockwave(v.hex,s.team);checkWipe();refreshReach();draw();}
+function captureUnit(victimIndex,shooterIndex,msg){const v=units[victimIndex],s=units[shooterIndex];if(!v||!v.alive)return;v.alive=false;v.hp=0;if(s&&S&&S.kills)S.kills[s.team]=(S.kills[s.team]||0)+1;lastEvent=msg||`${COLORS[s.team].n} ${WEAP[s.type].label} captured ${COLORS[v.team].n} ${WEAP[v.type].label}.`;fx.push({hex:v.hex,t:performance.now(),col:s?COLORS[s.team].c:'#fff',big:true});if(flag&&flag.carrier===victimIndex){flag.carrier=null;flag.hex=v.hex;}if(s&&settings.explosions==='on')shockwave(v.hex,s.team);checkWipe();refreshReach();draw();}
 function shockwave(origin,team){for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||allyOf(u.team)===allyOf(team)||hexDistance(origin,u.hex)!==1)continue;const d=dirBetween(origin,u.hex),to=hexShift(u.hex,d);if(canStand(to,i)){u.hex=to;u.facing=(d*2)%AIM_STEPS;fx.push({hex:to,t:performance.now(),col:'#f5b53d'});if(flag&&flag.carrier===i)flag.hex=to;}}}
 function setFocusHex(ui,h,source='user'){const u=units[ui];if(!u||!u.alive||h<0||busy)return;setUnitFocus(u,h);u.focusSource=source;u.facing=dirToward(u.hex,h);lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} focus-locks hex ${h}; its cone will swivel while marching.`;refreshReach();draw();}
 function pivotSelected(dir){const u=units[S.sel];if(!u||!u.alive||busy)return;const a=aimAngle(dir),range=WEAP[u.type]?.range||3,c=centers[u.hex],h=nearestHex(c.x+Math.cos(a)*HEXR*1.55*range,c.y+Math.sin(a)*HEXR*1.55*range);setFocusHex(S.sel,h);}
 
 function setMoveOrder(ui,path,user=true,sprint=false){const u=units[ui];if(!u||!u.alive||!Array.isArray(path)||path.length<2)return;const base=Number(settings.tempo||2000);u.order=path.slice();u.userOrder=!!user;u.sprinting=!!sprint;u.moveStepMs=sprint?Math.max(90,base/MOVERANGE):base;u.state=user?(sprint?'sprint':'ordered'):'maneuver';u.think=THINK_MS;if((u.moveCooldown||0)<=0)u.moveCooldown=u.moveStepMs;if(user)lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} ${sprint?'sprints':'route set'} (${path.length-1} hex${path.length===2?'':'es'}).`;refreshReach();}   // sprint per-hex pace is fixed (not scaled by this order's actual length) so a full MOVERANGE-length sprint covers all 3 hexes in about one march-hex interval, and shorter sprints finish even faster -- a real full-tilt sprint, not a slightly-quicker march
-function toggleRun(force){if(!S||S.over)return;if(mp.active&&!mp.isHost){lastEvent='Only the host controls the sim.';renderStatus();return;}if(rt.phase==='setup'){startWave();const st=document.getElementById('stage');if(document.fullscreenElement!==st&&!st.classList.contains('pseudo-full'))toggleBattlefieldFullscreen();return;}if(rt.phase==='regroup')return;rt.running=force==null?!rt.running:!!force;lastEvent=rt.running?'Simulation running. Units march, hold formation, and defend themselves.':'Simulation paused. Adjust routes and coverage cones.';renderAP();renderStatus();}
+function toggleRun(force){if(!S||S.over)return;if(mp.active&&!mp.isHost){lastEvent='Only the host controls the sim.';renderStatus();return;}if(rt.phase==='setup'){startWave();return;}if(rt.phase==='regroup')return;rt.running=force==null?!rt.running:!!force;lastEvent=rt.running?'Simulation running. Units march, hold formation, and defend themselves.':'Simulation paused. Adjust routes and coverage cones.';renderAP();renderStatus();}
 function allTargetsFor(shooter){const out=[];for(let i=0;i<units.length;i++){const target=units[i];if(!target.alive||allyOf(target.team)===allyOf(shooter.team))continue;const seen=losHex(target),info=coverInfo(shooter,seen);if(info){info.seenHex=seen;out.push({i,target,info});}}return out;}
 function bestTargetFor(shooter){const all=allTargetsFor(shooter);if(!all.length)return null;let best=all[0];for(const c of all)if(c.info.dist<best.info.dist)best=c;return best;}
 function fireAt(si,ti,info){const s=units[si],t=units[ti];if(!s||!t||!s.alive||!t.alive)return false;const from=losHex(s),to=info.seenHex??t.hex,hit=Math.random()<=info.chance,travelMs=Math.round(TRAVEL_BASE_MS+(info.dist||1)*TRAVEL_PER_HEX_MS),dmg=weaponDamage(s.type,info.dist);shotFx.push({from,to,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[t.team].c,t:performance.now(),chance:info.chance,shooter:si,target:ti,weapon:s.type,travelMs,life:travelMs+900,dmg,resolved:false});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to} (${Math.round(info.chance*100)}%)${info.flanked?' FLANK':''} - in flight`;renderStatus();draw();return true;}
@@ -468,7 +616,7 @@ function updateSim(dt){if(!S||S.over)return;
     if(cascadeActive()){const cnt=cascadeCount(),l=doomList();for(let i=rt.cascDone||0;i<cnt;i++)hexFalls(l[i]);if(cnt>(rt.cascDone||0)){rt.cascDone=cnt;refreshReach();}}
     if(rt.phaseMs>=regroupDur()||(allHumanReady()&&!cascadeActive()))startWave();return;}   // sim frozen for everyone during regroup -- only the countdown itself advances
   if(rt.phase!=='combat'||!rt.running)return;
-  rt.phaseMs+=dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
+  rt.phaseMs+=dt;rt.combatMs=(rt.combatMs||0)+dt;rt.clockUi=(rt.clockUi||0)+dt;if(rt.clockUi>=250){rt.clockUi=0;renderAP();}
   if(rt.phaseMs>=WAVE_MS){enterRegroup();return;}   // wave's up -- auto-pause into the regroup window
   for(const u of units){if(!u.alive)continue;u.cooldown=Math.max(0,(u.cooldown||0)-dt);u.moveCooldown=Math.max(0,(u.moveCooldown||0)-dt);u.reactCd=Math.max(0,(u.reactCd||0)-dt);u.reacted=u.cooldown>0;u.think=Math.max(0,(u.think||0)-dt);if(u.state==='cooldown'&&u.moveCooldown<=0)u.state='hold';
     if(u.faceAngle==null)u.faceAngle=aimAngle(u.facing);u.faceAngle=rotateToward(u.faceAngle,aimAngle(u.facing),FACE_TURN_RATE*dt);}
@@ -493,40 +641,139 @@ function tryPushWall(ui,wh){const u=units[ui];if(!u||!u.alive||u.sprinting||(u.m
 function orderPush(ui,hex){if(mp.active&&!mp.isHost){mpSendInput({action:'push',unit:ui,hex});return;}tryPushWall(ui,hex);}
 function orderMove(ui,path,sprint=false){if(mp.active&&!mp.isHost){mpSendInput({action:'move',unit:ui,path,sprint});return;}setMoveOrder(ui,path,true,sprint);}
 function orderFocus(ui,hex){if(mp.active&&!mp.isHost){mpSendInput({action:'focus',unit:ui,hex});return;}setFocusHex(ui,hex);}   // non-host peers never mutate units[] directly -- they ask the host, who's the only device actually running the sim
-cv.addEventListener('pointerdown',e=>{if(!S||S.over||busy)return;down=xy(e);downUnit=false;pivotPoint=null;pathDrag=false;dragPath=[];const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)){S.sel=units.indexOf(u);S.current=u.team;downUnit=true;refreshReach();}else if(h>=0&&reachMap.has(h)&&S.sel!=null){pathDrag=true;dragPath=[units[S.sel].hex];}cv.setPointerCapture(e.pointerId);});
-cv.addEventListener('pointermove',e=>{if(!down)return;const p=xy(e);if(pathDrag){extendPath(p);return;}if(downUnit&&Math.hypot(p.x-down.x,p.y-down.y)>14)pivotPoint=p;});
+/* ===================== BOARD INPUT — explicit MOVE / LOOK modes (design handoff) =====================
+   The old scheme inferred intent from the gesture (tap green = move, drag = sprint, drag-from-unit = aim,
+   tap elsewhere = aim) and the hit areas tripped over each other. Now the dock's mode toggle says what a
+   board touch means: MOVE = march/sprint/push only, LOOK = line-of-sight only. Nothing is inferred. */
+function selectUnit(idx){if(!S||!units[idx])return;S.sel=idx;S.current=units[idx].team;refreshReach();}   // refreshReach notices the switch and resets the mode to MOVE
+function cycleTrooper(dir=1){if(!S||S.over)return;const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});if(!mine.length)return;const cur=mine.indexOf(S.sel),nxt=mine[((cur<0?0:cur+dir)+mine.length)%mine.length];selectUnit(nxt);}
+function nudgeLook(){const b=document.getElementById('lookBtn');if(!b)return;b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');}   // tapped open ground in MOVE mode: flash LOOK so the old aim-tap habit finds the toggle
+cv.addEventListener('pointerdown',e=>{if(!S||S.over||busy)return;down=xy(e);downUnit=false;pivotPoint=null;pathDrag=false;dragPath=[];
+  const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):null;
+  if(u&&isMyTeam(u.team)){const idx=units.indexOf(u);downUnit=true;
+    if(idx!==S.sel)selectUnit(idx);                                        // taking command of another trooper always opens in MOVE
+    else if(inputMode==='look')pivotPoint=down;                            // already commanding it in LOOK: drag re-aims from the trooper
+    if(inputMode==='move')  {pathDrag=true;dragPath=[units[S.sel].hex];}}  // grab-and-drag the trooper itself to trace a sprint route
+  else if(inputMode==='move'&&h>=0&&reachMap.has(h)&&S.sel!=null){pathDrag=true;dragPath=[units[S.sel].hex];}
+  else if(inputMode==='look'&&S.sel!=null)pivotPoint=down;                 // LOOK: any board touch is an aim, previewed live while dragging
+  cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!down)return;const p=xy(e);if(pathDrag){extendPath(p);return;}if(pivotPoint!=null)pivotPoint=p;});
 cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),start=down,wasPath=pathDrag,path=dragPath.slice(),wasUnit=downUnit,pp=pivotPoint;down=null;pathDrag=false;dragPath=[];downUnit=false;pivotPoint=null;if(!S||S.over||busy)return;
-  if(wasPath){if(path.length>1){orderMove(S.sel,path,true);return;}const h=nearestHexWithin(up.x,up.y,HEXR);if(h>=0&&reachMap.has(h)){orderMove(S.sel,reachMap.get(h),false);return;}refreshReach();return;}
-  const h=nearestHexWithin(up.x,up.y,HEXR),u=h>=0?unitAt(h):-1;if(wasUnit&&pp){if(h>=0&&reachMap.has(h)&&units[S.sel]&&h!==units[S.sel].hex){orderMove(S.sel,reachMap.get(h),true);return;}orderFocus(S.sel,nearestHex(pp.x,pp.y));return;}   // dragging the trooper itself onto a glowing reachable hex sprints there (the intuitive "grab and drag the piece" gesture); dragging anywhere else still just re-aims, as before
-  if(u&&isMyTeam(u.team)){S.sel=units.indexOf(u);S.current=u.team;refreshReach();return;}if(h>=0&&reachMap.has(h)&&S.sel!=null){orderMove(S.sel,reachMap.get(h),false);return;}if(h>=0&&S.sel!=null&&units[S.sel]&&isMyTeam(units[S.sel].team)){if(cells[h].wall&&adj[units[S.sel].hex].includes(h)){orderPush(S.sel,h);return;}orderFocus(S.sel,h);return;}renderStatus();});   // hand-traced drag = sprint (fast, no fire, big dodge); tap/click BFS path = march (slower cadence, can still fire, smaller dodge)
+  const su=S.sel!=null?units[S.sel]:null;if(!su||!isMyTeam(su.team)){renderStatus();return;}
+  if(inputMode==='look'){const moved=Math.hypot(up.x-start.x,up.y-start.y);
+    if(wasUnit&&moved<=14)return;                                          // plain tap on the trooper = selection only, keep its current focus
+    orderFocus(S.sel,nearestHex(up.x,up.y));return;}
+  if(wasPath&&path.length>1){orderMove(S.sel,path,true);return;}           // hand-traced route = sprint (fast, silent, big dodge)
+  if(wasUnit)return;                                                       // tap on own trooper: selection already handled on pointerdown
+  const h=nearestHexWithin(up.x,up.y,HEXR);if(h<0)return;
+  if(reachMap.has(h)){orderMove(S.sel,reachMap.get(h),false);return;}      // tap a charged green hex = march (can fire on the way)
+  if(cells[h].wall&&adj[su.hex].includes(h)){orderPush(S.sel,h);return;}   // shoulder an adjacent barrier forward
+  if(e.pointerType==='mouse'){orderFocus(S.sel,nearestHex(up.x,up.y));return;}   // mouse failsafe (Catalyst/desktop): a plain click on open ground still aims like the old scheme -- fingers get the strict LOOK gate, a cursor is precise enough not to need it
+  nudgeLook();});                                                          // touch on anything else does nothing in MOVE -- aiming lives behind the LOOK toggle
 function dirFromVector(vx,vy){return aimDirFromVector(vx,vy);}
-function updateFullscreenButton(){const b=document.getElementById('fsBtn');if(b)b.textContent=document.fullscreenElement===document.getElementById('stage')?'Exit fullscreen':'Fullscreen field';}
-async function toggleBattlefieldFullscreen(){const st=document.getElementById('stage');
-  if(document.fullscreenElement===st){await document.exitFullscreen?.();return;}
-  if(st.classList.contains('pseudo-full')){st.classList.remove('pseudo-full');draw();return;}
-  try{if(st.requestFullscreen){await st.requestFullscreen();draw();return;}}catch(e){}
-  st.classList.add('pseudo-full');draw();}   /* WKWebView (the iOS app) has no element-fullscreen API -- fixed-position faux fullscreen instead */
-document.getElementById('pseudoExit').addEventListener('click',()=>toggleBattlefieldFullscreen());
-document.getElementById('pass').addEventListener('click',()=>toggleRun());
-document.getElementById('readyBtn').addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
-regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
-setupStartBtn.addEventListener('click',()=>toggleRun());
-document.getElementById('fsBtn').addEventListener('click',()=>toggleBattlefieldFullscreen());
-document.getElementById('newGame').addEventListener('click',newGame);
-document.getElementById('bannerBtn').addEventListener('click',newGame);
-document.addEventListener('fullscreenchange',()=>{updateFullscreenButton();draw();});
-document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')toggleBattlefieldFullscreen();});
 
-function renderBranchControls(){const host=document.getElementById('branchSeg');if(!host)return;host.innerHTML='';[['squad','Squad'],['lanes','Lanes']].forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=l;b.addEventListener('click',()=>{if(v==='squad')location.href='index.html';else{settings.branch='lanes';markAll();renderRuleSummary();}});host.appendChild(b);});}
-function renderControlGroup(host,cfg){const group=document.createElement('div');group.className='group';const lab=document.createElement('label');lab.textContent=cfg.label;group.appendChild(lab);const seg=document.createElement('div');seg.className='seg';seg.dataset.group=cfg.key;cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);b.textContent=l;b.addEventListener('click',()=>{settings[cfg.key]=typeof v==='number'?v:String(v);if(cfg.key==='format'){settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;renderSeats();}markAll();renderRuleSummary();});seg.appendChild(b);});group.appendChild(seg);host.appendChild(group);}
-function markAll(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.group;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('active',String(settings[k])===b.dataset.v));});}
-function renderSeats(){const host=document.getElementById('seats');host.innerHTML='';for(let p=0;p<settings.players;p++){if(settings.seats[p]===undefined)settings.seats[p]=p!==0;const s=document.createElement('button');s.className='btn ghost';s.type='button';s.style.color=COLORS[p].c;s.textContent=`${COLORS[p].n}: ${settings.seats[p]?'AI':'Human'}`;s.addEventListener('click',()=>{settings.seats[p]=!settings.seats[p];renderSeats();if(S&&p<S.players){S.ai[p]=settings.seats[p];ensureSelection();refreshReach();}});host.appendChild(s);}}
-function renderRuleSummary(){const f=FORMATS[settings.format]||FORMATS['1v1'],teams=f.ally.some((a,i,arr)=>i<f.np&&arr.indexOf(a)!==i),mode=f.np===2?'duel':teams?'teams':'free-for-all',tempo=Number(settings.tempo||2000)===2600?'slow':Number(settings.tempo||2000)===1400?'fast':'normal',objective=settings.objective==='ctf'?'CTF':'Team Deathmatch',squadSize=(SQUAD_PRESETS[settings.squad]||SQUAD_PRESETS.standard).length,squadLabel=(CONTROL_GROUPS.find(g=>g.key==='squad').options.find(o=>o[0]===settings.squad)||[])[1]||'Standard';ruleSummary.innerHTML=`<b>${objective}</b><span class="desc">: slower real-time routes, HP attrition, weapon-specific cones, cohesion, and automated self-defense.</span><span class="meta">${f.np} squads · ${mode} · ${squadLabel} (${squadSize} troopers each) · 34-104° cones · ${tempo} march pace</span>`;advancedHint.textContent=`${settings.walls} walls · ${settings.objective.toUpperCase()} · ${Math.round(Number(settings.tempo||2000)/100)/10}s steps · explosions ${settings.explosions}`;}
-function setupControls(){const a=document.getElementById('advancedControls');renderBranchControls();CONTROL_GROUPS.forEach(c=>renderControlGroup(a,c));ADVANCED_GROUPS.forEach(c=>renderControlGroup(a,c));markAll();renderSeats();renderRuleSummary();}
+/* ===================== SHELL — screen router, setup wizard, dock, menus (design handoff 1c "Dock") ===================== */
+function setScreen(name){document.body.dataset.screen=name;
+  if(name==='home'){if(S&&!S.over&&rt.phase==='combat'&&rt.running&&(!mp.active||mp.isHost))toggleRun(false);   // stepping out mid-battle pauses the sim (host/local only -- a peer's board keeps streaming from the host)
+    const rc=document.getElementById('resumeChip');if(rc){const on=S&&!S.over&&rt.wave>0;rc.style.display=on?'':'none';if(on)rc.textContent=`RESUME BATTLE · WAVE ${rt.wave}`;}}}
+function startFlow(step){setScreen('battle');if(mp.active&&!mp.isHost)return;openSheet(step);}   // joiners never see the wizard -- their battle streams from the host
+function openSheet(step){if(S&&S.over&&(!mp.active||mp.isHost))newGame();wizStep=step||1;document.body.classList.add('sheet-open');document.getElementById('setupSheet').classList.add('show');renderWizard();updatePhaseUI();}   // configuring after a finished battle starts from a fresh board -- otherwise the results screen lingers behind the sheet
+function closeSheet(){document.body.classList.remove('sheet-open');document.getElementById('setupSheet').classList.remove('show');updatePhaseUI();}
+function openMpSheet(){document.getElementById('mpSheet').classList.add('show');}
+function closeMpSheet(){document.getElementById('mpSheet').classList.remove('show');}
+function showOverlay(id,on){document.getElementById(id).classList.toggle('show',!!on);}
+function openMenu(){showOverlay('menuOverlay',true);const peer=mp.active&&!mp.isHost;['mSetup','mRematch'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=peer?'none':'';});}
+function initShell(){
+  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener('click',fn);};
+  on('playHex',()=>startFlow(1));
+  document.querySelectorAll('.home-nav button').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.nav;
+    if(n==='rules')showOverlay('rulesOverlay',true);else if(n==='loadouts')startFlow(2);else if(n==='setup')startFlow(3);else startFlow(1);}));
+  on('resumeChip',()=>setScreen('battle'));
+  on('mpChip',openMpSheet);
+  on('wizNext',()=>{if(WIZ[wizStep-1].deploy){newGame();closeSheet();}else{wizStep++;renderWizard();}});
+  on('wizBack',()=>{if(wizStep>1){wizStep--;renderWizard();}});
+  on('wizClose',closeSheet);
+  on('pass',()=>toggleRun());
+  on('readyBtn',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
+  regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
+  setupStartBtn.addEventListener('click',()=>toggleRun());
+  on('menuBtn',openMenu);
+  on('chatBtn',openMpSheet);
+  on('keyBtn',()=>document.getElementById('keyCard').classList.toggle('show'));
+  on('bannerBtn',newGame);
+  on('homeBtn',()=>setScreen('home'));
+  const mo=document.getElementById('menuOverlay');mo.addEventListener('click',e=>{if(e.target===mo)mo.classList.remove('show');});
+  const closeMenu=()=>mo.classList.remove('show');
+  on('mResume',closeMenu);
+  on('mSetup',()=>{closeMenu();if(!mp.active||mp.isHost)openSheet(1);});
+  on('mMp',()=>{closeMenu();openMpSheet();});
+  on('mRules',()=>{closeMenu();showOverlay('rulesOverlay',true);});
+  on('mRematch',()=>{closeMenu();newGame();});
+  on('mHome',()=>{closeMenu();setScreen('home');});
+  const ro=document.getElementById('rulesOverlay');ro.addEventListener('click',e=>{if(e.target===ro)ro.classList.remove('show');});
+  on('rulesClose',()=>ro.classList.remove('show'));
+  on('mpClose',closeMpSheet);
+  on('mpHostBtn',mpHost);
+  on('mpJoinBtn',mpJoin);
+  on('mpLeaveBtn',()=>mpLeave());
+  on('mpChatSend',chatSend);
+  document.getElementById('mpChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();chatSend();}});
+}
+
+/* ===================== SETUP WIZARD — 3-step bottom sheet over the live board ===================== */
+const WIZ=[{title:'Choose format',groups:['format'],seats:true},{title:'Squad & objective',groups:['squad','objective']},{title:'Battlefield',groups:['board','walls','tempo','explosions'],deploy:true}];
+const CARD_SUBS={'1v1':'duel','3-ffa':'free-for-all','4-ffa':'free-for-all','3v3':'alliance',standard:'balanced · 7',trio:'elite · 3',fireteam:'compact · 5'};
+function applySetupChange(rerender){markAll();renderRuleSummary();newGame();if(rerender)renderWizard();}   // every wizard change regenerates the board behind the sheet -- the dimmed battlefield IS the live preview
+function renderWizard(){const st=WIZ[wizStep-1];if(!st)return;
+  document.getElementById('wizTitle').textContent=st.title;
+  document.getElementById('wizStep').textContent=`step ${wizStep} / ${WIZ.length}`;
+  document.getElementById('wizBack').style.visibility=wizStep>1?'visible':'hidden';
+  const body=document.getElementById('wizBody');body.innerHTML='';
+  for(const key of st.groups){const cfg=CONTROL_GROUPS.find(g=>g.key===key)||ADVANCED_GROUPS.find(g=>g.key===key);if(!cfg)continue;
+    if(key==='format'||key==='squad'){const wrap=document.createElement('div');wrap.className='wcards';wrap.dataset.group=key;
+      cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);b.className='wcard';b.innerHTML=`<b>${l}</b><span>${CARD_SUBS[v]||''}</span>`;
+        b.addEventListener('click',()=>{settings[key]=typeof v==='number'?v:String(v);if(key==='format')settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;applySetupChange(key==='format');});wrap.appendChild(b);});
+      body.appendChild(wrap);}
+    else{const group=document.createElement('div');group.className='wrow';const lab=document.createElement('label');lab.textContent=cfg.label;group.appendChild(lab);
+      const seg=document.createElement('div');seg.className='seg';seg.dataset.group=key;
+      cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);b.textContent=l;
+        b.addEventListener('click',()=>{settings[key]=typeof v==='number'?v:String(v);applySetupChange(false);});seg.appendChild(b);});
+      group.appendChild(seg);body.appendChild(group);}}
+  if(st.seats){const sr=document.createElement('div');sr.className='wrow';const lab=document.createElement('label');lab.textContent='Seats';sr.appendChild(lab);
+    const row=document.createElement('div');row.className='seat-row';row.id='seats';sr.appendChild(row);body.appendChild(sr);renderSeats();}
+  ruleSummary.style.display=st.deploy?'':'none';
+  document.getElementById('wizNext').textContent=st.deploy?'DEPLOY':'Continue';
+  markAll();renderRuleSummary();}
+function markAll(){document.querySelectorAll('[data-group]').forEach(seg=>{const k=seg.dataset.group;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('active',String(settings[k])===b.dataset.v));});}
+function renderSeats(){const host=document.getElementById('seats');if(!host)return;host.innerHTML='';for(let p=0;p<settings.players;p++){if(settings.seats[p]===undefined)settings.seats[p]=p!==0;const s=document.createElement('button');s.className='btn ghost';s.type='button';s.style.color=COLORS[p].c;s.textContent=`${COLORS[p].n}: ${settings.seats[p]?'AI':'Human'}`;s.addEventListener('click',()=>{settings.seats[p]=!settings.seats[p];renderSeats();if(S&&p<S.players){S.ai[p]=settings.seats[p];ensureSelection();refreshReach();}});host.appendChild(s);}}   // #seats only exists while the wizard's step 1 is rendered -- guard for calls from mpApply
+function renderRuleSummary(){if(!ruleSummary)return;const f=FORMATS[settings.format]||FORMATS['1v1'],teams=f.ally.some((a,i,arr)=>i<f.np&&arr.indexOf(a)!==i),mode=f.np===2?'duel':teams?'teams':'free-for-all',tempo=Number(settings.tempo||2000)===2600?'slow':Number(settings.tempo||2000)===1400?'fast':'normal',objective=settings.objective==='ctf'?'CTF':'Team Deathmatch',squadSize=(SQUAD_PRESETS[settings.squad]||SQUAD_PRESETS.standard).length,squadLabel=(CONTROL_GROUPS.find(g=>g.key==='squad').options.find(o=>o[0]===settings.squad)||[])[1]||'Standard';ruleSummary.innerHTML=`<b>${objective}</b><span class="meta">${f.np} squads · ${mode} · ${squadLabel} (${squadSize} troopers each) · ${settings.walls} walls · ${tempo} pace · explosions ${settings.explosions}</span>`;}
 
 function renderScore(){if(!S)return;scoreboard.innerHTML='';for(let p=0;p<S.players;p++){const col=COLORS[p].c,alive=aliveUnits(p).length,total=units.filter(u=>u.team===p).length,chip=document.createElement('div');chip.className='pchip'+(p===S.current&&!S.over?' cur':'')+(alive===0?' dead':'');chip.style.color=col;chip.style.borderColor=col+'66';chip.style.background=col+'18';chip.style.boxShadow=p===S.current&&!S.over?`0 0 0 1.5px ${col},0 0 16px -4px ${col}`:'none';const tag=(FORMATS[settings.format]||FORMATS['1v1']).ally.some((a,i,arr)=>i<S.players&&arr.indexOf(a)!==i)?` T${allyOf(p)+1}`:'';chip.innerHTML=`<span class="pdot" style="background:${col}"></span><span>${COLORS[p].n}${tag}</span><span style="opacity:.75">${alive}/${total}</span><span class="you">${S.ai[p]?'AI':(isMyTeam(p)?'You':'Player')}</span>`;scoreboard.appendChild(chip);}}   // in MP, a human-controlled team that isn't mine is a real opponent, not "You"
 function renderAP(){const host=document.getElementById('apdots');host.innerHTML='';if(!S)return;const speed=Number(settings.tempo||2000),lit=rt.phase==='combat'&&rt.running?(speed===1400?3:speed===2000?2:1):0;for(let i=0;i<3;i++){const d=document.createElement('i');if(i<lit&&!S.over)d.className='on';host.appendChild(d);}updatePhaseUI();}
-function renderStatus(){if(!S)return;const u=S.sel!=null?units[S.sel]:null,evt=lastEvent?` <span class="${lastEvent.includes('HIT')||lastEvent.includes('captured')||lastEvent.includes('drops')||lastEvent.includes('hits')||lastEvent.includes('fires')?'danger':'ok'}">${lastEvent}</span>`:'',mode=rt.phase==='setup'?'<b>Setup</b>':rt.phase==='regroup'?'<b>Regroup</b>':(rt.running?'<b>Running</b>':'<b>Paused</b>');if(S.over){status.innerHTML=evt;return;}if(u&&u.alive){const cd=u.moveCooldown>0?` Move cooldown ${Math.ceil(u.moveCooldown/100)/10}s.`:'',fcd=u.cooldown>0?` Fire cooldown ${Math.ceil(u.cooldown/100)/10}s.`:'',mv=u.sprinting?' <b style="color:#ff6b6b">Sprinting — can\'t fire, -45% to be hit.</b>':isMoving(u)?' <b style="color:#ffb37a">Marching — coverage cone narrowed, -20% to be hit.</b>':'',t=tacticalDefense(u.team,u.hex,S.sel),hp=`${u.hp??u.maxHp}/${u.maxHp||UNIT_HP[u.type]||4} HP`,focus=u.focusSource==='user'?'focus locked by you':'auto focus';status.innerHTML=`${mode} — <b>${COLORS[u.team].n}</b> <b>${WEAP[u.type].label}</b> ${hp}, ${WEAP[u.type].range} range, ${coneDeg(u.type)}° cone. ${focus}. Red hexes are enemy fire; dark hexes are fog. Cohesion ${t.support+t.overwatch>0?'supported':'isolated'}, cover ${t.cover}.${cd}${fcd}${mv}${evt}`;}else status.innerHTML=`${mode} — red hexes are enemy fire, dark hexes are fog, green hexes are safe moves. Select a human unit and run the sim.${evt}`;}
+/* ===================== TROOPER DOCK — roster chips, per-unit MOVE/LOOK, cycle (design 1c) ===================== */
+const MARKS={sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'};
+function setInputMode(m){if(inputMode===m)return;inputMode=m;pathDrag=false;dragPath=[];pivotPoint=null;renderDock();draw();}
+function dockDetail(u){const hp=`${u.hp??u.maxHp}/${u.maxHp||UNIT_HP[u.type]||4}`,st=u.sprinting?'sprinting':isMoving(u)?'marching':(u.state==='blocked'?'blocked':'holding');
+  return `${WEAP[u.type].label} ${hp} HP · R${WEAP[u.type].range} · ${coneDeg(u.type)}° · ${st}`;}
+function renderDock(){const host=document.getElementById('dock');if(!host)return;
+  const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});
+  const show=S&&!S.over&&mine.length>0;host.classList.toggle('show',!!show);
+  if(!show){host.innerHTML='';_dockSig='';return;}
+  const sig=mine.join(',')+'|'+S.sel+'|'+inputMode;
+  if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';   // structure changed (roster, selection, or mode) -> rebuild; otherwise only the HP bars / detail line update in place below
+    for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,chip=document.createElement('div');
+      chip.className='dchip'+(sel?' sel':'');chip.style.setProperty('--tc',col);chip.dataset.unit=i;
+      if(sel){chip.innerHTML=`<span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><span class="dinfo"><span class="dmode"><button type="button" id="moveBtn" class="mbtn mv${inputMode==='move'?' on':''}">MOVE</button><button type="button" id="lookBtn" class="mbtn lk${inputMode==='look'?' on':''}">LOOK</button></span><span class="ddetail">${dockDetail(u)}</span></span>`;
+        chip.querySelector('#moveBtn').addEventListener('click',ev=>{ev.stopPropagation();setInputMode('move');});
+        chip.querySelector('#lookBtn').addEventListener('click',ev=>{ev.stopPropagation();setInputMode('look');});}
+      else{chip.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;chip.addEventListener('click',()=>selectUnit(i));}
+      host.appendChild(chip);}
+    const cyc=document.createElement('button');cyc.type='button';cyc.className='dcycle';cyc.textContent='⟩⟩';cyc.title='Next trooper';cyc.setAttribute('aria-label','Next trooper');cyc.addEventListener('click',()=>cycleTrooper(1));host.appendChild(cyc);}
+  host.querySelectorAll('.dchip').forEach(chip=>{const u=units[+chip.dataset.unit];if(!u)return;
+    const hpP=Math.max(0,Math.min(1,(u.hp??u.maxHp)/(u.maxHp||UNIT_HP[u.type]||4)));
+    const bar=chip.querySelector('.dhp b');if(bar)bar.style.width=(hpP*100).toFixed(0)+'%';
+    const det=chip.querySelector('.ddetail');if(det)det.textContent=dockDetail(u);});}
+function renderStatus(){renderDock();}   // combat narration lives in the event feed now; the dock's detail line is the per-trooper status
 
 function hexPath(x,y,R){ctx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90),px=x+R*Math.cos(a),py=y+R*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;}
@@ -590,11 +837,14 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;
       const dm=cells[i].dmg||0;if(dm>0){ctx.strokeStyle=cells[i].wtype?'rgba(60,70,90,.65)':'rgba(10,14,24,.8)';ctx.lineWidth=1.6;for(let d=0;d<dm;d++){const aa=d*2.4+.7;ctx.beginPath();ctx.moveTo(c.x+Math.cos(aa)*HEXR*.14,c.y+Math.sin(aa)*HEXR*.14);ctx.lineTo(c.x+Math.cos(aa)*HEXR*.62,c.y+Math.sin(aa)*HEXR*.62);ctx.stroke();}}   /* cracks build up shot by shot */
       continue;}
     if(warnRing(i)){const wp=.35+.4*Math.abs(Math.sin(performance.now()/180));ctx.fillStyle=`rgba(255,140,60,${wp*.5})`;ctx.fill();ctx.strokeStyle=`rgba(255,160,80,${wp})`;ctx.lineWidth=2.2;ctx.stroke();continue;}   /* doomed ring pulses amber through the last seconds of the wave */
-    ctx.fillStyle='#141d36';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;ctx.stroke();}
+    ctx.fillStyle='#141d36';ctx.fill();ctx.strokeStyle='rgba(120,215,255,.07)';ctx.lineWidth=1;ctx.stroke();}   // hairlines carry a faint accent tint -- the "charged" field reads neon even at rest
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x,pivotPoint.y-sc.y):su.facing;drawLane(su,pf,!!pivotPoint);}   // only the selected trooper's coverage renders now -- every unit's cone wedge stacked up read as god-mode noise; the fog/vision system (team+selected tiers) already conveys general squad awareness
-  if(S&&!busy&&S.sel!=null&&units[S.sel]){const u=units[S.sel],pulse=.75+.25*Math.sin(performance.now()/260);for(const i of reachMap.keys()){const c=centers[i],danger=isEnemyCovered(u.team,i);hexPath(c.x,c.y,HEXR-6);
-    if(danger){ctx.fillStyle='rgba(255,86,86,.24)';ctx.fill();ctx.strokeStyle='rgba(255,86,86,.85)';ctx.lineWidth=2.4;ctx.stroke();}
-    else{ctx.fillStyle=`rgba(90,235,140,${.3*pulse})`;ctx.fill();ctx.strokeStyle=`rgba(140,255,180,${.75+.25*pulse})`;ctx.lineWidth=2.6;ctx.stroke();ctx.beginPath();ctx.arc(c.x,c.y,3,0,7);ctx.fillStyle='rgba(200,255,220,.9)';ctx.fill();}}}   // safe moves are bold pulsing green (not cyan) -- cyan collides with the default team color and read as too subtle
+  if(S&&!busy&&S.sel!=null&&units[S.sel]){const u=units[S.sel],pulse=.75+.25*Math.sin(performance.now()/260),modeMul=inputMode==='move'?1:.35;   // in LOOK mode the greens dim way down -- board taps aim, they don't move, so the "tap me" glow would lie
+    if(u.alive&&isMyTeam(u.team)){const sc=centers[u.hex],tc=COLORS[u.team].c;hexPath(sc.x,sc.y,HEXR-5);ctx.save();ctx.shadowColor=hexA(tc,.45);ctx.shadowBlur=16;ctx.fillStyle=hexA(tc,.16);ctx.fill();ctx.strokeStyle=hexA(tc,.5);ctx.lineWidth=1.6;ctx.stroke();ctx.restore();}   // charged accent hex under the commanded trooper (handoff: fill .16, glow 16px)
+    for(const i of reachMap.keys()){const c=centers[i],danger=isEnemyCovered(u.team,i);hexPath(c.x,c.y,HEXR-6);ctx.save();
+    if(danger){ctx.shadowColor='rgba(255,86,86,.4)';ctx.shadowBlur=10;ctx.fillStyle=`rgba(255,86,86,${(.26*modeMul).toFixed(3)})`;ctx.fill();ctx.strokeStyle=`rgba(255,86,86,${(.85*modeMul).toFixed(3)})`;ctx.lineWidth=2.4;ctx.stroke();}
+    else{ctx.shadowColor='rgba(90,235,140,.4)';ctx.shadowBlur=12;ctx.fillStyle=`rgba(31,143,77,${((.3+.12*pulse)*modeMul).toFixed(3)})`;ctx.fill();ctx.strokeStyle=`rgba(90,235,140,${((.55+.25*pulse)*modeMul).toFixed(3)})`;ctx.lineWidth=2.2;ctx.stroke();if(modeMul>=1){ctx.beginPath();ctx.arc(c.x,c.y,3,0,7);ctx.fillStyle='rgba(200,255,220,.9)';ctx.fill();}}
+    ctx.restore();}}   // neon charged-hex values straight from the design handoff: green fill rgba(31,143,77,.35), stroke rgba(90,235,140,.7), 12px glow
   drawCohesionLinks(vis);
   if(S){for(let i=0;i<units.length;i++){const u=units[i];if(u.alive&&isMyTeam(u.team))drawOrderAndFocus(u,i===S.sel);}}
   if(S){for(let i=0;i<cells.length;i++){if(vis.has(i))continue;const c=centers[i];hexPath(c.x,c.y,HEXR-2);ctx.fillStyle='rgba(3,6,14,.72)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;ctx.stroke();}}
@@ -610,8 +860,7 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;
   drawShotTracers(now);
   if(pivotPoint&&S&&S.sel!=null){const u=units[S.sel],c=centers[u.hex];ctx.strokeStyle='rgba(255,255,255,.55)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(pivotPoint.x,pivotPoint.y);ctx.stroke();ctx.setLineDash([]);}
 }
-function drawClock(){if(!S||S.over||!rt||rt.phase!=='combat')return;const left=Math.max(0,WAVE_MS-rt.phaseMs),sec=Math.ceil(left/1000);ctx.save();ctx.font='800 30px ui-sans-serif,system-ui';ctx.textAlign='right';ctx.textBaseline='top';ctx.shadowColor='rgba(0,0,0,.75)';ctx.shadowBlur=7;ctx.fillStyle=left<10000?'#ffb37a':'rgba(233,238,251,.88)';ctx.fillText(`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`,CW-18,14);ctx.restore();}   // wave countdown lives on the canvas corner so it's visible in fullscreen too
-function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;updateSim(dt);draw();drawClock();
+function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;updateSim(dt);draw();
   if(mp.active&&mp.isHost){mp.syncMs=(mp.syncMs||0)+dt;if(mp.syncMs>=90){mp.syncMs=0;mpSync();}}   // host broadcasts a fresh snapshot ~11x/sec regardless of sim phase, so regroup/setup state stays live too
   if(lastEvent&&lastEvent!==lastEventSeen){lastEventSeen=lastEvent;pushEvent(lastEvent);}
   requestAnimationFrame(loop);}
@@ -631,31 +880,32 @@ function renderEventFeed(){const host=document.getElementById('eventFeed');if(!h
    they receive and sends discrete input requests (move/focus/ready) back to the host. */
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function mpSetStatus(h){const el=document.getElementById('mpStatus');if(el)el.innerHTML=h;}
-function mpShowRoom(on){const ids=['mpLeaveBtn'],hideIds=['mpHostBtn','mpJoinBtn','mpCode'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const chat=document.getElementById('mpChatWrap');if(chat)chat.style.display=on?'':'none';}
+function mpShowRoom(on){const ids=['mpLeaveBtn'],hideIds=['mpHostBtn','mpJoinBtn','mpCode'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const chat=document.getElementById('mpChatWrap');if(chat)chat.style.display=on?'':'none';const cb=document.getElementById('chatBtn');if(cb)cb.style.display=on?'':'none';}   // in a room, the battle HUD grows a chat button that reopens this sheet
 function mpSnap(){return{now:performance.now(),
   settings:{...settings,seats:settings.seats.slice()},
-  rt:{running:rt.running,phase:rt.phase,phaseMs:rt.phaseMs,wave:rt.wave,shrink:rt.shrink||0,ready:[...rt.ready]},
+  rt:{running:rt.running,phase:rt.phase,phaseMs:rt.phaseMs,wave:rt.wave,shrink:rt.shrink||0,combatMs:rt.combatMs||0,ready:[...rt.ready]},
   cells:cells.map(c=>[c.wall?1:0,c.wtype||0,c.dmg||0]),homes:homes.slice(),
   flag:flag?{hex:flag.hex,carrier:flag.carrier,captured:flag.captured?1:0}:null,pickups:pickups.map(pk=>[pk.hex,pk.kind==='heal'?0:1]),
   units:units.map(u=>({team:u.team,type:u.type,hex:u.hex,alive:u.alive?1:0,hp:u.hp,maxHp:u.maxHp,facing:u.facing,faceAngle:u.faceAngle,focus:u.focus??-1,focusSource:u.focusSource,order:u.order?u.order.slice():[],userOrder:u.userOrder?1:0,sprinting:u.sprinting?1:0,state:u.state,moveCooldown:u.moveCooldown,cooldown:u.cooldown,reactCd:u.reactCd,reacted:u.reacted?1:0,animFrom:u.animFrom??-1,animTo:u.animTo??-1,animT0:u.animT0??null,animDur:u.animDur||0,eyeFrom:u.eyeFrom||null,eyeT0:u.eyeT0??null})),
   shotFx:shotFx.map(s=>({from:s.from,to:s.to,hit:s.hit?1:0,flanked:s.flanked?1:0,col:s.col,targetCol:s.targetCol,t:s.t,chance:s.chance,shooter:s.shooter,target:s.target,weapon:s.weapon,travelMs:s.travelMs,life:s.life})),
   fx:fx.map(f=>({hex:f.hex,t:f.t,col:f.col,big:f.big?1:0})),
-  S:{current:S.current,players:S.players,ai:S.ai.slice(),over:S.over?1:0,winner:S.winner},
+  S:{current:S.current,players:S.players,ai:S.ai.slice(),over:S.over?1:0,winner:S.winner,kills:(S.kills||[]).slice()},
   lastEvent};}
 function mpApply(snap){const clockOffset=performance.now()-snap.now;   // rebase the host's clock onto ours so elapsed-time animations (movement glide, tracers, fx) read correctly instead of using the sender's unrelated page-load epoch
   Object.assign(settings,snap.settings);settings.seats=snap.settings.seats.slice();
   if(N!==settings.board||!coordsG.length||coordsG.length!==snap.cells.length){N=settings.board;layout();}
   cells=snap.cells.map(a=>({wall:!!a[0],wtype:a[1],dmg:a[2]||0}));pickups=(snap.pickups||[]).map(a=>({hex:a[0],kind:a[1]?'rapid':'heal'}));homes=snap.homes.slice();
   flag=snap.flag?{hex:snap.flag.hex,carrier:snap.flag.carrier,captured:!!snap.flag.captured}:null;
-  rt.running=snap.rt.running;rt.phase=snap.rt.phase;rt.phaseMs=snap.rt.phaseMs;rt.wave=snap.rt.wave;rt.shrink=snap.rt.shrink||0;rt.ready=new Set(snap.rt.ready);
+  rt.running=snap.rt.running;rt.phase=snap.rt.phase;rt.phaseMs=snap.rt.phaseMs;rt.wave=snap.rt.wave;rt.shrink=snap.rt.shrink||0;rt.combatMs=snap.rt.combatMs||0;rt.ready=new Set(snap.rt.ready);
   units=snap.units.map(a=>({team:a.team,type:a.type,hex:a.hex,alive:!!a.alive,hp:a.hp,maxHp:a.maxHp,facing:a.facing,faceAngle:a.faceAngle,focus:a.focus<0?null:a.focus,focusSource:a.focusSource,order:a.order.slice(),userOrder:!!a.userOrder,sprinting:!!a.sprinting,state:a.state,moveCooldown:a.moveCooldown,cooldown:a.cooldown,reactCd:a.reactCd,reacted:!!a.reacted,animFrom:a.animFrom<0?null:a.animFrom,animTo:a.animTo<0?null:a.animTo,animT0:a.animT0!=null?a.animT0+clockOffset:null,animDur:a.animDur,eyeFrom:a.eyeFrom,eyeT0:a.eyeT0!=null?a.eyeT0+clockOffset:null}));
   shotFx=snap.shotFx.map(s=>({...s,hit:!!s.hit,flanked:!!s.flanked,t:s.t+clockOffset}));
   fx=snap.fx.map(f=>({...f,big:!!f.big,t:f.t+clockOffset}));
   if(S){S.current=snap.S.current;S.players=snap.S.players;S.ai=snap.S.ai.slice();S.over=!!snap.S.over;S.winner=snap.S.winner;}
   else S={current:snap.S.current,players:snap.S.players,ai:snap.S.ai.slice(),sel:0,over:!!snap.S.over,winner:snap.S.winner};   // S.sel is intentionally never touched here -- each device keeps its own local selection, only ensureSelection() may change it
+  S.kills=(snap.S.kills||[]).slice();
   lastEvent=snap.lastEvent;
-  ensureSelection();renderSeats();renderScore();renderAP();renderRuleSummary();
-  if(S.over)showBanner();}
+  ensureSelection();renderSeats();renderScore();renderAP();renderRuleSummary();renderStatus();
+  if(S.over)showBanner();else banner.classList.remove('show');}   // host restarted -> drop the old results screen instead of trapping the joiner behind it (same bug Squad fixed in v2.14.1)
 function mpSendAll(msg,except){for(const c of mp.conns){if(c!==except&&c.open)try{c.send(msg);}catch(e){}}}
 function mpSendInput(msg){const c=mp.conns[0];if(c&&c.open)try{c.send({t:'input',team:mp.myTeam,...msg});}catch(e){}}
 function mpSync(){if(!mp.active||!mp.isHost)return;mpSendAll({t:'state',snap:mpSnap()});}
@@ -672,7 +922,7 @@ function mpHost(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library
   const code=Math.random().toString(36).slice(2,6).toUpperCase();
   mp.peer=new Peer('clanes-'+code.toLowerCase());
   mp.peer.on('open',()=>{mp.roomCode=code;mpSetStatus(`Hosting — room code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b> · share it. Up to ${settings.players-1} can join (rest stay AI).`);mpShowRoom(true);
-    settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);});
+    settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);closeMpSheet();closeSheet();setScreen('battle');});   // hosting drops you straight onto the battlefield; Battle setup stays in the ⋯ menu
   mp.peer.on('connection',conn=>{conn.on('open',()=>{const team=mpNextTeam();if(team<0){conn.send({t:'full'});setTimeout(()=>conn.close(),300);return;}
       conn._team=team;mp.conns.push(conn);S.ai[team]=false;settings.seats[team]=false;
       conn.send({t:'assign',team,snap:mpSnap()});renderScore();renderSeats();
@@ -686,7 +936,7 @@ function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library
   mp.peer=new Peer();
   mp.peer.on('open',()=>{const conn=mp.peer.connect('clanes-'+code.toLowerCase(),{reliable:true});
     conn.on('open',()=>{mp.conns=[conn];mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);});
-    conn.on('data',msg=>{if(msg.t==='assign'){mp.myTeam=msg.team;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>.`);}
+    conn.on('data',msg=>{if(msg.t==='assign'){mp.myTeam=msg.team;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>.`);closeMpSheet();closeSheet();setScreen('battle');}
       else if(msg.t==='state')mpApply(msg.snap);
       else if(msg.t==='chat')chatReceive(msg.team,msg.text);
       else if(msg.t==='full'){mpSetStatus('Room is full.');}});
@@ -702,13 +952,7 @@ function chatReceive(team,text){chatAppend(`<b style="color:${COLORS[team].c}">$
 function chatSend(){const input=document.getElementById('mpChatInput'),text=(input.value||'').trim();if(!text||!mp.active)return;input.value='';const team=mp.myTeam;
   chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n} (you):</b> ${escapeHtml(text)}`);
   if(mp.isHost)mpSendAll({t:'chat',team,text});else{const c=mp.conns[0];if(c&&c.open)try{c.send({t:'chat',team,text});}catch(e){}}}
-document.getElementById('mpHostBtn').addEventListener('click',mpHost);
-document.getElementById('mpJoinBtn').addEventListener('click',mpJoin);
-document.getElementById('mpLeaveBtn').addEventListener('click',()=>mpLeave());
-document.getElementById('mpChatSend').addEventListener('click',chatSend);
-document.getElementById('mpChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();chatSend();}});
-
-setupControls();newGame();requestAnimationFrame(loop);
+initShell();newGame();setScreen('home');requestAnimationFrame(loop);
 </script>
 </body>
 </html>
