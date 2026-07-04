@@ -328,7 +328,7 @@ function checkFlag(){if(settings.objective!=='ctf'||!flag)return;if(flag.carrier
 function checkWipe(){const live=new Set();units.forEach(u=>{if(u.alive)live.add(allyOf(u.team));});if(live.size<=1){let w=S.current;units.forEach(u=>{if(u.alive)w=u.team;});S.over=true;S.winner=w;showBanner();}}
 function showBanner(){renderScore();renderAP();bannerTitle.textContent=`${COLORS[S.winner].n} wins`;bannerTitle.style.color=COLORS[S.winner].c;bannerSub.textContent=flag&&flag.captured?'Flag secured.':'Team deathmatch complete.';banner.classList.add('show');}
 
-function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex;v.maxHp=max;v.hp=Math.max(0,(v.hp??max)-Math.max(1,dmg||1));v.reactCd=REACT_DELAY_MS;v.watch=shooterIndex;v.spotTarget=null;v.spotMs=0;setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${Math.max(1,dmg||1)} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
+function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex;v.maxHp=max;v.hp=Math.max(0,(v.hp??max)-Math.max(1,dmg||1));v.reactCd=REACT_DELAY_MS;v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${Math.max(1,dmg||1)} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
 function captureUnit(victimIndex,shooterIndex,msg){const v=units[victimIndex],s=units[shooterIndex];if(!v||!v.alive)return;v.alive=false;v.hp=0;lastEvent=msg||`${COLORS[s.team].n} ${WEAP[s.type].label} captured ${COLORS[v.team].n} ${WEAP[v.type].label}.`;fx.push({hex:v.hex,t:performance.now(),col:s?COLORS[s.team].c:'#fff',big:true});if(flag&&flag.carrier===victimIndex){flag.carrier=null;flag.hex=v.hex;}if(s&&settings.explosions==='on')shockwave(v.hex,s.team);checkWipe();refreshReach();draw();}
 function shockwave(origin,team){for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||allyOf(u.team)===allyOf(team)||hexDistance(origin,u.hex)!==1)continue;const d=dirBetween(origin,u.hex),to=hexShift(u.hex,d);if(canStand(to,i)){u.hex=to;u.facing=(d*2)%AIM_STEPS;fx.push({hex:to,t:performance.now(),col:'#f5b53d'});if(flag&&flag.carrier===i)flag.hex=to;}}}
 function setFocusHex(ui,h,source='user'){const u=units[ui];if(!u||!u.alive||h<0||busy)return;setUnitFocus(u,h);u.focusSource=source;u.facing=dirToward(u.hex,h);lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} focus-locks hex ${h}; its cone will swivel while marching.`;refreshReach();draw();}
@@ -343,24 +343,30 @@ function resolveShotFx(now){for(const s of shotFx){if(s.resolved||now-s.t<s.trav
     if(s.hit&&!dodged){damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked});}
     else{s.hit=false;lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
 function triggerFire(si){const s=units[si];if(!s||!s.alive||s.cooldown>0||(s.reactCd||0)>0||(s.aimSettle||0)>0||s.sprinting)return false;   // full-sprint troopers can't fire -- the tradeoff for the big dodge bonus
-  const targets=allTargetsFor(s);if(!targets.length)return false;
+  const targets=allTargetsFor(s).filter(c=>s.seen&&s.seen.has(c.i));if(!targets.length)return false;   /* can only fire at enemies this trooper has actually noticed */
   s.cooldown=WEAP[s.type].reload||FIRE_MS;s.reacted=true;
   const pellets=WEAP[s.type].pellets||1;
-  if(pellets<=1){let best=targets[0];for(const c of targets)if(c.info.dist<best.info.dist)best=c;fireAt(si,best.i,best.info);return true;}
+  if(pellets<=1){let best=targets.find(c=>c.i===s.watch);if(!best){best=targets[0];for(const c of targets)if(c.info.dist<best.info.dist)best=c;}fireAt(si,best.i,best.info);return true;}   /* single-shot weapons shoot the enemy being WATCHED, not whoever drifts nearest in the cone */
   const totalW=targets.reduce((sum,c)=>sum+c.info.chance,0)||1;   // multi-pellet: each round independently picks a target weighted by ease-of-hit -- one enemy in cone means all rounds go at them, several means it's a genuine spray
   for(let p=0;p<pellets;p++){let r=Math.random()*totalW,pick=targets[targets.length-1];for(const c of targets){if(r<c.info.chance){pick=c;break;}r-=c.info.chance;}fireAt(si,pick.i,pick.info);}
   return true;}
-function tryNotice(ui,dt){const u=units[ui];if(!u||!u.alive)return;   // ATTENTION MODEL: a visible close enemy must be NOTICED before it grabs focus -- fast in front of your gaze, slow behind it, slower while moving
-  if(u.watch!=null){const w=units[u.watch];if(w&&w.alive&&allyOf(w.team)!==allyOf(u.team)){u.spotTarget=null;u.spotMs=0;return;}u.watch=null;}
-  const me=losHex(u);let best=-1,bd=1e9,bh=-1;
-  for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;const eh=losHex(e),d=hexDistance(me,eh);if(d<1||d>AUTO_ENGAGE_R||d>=bd)continue;if(visibleFraction(me,eh,ui)<=0)continue;bd=d;best=i;bh=eh;}
-  if(best<0){u.spotTarget=null;u.spotMs=0;return;}
-  if(u.spotTarget!==best){u.spotTarget=best;u.spotMs=0;}
-  u.spotMs+=dt;
-  const gaze=u.faceAngle??aimAngle(u.facing),c=centers[me],t=centers[bh];
-  let need=SPOT_BASE_MS+(angleDelta(gaze,Math.atan2(t.y-c.y,t.x-c.x))/Math.PI)*SPOT_ANGLE_MS;
-  if(u.sprinting)need*=2.2;else if(isMoving(u))need*=1.6;
-  if(u.spotMs>=need){u.spotTarget=null;u.spotMs=0;u.watch=best;setUnitFocus(u,bh);u.focusSource='auto';u.facing=dirToward(u.hex,bh);u.aimSettle=AIM_SETTLE_MS;}}
+function tryNotice(ui,dt){const u=units[ui];if(!u||!u.alive)return;   // ATTENTION MODEL v2: every enemy must be NOTICED per-unit before it can be shot at ALL. In your cone = fast (base ms); off-gaze scales with angle; moving is slower. u.seen = the set of enemies this trooper is currently aware of
+  if(!u.spotAcc)u.spotAcc={};if(!u.seen)u.seen=new Set();
+  const me=losHex(u),gaze=u.faceAngle??aimAngle(u.facing),c=centers[me],half=coneHalf(u.type,isMoving(u));
+  const R=Math.max(AUTO_ENGAGE_R,WEAP[u.type].range);
+  for(let i=0;i<units.length;i++){const e=units[i];
+    if(!e||!e.alive||allyOf(e.team)===allyOf(u.team)){delete u.spotAcc[i];u.seen.delete(i);continue;}
+    const eh=losHex(e),d=hexDistance(me,eh);
+    if(d<1||d>R||visibleFraction(me,eh,ui)<=0){delete u.spotAcc[i];u.seen.delete(i);continue;}   // line of sight broken: forgotten -- must be re-noticed when they reappear
+    if(u.seen.has(i))continue;
+    const t=centers[eh],ang=angleDelta(gaze,Math.atan2(t.y-c.y,t.x-c.x));
+    let need=SPOT_BASE_MS+(ang<=half?0:(ang/Math.PI)*SPOT_ANGLE_MS);
+    if(u.sprinting)need*=2.2;else if(isMoving(u))need*=1.6;
+    u.spotAcc[i]=(u.spotAcc[i]||0)+dt;
+    if(u.spotAcc[i]>=need){u.seen.add(i);delete u.spotAcc[i];}}
+  if(u.watch==null){let best=-1,bd=1e9,bh=-1;
+    for(const i of u.seen){const e=units[i];if(!e||!e.alive)continue;const eh=losHex(e),d=hexDistance(me,eh);if(d<=AUTO_ENGAGE_R&&d<bd){bd=d;best=i;bh=eh;}}
+    if(best>=0){u.watch=best;setUnitFocus(u,bh);u.focusSource='auto';u.facing=dirToward(u.hex,bh);u.aimSettle=AIM_SETTLE_MS;}}}
 function autoTrack(ui){const u=units[ui];if(!u||!u.alive||u.watch==null)return;const w=units[u.watch];   // eyes stay on a noticed enemy while it stays visible -- no re-spotting while tracking
   if(!w||!w.alive||allyOf(w.team)===allyOf(u.team)){u.watch=null;return;}
   const me=losHex(u),eh=losHex(w),d=hexDistance(me,eh);
