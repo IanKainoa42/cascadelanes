@@ -90,12 +90,6 @@
   .dchip.sel{border-color:var(--tc);box-shadow:0 0 14px -4px var(--tc);cursor:default;padding:5px 9px}
   .davatar{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:11px;color:#06121f;flex:0 0 auto}
   .dinfo{display:flex;flex-direction:column;gap:3px}
-  .dmode{display:flex;gap:6px}
-  .mbtn{appearance:none;border:1px solid rgba(255,255,255,.15);background:transparent;color:#b8c5e2;border-radius:8px;font:700 11.5px/1 inherit;letter-spacing:.06em;padding:8px 15px;cursor:pointer}
-  .mbtn.mv.on{background:rgba(31,143,77,.45);border-color:rgba(90,235,140,.7);color:#8ef6b1;box-shadow:0 0 10px -2px rgba(90,235,140,.6)}
-  .mbtn.lk.on{background:rgba(192,57,122,.35);border-color:rgba(244,168,204,.65);color:#f4a8cc;box-shadow:0 0 10px -2px rgba(244,168,204,.55)}
-  .mbtn.nudge{animation:nudge .7s ease}
-  @keyframes nudge{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 3px rgba(244,168,204,.65);color:#f4a8cc;border-color:#f4a8cc}}
   .ddetail{font-size:9.5px;color:var(--muted);white-space:nowrap}
   .dcycle{appearance:none;flex:0 0 auto;margin-left:auto;width:46px;min-height:42px;border-radius:11px;border:1px solid rgba(94,224,240,.4);background:rgba(34,211,238,.12);color:#5ee0f0;font-weight:800;font-size:15px;cursor:pointer}
   .dcycle:active{background:rgba(34,211,238,.3)}
@@ -157,7 +151,7 @@
   .help-list{margin:.4em 0 .6em;padding-left:1.1em;color:#c4cee6;font-size:13.5px}.help-list li{margin:.45em 0}
   /* ===== app build only: WKWebView touch tuning; branch switcher is web-site navigation ===== */
   body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
-  .btn,.seg button,.mbtn,.icon-btn,.wcard,.home-nav button,.dchip,.dcycle{touch-action:manipulation}
+  .btn,.seg button,.icon-btn,.wcard,.home-nav button,.dchip,.dcycle{touch-action:manipulation}
   #branchLink{display:none}
 </style>
 <script src="peerjs.min.js"></script>
@@ -302,7 +296,7 @@
       <li><b>Damage.</b> Hits chip health; a unit is removed at 0 HP. Snipers and close shotguns/bursts hit harder; rifles pressure steadily; shields survive longer but only carry a weak sidearm. Snipers reload slower than the other roles and fumble badly up close (35-60% accuracy inside 2 hexes) -- their range and accuracy come at a real close-quarters cost.</li>
       <li><b>Map fairness.</b> Every squad is guaranteed at least a small bunker in front of its spawn. Distinct wall clusters stay separated instead of fusing into one mega-wall, and a couple of narrow winding corridors get carved into each map to crawl through.</li>
       <li><b>Hit math.</b> Adjacent shots are near certain. Snipers keep accuracy at range with narrow coverage, rifles are balanced, shotguns are broader and close, and shields have a weak wide sidearm cone.</li>
-      <li><b>Controls.</b> Tap one of your troopers (on the board or in the bottom dock) to command it — the ⟩⟩ dock button cycles through your squad. Each trooper has an explicit mode: in <b>MOVE</b> tap a glowing green hex to march, drag a route to sprint it, or tap an adjacent wall to shoulder it forward; in <b>LOOK</b> tap or drag anywhere to point line of sight. Selecting a trooper always starts in MOVE.</li>
+      <li><b>Controls.</b> Tap a unit to select it (or use the bottom roster dock — tap a chip, or ⟩⟩ to cycle). Tap a glowing hex to march there; drag across glowing hexes to sprint along a hand-traced route instead. Drag from a selected unit to point its line of sight.</li>
       <li><b>Explosions.</b> Optional and experimental: a capture shoves adjacent enemies one hex away if there is room.</li>
       <li><b>Multiplayer.</b> Host a room to get a 4-letter code, share it, and whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI). The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. If someone drops, their team reverts to AI automatically. A room chat is built in.</li>
       <li><b>Event feed.</b> The scrolling panel above the field logs recent shots, hits, and captures, not just the single latest line in the status bar.</li>
@@ -334,7 +328,7 @@ let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],board
 let pickups=[];
 let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
 let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0},eventLog=[],lastEventSeen='';   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
-let inputMode='move',wizStep=1,_dockSig='',_lastSelSeen=null;   // EXPLICIT interaction mode for the commanded trooper (design handoff): board taps either MOVE or LOOK per the dock toggle, never inferred from tap-vs-drag. Resets to 'move' whenever command switches troopers
+let wizStep=1,_dockSig='';   // shell/dock render state
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const scoreboard=document.getElementById('scoreboard'),banner=document.getElementById('banner');
@@ -484,7 +478,7 @@ function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLa
   setupBanner.classList.remove('show');
   const left=Math.max(0,WAVE_MS-rt.phaseMs);lab.textContent=`Wave ${rt.wave}`;clock.textContent=`${Math.ceil(left/1000)}s`;
   pb.style.display=(mp.active&&!mp.isHost)?'none':'';pb.textContent=rt.running?'❚❚':'▶';pb.title=rt.running?'Pause sim':'Run sim';pb.classList.toggle('active',rt.running);}   // peers don't get a pause button -- only the host controls the sim clock
-function refreshReach(){ensureSelection();if(S&&S.sel!==_lastSelSeen){_lastSelSeen=S.sel;inputMode='move';pivotPoint=null;}reachMap=new Map();if(S&&S.sel!=null&&!busy){const u=units[S.sel];if(u&&u.alive&&isMyTeam(u.team))reachMap=pathReach(S.sel);}renderAP();renderScore();renderStatus();}   // command moved to a different trooper (tap, dock, cycle, or a death) -> its mode always opens on MOVE
+function refreshReach(){ensureSelection();reachMap=new Map();if(S&&S.sel!=null&&!busy){const u=units[S.sel];if(u&&u.alive&&isMyTeam(u.team))reachMap=pathReach(S.sel);}renderAP();renderScore();renderStatus();}
 
 function randomOpenNear(x,y,used){let h=nearestHex(x,y),guard=0;while((used.has(h)||cells[h].wall||unitAt(h))&&guard++<80){const n=adj[h].filter(k=>!used.has(k)&&!cells[k].wall&&!unitAt(k));h=n.length?n[(Math.random()*n.length)|0]:nearestHex(x+(Math.random()-.5)*HEXR*6,y+(Math.random()-.5)*HEXR*6);}return h;}
 function growCluster(size,center,occ,seed){if(seed==null){let guard=0;seed=-1;while(guard++<300){const i=(Math.random()*cells.length)|0;if(i!==center&&!cells[i].wall&&!occ(i)){seed=i;break;}}if(seed<0)return null;}   // BFS-grow a contiguous blob of `size` hexes from a seed (random if none given, or a targeted spot near a specific team) -> reads as a bunker, not scattered rubble
@@ -518,7 +512,7 @@ function carveCorridor(center,occ){   // a short winding 1-wide hallway flanked 
   return placed;
 }
 function newGame(){if(mp.active&&!mp.isHost){lastEvent='Only the host can start a new game.';renderStatus();return;}
-  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0}));units=[];homes=[];flag=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];pivotPoint=null;inputMode='move';fx=[];shotFx=[];lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,combatMs:0,ready:new Set()};
+  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0}));units=[];homes=[];flag=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];pivotPoint=null;fx=[];shotFx=[];lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,combatMs:0,ready:new Set()};
   const center=hexAt(0,0),used=new Set(),slots=SQUAD_PRESETS[settings.squad]||SQUAD_PRESETS.standard;
   for(let t=0;t<settings.players;t++){const ang=(settings.players===6?0:Math.PI/2)+2*Math.PI*t/settings.players,bx=cx+Math.cos(ang)*boardRad*.78,by=cy+Math.sin(ang)*boardRad*.78,perp=ang+Math.PI/2,fx=-Math.cos(ang),fy=-Math.sin(ang),px=Math.cos(perp),py=Math.sin(perp);
     const teamHexes=[];for(let i=0;i<slots.length;i++){const slot=slots[i],tx=bx+slot.x*HEXR*1.28*px+slot.y*HEXR*1.24*fx,ty=by+slot.x*HEXR*1.28*py+slot.y*HEXR*1.24*fy,h=randomOpenNear(tx,ty,used),hp=UNIT_HP[slot.type]||4,initFacing=dirToward(h,center);used.add(h);teamHexes.push(h);units.push({team:t,type:slot.type,hex:h,focus:center,focusSource:'auto',facing:initFacing,faceAngle:aimAngle(initFacing),alive:true,hp,maxHp:hp,reacted:false,reactCd:0,cooldown:0,moveCooldown:0,order:[],state:'hold',userOrder:false,think:0,sprinting:false});}
@@ -651,35 +645,17 @@ function tryPushWall(ui,wh){const u=units[ui];if(!u||!u.alive||u.sprinting||(u.m
 function orderPush(ui,hex){if(mp.active&&!mp.isHost){mpSendInput({action:'push',unit:ui,hex});return;}tryPushWall(ui,hex);}
 function orderMove(ui,path,sprint=false){if(mp.active&&!mp.isHost){mpSendInput({action:'move',unit:ui,path,sprint});return;}setMoveOrder(ui,path,true,sprint);}
 function orderFocus(ui,hex){if(mp.active&&!mp.isHost){mpSendInput({action:'focus',unit:ui,hex});return;}setFocusHex(ui,hex);}   // non-host peers never mutate units[] directly -- they ask the host, who's the only device actually running the sim
-/* ===================== BOARD INPUT — explicit MOVE / LOOK modes (design handoff) =====================
-   The old scheme inferred intent from the gesture (tap green = move, drag = sprint, drag-from-unit = aim,
-   tap elsewhere = aim) and the hit areas tripped over each other. Now the dock's mode toggle says what a
-   board touch means: MOVE = march/sprint/push only, LOOK = line-of-sight only. Nothing is inferred. */
-function selectUnit(idx){if(!S||!units[idx])return;S.sel=idx;S.current=units[idx].team;refreshReach();}   // refreshReach notices the switch and resets the mode to MOVE
+/* ===================== BOARD INPUT — original tap/drag gesture scheme =====================
+   Tap a unit to select it; tap a glowing hex to march; drag across glowing hexes (or grab the trooper and
+   drag it onto one) to sprint a hand-traced route; drag from / tap elsewhere to point line of sight. */
+function selectUnit(idx){if(!S||!units[idx])return;S.sel=idx;S.current=units[idx].team;refreshReach();}   // used by the roster dock chips + the ⟩⟩ cycle button
 function cycleTrooper(dir=1){if(!S||S.over)return;const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});if(!mine.length)return;const cur=mine.indexOf(S.sel),nxt=mine[((cur<0?0:cur+dir)+mine.length)%mine.length];selectUnit(nxt);}
-function nudgeLook(){const b=document.getElementById('lookBtn');if(!b)return;b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');}   // tapped open ground in MOVE mode: flash LOOK so the old aim-tap habit finds the toggle
-cv.addEventListener('pointerdown',e=>{if(!S||S.over||busy)return;down=xy(e);downUnit=false;pivotPoint=null;pathDrag=false;dragPath=[];
-  const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):null;
-  if(u&&isMyTeam(u.team)){const idx=units.indexOf(u);downUnit=true;
-    if(idx!==S.sel)selectUnit(idx);                                        // taking command of another trooper always opens in MOVE
-    else if(inputMode==='look')pivotPoint=down;                            // already commanding it in LOOK: drag re-aims from the trooper
-    if(inputMode==='move')  {pathDrag=true;dragPath=[units[S.sel].hex];}}  // grab-and-drag the trooper itself to trace a sprint route
-  else if(inputMode==='move'&&h>=0&&reachMap.has(h)&&S.sel!=null){pathDrag=true;dragPath=[units[S.sel].hex];}
-  else if(inputMode==='look'&&S.sel!=null)pivotPoint=down;                 // LOOK: any board touch is an aim, previewed live while dragging
-  cv.setPointerCapture(e.pointerId);});
-cv.addEventListener('pointermove',e=>{if(!down)return;const p=xy(e);if(pathDrag){extendPath(p);return;}if(pivotPoint!=null)pivotPoint=p;});
+cv.addEventListener('pointerdown',e=>{if(!S||S.over||busy)return;down=xy(e);downUnit=false;pivotPoint=null;pathDrag=false;dragPath=[];const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)){S.sel=units.indexOf(u);S.current=u.team;downUnit=true;refreshReach();}else if(h>=0&&reachMap.has(h)&&S.sel!=null){pathDrag=true;dragPath=[units[S.sel].hex];}cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!down)return;const p=xy(e);if(pathDrag){extendPath(p);return;}if(downUnit&&Math.hypot(p.x-down.x,p.y-down.y)>14)pivotPoint=p;});
 cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),start=down,wasPath=pathDrag,path=dragPath.slice(),wasUnit=downUnit,pp=pivotPoint;down=null;pathDrag=false;dragPath=[];downUnit=false;pivotPoint=null;if(!S||S.over||busy)return;
-  const su=S.sel!=null?units[S.sel]:null;if(!su||!isMyTeam(su.team)){renderStatus();return;}
-  if(inputMode==='look'){const moved=Math.hypot(up.x-start.x,up.y-start.y);
-    if(wasUnit&&moved<=14)return;                                          // plain tap on the trooper = selection only, keep its current focus
-    orderFocus(S.sel,nearestHex(up.x,up.y));return;}
-  if(wasPath&&path.length>1){orderMove(S.sel,path,true);return;}           // hand-traced route = sprint (fast, silent, big dodge)
-  if(wasUnit)return;                                                       // tap on own trooper: selection already handled on pointerdown
-  const h=nearestHexWithin(up.x,up.y,HEXR);if(h<0)return;
-  if(reachMap.has(h)){orderMove(S.sel,reachMap.get(h),false);return;}      // tap a charged green hex = march (can fire on the way)
-  if(cells[h].wall&&adj[su.hex].includes(h)){orderPush(S.sel,h);return;}   // shoulder an adjacent barrier forward
-  if(e.pointerType==='mouse'){orderFocus(S.sel,nearestHex(up.x,up.y));return;}   // mouse failsafe (Catalyst/desktop): a plain click on open ground still aims like the old scheme -- fingers get the strict LOOK gate, a cursor is precise enough not to need it
-  nudgeLook();});                                                          // touch on anything else does nothing in MOVE -- aiming lives behind the LOOK toggle
+  if(wasPath){if(path.length>1){orderMove(S.sel,path,true);return;}const h=nearestHexWithin(up.x,up.y,HEXR);if(h>=0&&reachMap.has(h)){orderMove(S.sel,reachMap.get(h),false);return;}refreshReach();return;}
+  const h=nearestHexWithin(up.x,up.y,HEXR),u=h>=0?unitAt(h):-1;if(wasUnit&&pp){if(h>=0&&reachMap.has(h)&&units[S.sel]&&h!==units[S.sel].hex){orderMove(S.sel,reachMap.get(h),true);return;}orderFocus(S.sel,nearestHex(pp.x,pp.y));return;}   // dragging the trooper itself onto a glowing reachable hex sprints there (the intuitive "grab and drag the piece" gesture); dragging anywhere else still just re-aims, as before
+  if(u&&isMyTeam(u.team)){S.sel=units.indexOf(u);S.current=u.team;refreshReach();return;}if(h>=0&&reachMap.has(h)&&S.sel!=null){orderMove(S.sel,reachMap.get(h),false);return;}if(h>=0&&S.sel!=null&&units[S.sel]&&isMyTeam(units[S.sel].team)){if(cells[h].wall&&adj[units[S.sel].hex].includes(h)){orderPush(S.sel,h);return;}orderFocus(S.sel,h);return;}renderStatus();});   // hand-traced drag = sprint (fast, no fire, big dodge); tap/click BFS path = march (slower cadence, can still fire, smaller dodge)
 function dirFromVector(vx,vy){return aimDirFromVector(vx,vy);}
 
 /* ===================== SHELL — screen router, setup wizard, dock, menus (design handoff 1c "Dock") ===================== */
@@ -760,22 +736,19 @@ function renderRuleSummary(){if(!ruleSummary)return;const f=FORMATS[settings.for
 
 function renderScore(){if(!S)return;scoreboard.innerHTML='';for(let p=0;p<S.players;p++){const col=COLORS[p].c,alive=aliveUnits(p).length,total=units.filter(u=>u.team===p).length,chip=document.createElement('div');chip.className='pchip'+(p===S.current&&!S.over?' cur':'')+(alive===0?' dead':'');chip.style.color=col;chip.style.borderColor=col+'66';chip.style.background=col+'18';chip.style.boxShadow=p===S.current&&!S.over?`0 0 0 1.5px ${col},0 0 16px -4px ${col}`:'none';const tag=(FORMATS[settings.format]||FORMATS['1v1']).ally.some((a,i,arr)=>i<S.players&&arr.indexOf(a)!==i)?` T${allyOf(p)+1}`:'';chip.innerHTML=`<span class="pdot" style="background:${col}"></span><span>${COLORS[p].n}${tag}</span><span style="opacity:.75">${alive}/${total}</span><span class="you">${S.ai[p]?'AI':(isMyTeam(p)?'You':'Player')}</span>`;scoreboard.appendChild(chip);}}   // in MP, a human-controlled team that isn't mine is a real opponent, not "You"
 function renderAP(){const host=document.getElementById('apdots');host.innerHTML='';if(!S)return;const speed=Number(settings.tempo||2000),lit=rt.phase==='combat'&&rt.running?(speed===1400?3:speed===2000?2:1):0;for(let i=0;i<3;i++){const d=document.createElement('i');if(i<lit&&!S.over)d.className='on';host.appendChild(d);}updatePhaseUI();}
-/* ===================== TROOPER DOCK — roster chips, per-unit MOVE/LOOK, cycle (design 1c) ===================== */
+/* ===================== TROOPER DOCK — roster chips + cycle (design 1c) ===================== */
 const MARKS={sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'};
-function setInputMode(m){if(inputMode===m)return;inputMode=m;pathDrag=false;dragPath=[];pivotPoint=null;renderDock();draw();}
 function dockDetail(u){const hp=`${u.hp??u.maxHp}/${u.maxHp||UNIT_HP[u.type]||4}`,st=u.sprinting?'sprinting':isMoving(u)?'marching':(u.state==='blocked'?'blocked':'holding');
   return `${WEAP[u.type].label} ${hp} HP · R${WEAP[u.type].range} · ${coneDeg(u.type)}° · ${st}`;}
 function renderDock(){const host=document.getElementById('dock');if(!host)return;
   const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});
   const show=S&&!S.over&&mine.length>0;host.classList.toggle('show',!!show);
   if(!show){host.innerHTML='';_dockSig='';return;}
-  const sig=mine.join(',')+'|'+S.sel+'|'+inputMode;
-  if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';   // structure changed (roster, selection, or mode) -> rebuild; otherwise only the HP bars / detail line update in place below
+  const sig=mine.join(',')+'|'+S.sel;
+  if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';   // structure changed (roster or selection) -> rebuild; otherwise only the HP bars / detail line update in place below
     for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,chip=document.createElement('div');
       chip.className='dchip'+(sel?' sel':'');chip.style.setProperty('--tc',col);chip.dataset.unit=i;
-      if(sel){chip.innerHTML=`<span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><span class="dinfo"><span class="dmode"><button type="button" id="moveBtn" class="mbtn mv${inputMode==='move'?' on':''}">MOVE</button><button type="button" id="lookBtn" class="mbtn lk${inputMode==='look'?' on':''}">LOOK</button></span><span class="ddetail">${dockDetail(u)}</span></span>`;
-        chip.querySelector('#moveBtn').addEventListener('click',ev=>{ev.stopPropagation();setInputMode('move');});
-        chip.querySelector('#lookBtn').addEventListener('click',ev=>{ev.stopPropagation();setInputMode('look');});}
+      if(sel){chip.innerHTML=`<span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><span class="dinfo"><span class="ddetail">${dockDetail(u)}</span></span>`;}
       else{chip.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;chip.addEventListener('click',()=>selectUnit(i));}
       host.appendChild(chip);}
     const cyc=document.createElement('button');cyc.type='button';cyc.className='dcycle';cyc.textContent='⟩⟩';cyc.title='Next trooper';cyc.setAttribute('aria-label','Next trooper');cyc.addEventListener('click',()=>cycleTrooper(1));host.appendChild(cyc);}
@@ -849,12 +822,12 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;
     if(warnRing(i)){const wp=.35+.4*Math.abs(Math.sin(performance.now()/180));ctx.fillStyle=`rgba(255,140,60,${wp*.5})`;ctx.fill();ctx.strokeStyle=`rgba(255,160,80,${wp})`;ctx.lineWidth=2.2;ctx.stroke();continue;}   /* doomed ring pulses amber through the last seconds of the wave */
     ctx.fillStyle='#141d36';ctx.fill();ctx.strokeStyle='rgba(120,215,255,.07)';ctx.lineWidth=1;ctx.stroke();}   // hairlines carry a faint accent tint -- the "charged" field reads neon even at rest
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x,pivotPoint.y-sc.y):su.facing;drawLane(su,pf,!!pivotPoint);}   // only the selected trooper's coverage renders now -- every unit's cone wedge stacked up read as god-mode noise; the fog/vision system (team+selected tiers) already conveys general squad awareness
-  if(S&&!busy&&S.sel!=null&&units[S.sel]){const u=units[S.sel],pulse=.75+.25*Math.sin(performance.now()/260),modeMul=inputMode==='move'?1:.35;   // in LOOK mode the greens dim way down -- board taps aim, they don't move, so the "tap me" glow would lie
+  if(S&&!busy&&S.sel!=null&&units[S.sel]){const u=units[S.sel],pulse=.75+.25*Math.sin(performance.now()/260);
     if(u.alive&&isMyTeam(u.team)){const sc=centers[u.hex],tc=COLORS[u.team].c;hexPath(sc.x,sc.y,HEXR-5);ctx.save();ctx.shadowColor=hexA(tc,.45);ctx.shadowBlur=16;ctx.fillStyle=hexA(tc,.16);ctx.fill();ctx.strokeStyle=hexA(tc,.5);ctx.lineWidth=1.6;ctx.stroke();ctx.restore();}   // charged accent hex under the commanded trooper (handoff: fill .16, glow 16px)
     for(const i of reachMap.keys()){const c=centers[i],danger=isEnemyCovered(u.team,i);hexPath(c.x,c.y,HEXR-6);ctx.save();
-    if(danger){ctx.shadowColor='rgba(255,86,86,.4)';ctx.shadowBlur=10;ctx.fillStyle=`rgba(255,86,86,${(.26*modeMul).toFixed(3)})`;ctx.fill();ctx.strokeStyle=`rgba(255,86,86,${(.85*modeMul).toFixed(3)})`;ctx.lineWidth=2.4;ctx.stroke();}
-    else{ctx.shadowColor='rgba(90,235,140,.4)';ctx.shadowBlur=12;ctx.fillStyle=`rgba(31,143,77,${((.3+.12*pulse)*modeMul).toFixed(3)})`;ctx.fill();ctx.strokeStyle=`rgba(90,235,140,${((.55+.25*pulse)*modeMul).toFixed(3)})`;ctx.lineWidth=2.2;ctx.stroke();if(modeMul>=1){ctx.beginPath();ctx.arc(c.x,c.y,3,0,7);ctx.fillStyle='rgba(200,255,220,.9)';ctx.fill();}}
-    ctx.restore();}}   // neon charged-hex values straight from the design handoff: green fill rgba(31,143,77,.35), stroke rgba(90,235,140,.7), 12px glow
+    if(danger){ctx.shadowColor='rgba(255,86,86,.4)';ctx.shadowBlur=10;ctx.fillStyle='rgba(255,86,86,.26)';ctx.fill();ctx.strokeStyle='rgba(255,86,86,.85)';ctx.lineWidth=2.4;ctx.stroke();}
+    else{ctx.shadowColor='rgba(90,235,140,.4)';ctx.shadowBlur=12;ctx.fillStyle=`rgba(31,143,77,${(.3+.12*pulse).toFixed(3)})`;ctx.fill();ctx.strokeStyle=`rgba(90,235,140,${(.55+.25*pulse).toFixed(3)})`;ctx.lineWidth=2.2;ctx.stroke();ctx.beginPath();ctx.arc(c.x,c.y,3,0,7);ctx.fillStyle='rgba(200,255,220,.9)';ctx.fill();}
+    ctx.restore();}}   // neon charged-hex values from the design handoff: green fill rgba(31,143,77), stroke rgba(90,235,140), 12px glow
   drawCohesionLinks(vis);
   if(S){for(let i=0;i<units.length;i++){const u=units[i];if(u.alive&&isMyTeam(u.team))drawOrderAndFocus(u,i===S.sel);}}
   if(S){for(let i=0;i<cells.length;i++){if(vis.has(i))continue;const c=centers[i];hexPath(c.x,c.y,HEXR-2);ctx.fillStyle='rgba(3,6,14,.72)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;ctx.stroke();}}
