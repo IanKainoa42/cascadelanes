@@ -346,7 +346,7 @@ let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
 let pickups=[];
 let reachMap=new Map(),pathDrag=false,dragPath=[],down=null,downUnit=false,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
-let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0},eventLog=[],lastEventSeen='';   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
+let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false},eventLog=[],lastEventSeen='';   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
 let wizStep=1,_dockSig='';   // shell/dock render state
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -1000,7 +1000,7 @@ function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;update
   if(mp.active){const nowL=performance.now();if(nowL-(mp._liveT||0)>=1000){mp._liveT=nowL;   // LIVENESS on WALL CLOCK (never frame-dt: a throttled tab or dropped-frame device must not starve its own pings and get reaped while healthy)
     if(mp.isHost){for(const c of mp.conns.slice())if(nowL-(c._lastRecv||nowL)>MP_HOST_STALE){try{c.close();}catch(e){}mpDrop(c);}
       if(mp.peer&&mp.peer.disconnected&&!mp.peer.destroyed)try{mp.peer.reconnect();}catch(e){}
-      if(mp.peer&&mp.peer.destroyed&&mp.roomCode)mpHostCode(mp.roomCode,true);}   // peer died outright (long suspend): re-claim the same room code so the joiners' auto-rejoins land
+      if(mp.peer&&mp.peer.destroyed&&mp.roomCode&&mp.hostOpen)mpHostCode(mp.roomCode,true);}   // peer died outright (long suspend): re-claim the same room code so the joiners' auto-rejoins land
     else{const c0=mp.conns[0];if(c0&&c0.open&&nowL-(mp._pingT||0)>=2000){mp._pingT=nowL;try{c0.send({t:'ping'});}catch(e){}}
       if(mp.peer&&mp.peer.disconnected&&!mp.peer.destroyed)try{mp.peer.reconnect();}catch(e){}
       if(nowL-(mp.lastRecv||nowL)>MP_JOIN_STALE)mpRejoin();}}}
@@ -1069,9 +1069,9 @@ function mpHostReceive(conn,msg){
   else if(msg.t==='ping'){}}   // ping = pure liveness; the receive time was already noted
 function mpHost(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
   mpHostCode(Math.random().toString(36).slice(2,6).toUpperCase(),false);}
-function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;if(rehost)mpSetStatus(`⚠ re-opening room <b>${code}</b>…`);
+function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;if(rehost)mpSetStatus(`⚠ re-opening room <b>${code}</b>…`);
   mp.peer=new Peer('clanes-'+code.toLowerCase());
-  mp.peer.on('open',()=>{mp.roomCode=code;mpSetStatus(`Hosting — room code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b> · share it. Up to ${settings.players-1} can join (rest stay AI).`);mpShowRoom(true);
+  mp.peer.on('open',()=>{mp.roomCode=code;mp.hostOpen=true;mpSetStatus(`Hosting — room code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b> · share it. Up to ${settings.players-1} can join (rest stay AI).`);mpShowRoom(true);
     if(rehost){chatSys(`Room ${code} re-opened — waiting for players to rejoin.`);return;}   // a REHOST (dead peer after a long suspend) keeps the current board/seats and just re-claims the room id
     settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);closeMpSheet();closeSheet();setScreen('battle');});   // hosting drops you straight onto the battlefield; Battle setup stays in the ⋯ menu
   mp.peer.on('connection',conn=>{conn.on('open',()=>{const nowT=performance.now();for(const c of mp.conns.slice())if(!c.open||nowT-(c._lastRecv||nowT)>4000){try{c.close();}catch(e){}mpDrop(c);}   // a knock at the door reaps silent corpses first, so a rejoining player gets their old seat back instead of "room full"
@@ -1082,7 +1082,7 @@ function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0
     conn.on('data',msg=>{mpNoteRecv(conn);mpHostReceive(conn,msg);});
     conn.on('close',()=>mpDrop(conn));conn.on('error',()=>mpDrop(conn));});
   mp.peer.on('disconnected',()=>{try{mp.peer.reconnect();}catch(e){}});   // broker blip: re-attach quietly (live data channels don't need it, but rejoins do)
-  mp.peer.on('error',e=>{mpSetStatus('⚠ '+(e&&e.type||'connection error'));});}
+  mp.peer.on('error',e=>{const t=e&&e.type||'connection error';mpSetStatus(mp.hostOpen?('⚠ '+t):`⚠ couldn't reach the room server (${t}). Check your connection, then tap Host to try again.`);});}
 function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
   const code=(document.getElementById('mpCode').value||'').trim();if(!code){mpSetStatus('Enter a room code first.');return;}
   mpJoinCode(code,false);}
@@ -1109,7 +1109,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pageshow',mpResume);
 function mpDrop(conn){const i=mp.conns.indexOf(conn);if(i<0)return;mp.conns.splice(i,1);const team=conn._team;
   if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI. Code <b>${mp.roomCode}</b>.`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
-function mpLeave(silent,keepChat){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0};mpShowRoom(false);if(!keepChat){const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';}if(!silent){mpSetStatus('Left the room.');newGame();}}
+function mpLeave(silent,keepChat){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false};mpShowRoom(false);if(!keepChat){const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';}if(!silent){mpSetStatus('Left the room.');newGame();}}
 function chatAppend(html){const log=document.getElementById('mpChatLog');if(!log)return;const d=document.createElement('div');d.className='chat-msg';d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;}
 function chatSys(text){chatAppend(`<span class="chat-sys">${escapeHtml(text)}</span>`);}
 function chatReceive(team,text){chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n}:</b> ${escapeHtml(text)}`);}
