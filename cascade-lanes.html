@@ -307,7 +307,7 @@
       <li><b>Controls.</b> Tap a trooper to select it (or use the bottom roster dock — tap a chip, or ⟩⟩ to cycle). <b>Drag from your trooper to draw its move</b> — trace a route to any spot on the map, release to send it (no range limit). <b>Tap an open hex to move</b> there — with Aiming <b>Auto</b> (default) a tap auto-routes the selected trooper to that hex, since look is automatic; with Aiming <b>Manual</b> a tap aims line of sight instead. Tap an adjacent wall to shoulder it forward. The selected card's <b>⊙ WATCH</b> button works in real-time too: press it, then tap the board to pin that trooper's line of sight on a lane (even with Aiming on Auto); it holds until a threat appears or the trooper moves out. On a phone in landscape the trooper cards dock to the right edge so the board keeps the full height. The same gestures work on a finger, an Apple Pencil, and a Mac trackpad or mouse.</li>
       <li><b>Turn-based mode.</b> Set <b>Mode: Turn-based</b> in setup for a chess-like battle: teams alternate, and each trooper gets <b>one move + one action</b> per turn. Move up to its own range (sniper 2 · rifle/shield 3 · shotgun/burst 4), then <b>tap an enemy to shoot</b> (instant, odds shown on the ring) or press <b>⊙ WATCH</b> to go on overwatch — it seals up to its weapon's lane count (sniper 1 · rifle/burst 2 · shotgun/shield 3; tap the board to re-aim, tap the trooper to lock in), and the <b>first enemy crossing a sealed lane eats a reaction shot</b> (one per overwatch). Green hexes are safe moves; <b>red-tinted hexes are reachable but watched</b>. Whatever nobody seals is the window you maneuver through. END passes the turn; win by wipe (or CTF). No wave clock, no arena shrink — pure positioning. <b>And the fog is real:</b> you only see what your squad's cones and close-range sight cover — and a wall blocks both, no sensing through solid cover (shared — a scout spots for the sniper). An un-spotted enemy is invisible; lose sight of one and a dashed <b>?</b> marks its last known spot — scout that hex to confirm or clear it. Enemy overwatch is a <b>hidden trap</b> until you can actually see the watcher, and reaction fire from an unseen watcher still hits — that's an ambush. The AI plays by the same rules: it only hunts what it has spotted, so slipping past its cones is a real play.</li>
       <li><b>Explosions.</b> Optional and experimental: a capture shoves adjacent enemies one hex away if there is room.</li>
-      <li><b>Multiplayer.</b> Host a room to get a 4-letter code, share it, and whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI). The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. If someone drops, their team reverts to AI automatically. A room chat is built in.</li>
+      <li><b>Multiplayer.</b> Host a room to get a 4-letter code, share it, and whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI). The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. The connection now watches itself: if a phone lock or app switch kills the link (it dies silently — nobody gets a disconnect event), both sides notice within seconds — the joiner auto-rejoins the same room (their seat is held and handed back), and until they return their team plays as AI. A room chat is built in.</li>
       <li><b>Event feed.</b> The scrolling panel above the field logs recent shots, hits, and captures, not just the single latest line in the status bar.</li>
     </ul>
 </div></div>
@@ -986,6 +986,13 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;
 }
 function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;updateSim(dt);draw();
   if(mp.active&&mp.isHost){mp.syncMs=(mp.syncMs||0)+dt;if(mp.syncMs>=90){mp.syncMs=0;mpSync();}}   // host broadcasts a fresh snapshot ~11x/sec regardless of sim phase, so regroup/setup state stays live too
+  if(mp.active){const nowL=performance.now();if(nowL-(mp._liveT||0)>=1000){mp._liveT=nowL;   // LIVENESS on WALL CLOCK (never frame-dt: a throttled tab or dropped-frame device must not starve its own pings and get reaped while healthy)
+    if(mp.isHost){for(const c of mp.conns.slice())if(nowL-(c._lastRecv||nowL)>MP_HOST_STALE){try{c.close();}catch(e){}mpDrop(c);}
+      if(mp.peer&&mp.peer.disconnected&&!mp.peer.destroyed)try{mp.peer.reconnect();}catch(e){}
+      if(mp.peer&&mp.peer.destroyed&&mp.roomCode)mpHostCode(mp.roomCode,true);}   // peer died outright (long suspend): re-claim the same room code so the joiners' auto-rejoins land
+    else{const c0=mp.conns[0];if(c0&&c0.open&&nowL-(mp._pingT||0)>=2000){mp._pingT=nowL;try{c0.send({t:'ping'});}catch(e){}}
+      if(mp.peer&&mp.peer.disconnected&&!mp.peer.destroyed)try{mp.peer.reconnect();}catch(e){}
+      if(nowL-(mp.lastRecv||nowL)>MP_JOIN_STALE)mpRejoin();}}}
   if(lastEvent&&lastEvent!==lastEventSeen){lastEventSeen=lastEvent;pushEvent(lastEvent);}
   requestAnimationFrame(loop);}
 
@@ -1040,36 +1047,51 @@ function mpHostReceive(conn,msg){
     else if(action==='focus'&&units[unit]&&units[unit].team===msg.team&&hex>=0)setFocusHex(unit,hex);
     else if(action==='push'&&units[unit]&&units[unit].team===msg.team&&hex>=0)tryPushWall(unit,hex);
     else if(action==='ready')markReady(msg.team);}
-  else if(msg.t==='chat'){chatReceive(msg.team,msg.text);mpSendAll(msg,conn);}}
+  else if(msg.t==='chat'){chatReceive(msg.team,msg.text);mpSendAll(msg,conn);}
+  else if(msg.t==='ping'){}}   // ping = pure liveness; the receive time was already noted
 function mpHost(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}if(settings.mode==='turns'){settings.mode='realtime';if(rt.phase==='turns')newGame();}
-  mpLeave(true);mp.isHost=true;mp.myTeam=0;mp.active=true;
-  const code=Math.random().toString(36).slice(2,6).toUpperCase();
+  mpHostCode(Math.random().toString(36).slice(2,6).toUpperCase(),false);}
+function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;if(rehost)mpSetStatus(`⚠ re-opening room <b>${code}</b>…`);
   mp.peer=new Peer('clanes-'+code.toLowerCase());
   mp.peer.on('open',()=>{mp.roomCode=code;mpSetStatus(`Hosting — room code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b> · share it. Up to ${settings.players-1} can join (rest stay AI).`);mpShowRoom(true);
+    if(rehost){chatSys(`Room ${code} re-opened — waiting for players to rejoin.`);return;}   // a REHOST (dead peer after a long suspend) keeps the current board/seats and just re-claims the room id
     settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);closeMpSheet();closeSheet();setScreen('battle');});   // hosting drops you straight onto the battlefield; Battle setup stays in the ⋯ menu
-  mp.peer.on('connection',conn=>{conn.on('open',()=>{const team=mpNextTeam();if(team<0){conn.send({t:'full'});setTimeout(()=>conn.close(),300);return;}
-      conn._team=team;mp.conns.push(conn);S.ai[team]=false;settings.seats[team]=false;
+  mp.peer.on('connection',conn=>{conn.on('open',()=>{const nowT=performance.now();for(const c of mp.conns.slice())if(!c.open||nowT-(c._lastRecv||nowT)>4000){try{c.close();}catch(e){}mpDrop(c);}   // a knock at the door reaps silent corpses first, so a rejoining player gets their old seat back instead of "room full"
+      const team=mpNextTeam();if(team<0){conn.send({t:'full'});setTimeout(()=>conn.close(),300);return;}
+      conn._team=team;conn._lastRecv=performance.now();mp.conns.push(conn);S.ai[team]=false;settings.seats[team]=false;
       conn.send({t:'assign',team,snap:mpSnap()});renderScore();renderSeats();
       mpSetStatus(`Hosting — code <b style="color:#5ee0f0">${mp.roomCode}</b> · ${mp.conns.length} joined.`);chatSys(`${COLORS[team].n} joined the room.`);});
-    conn.on('data',msg=>mpHostReceive(conn,msg));
+    conn.on('data',msg=>{mpNoteRecv(conn);mpHostReceive(conn,msg);});
     conn.on('close',()=>mpDrop(conn));conn.on('error',()=>mpDrop(conn));});
+  mp.peer.on('disconnected',()=>{try{mp.peer.reconnect();}catch(e){}});   // broker blip: re-attach quietly (live data channels don't need it, but rejoins do)
   mp.peer.on('error',e=>{mpSetStatus('⚠ '+(e&&e.type||'connection error'));});}
 function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}if(settings.mode==='turns'){settings.mode='realtime';if(rt.phase==='turns')newGame();}
   const code=(document.getElementById('mpCode').value||'').trim();if(!code){mpSetStatus('Enter a room code first.');return;}
-  mpLeave(true);mp.active=true;mp.isHost=false;
+  mpJoinCode(code,false);}
+function mpJoinCode(code,rejoin){const tries=rejoin?(mp._rejoinTries||0):0;mpLeave(true,rejoin);mp.active=true;mp.isHost=false;mp.roomCode=code;mp._rejoinTries=tries;mp.lastRecv=performance.now();   // each (re)join attempt gets one full staleness window before the next retry can fire
   mp.peer=new Peer();
   mp.peer.on('open',()=>{const conn=mp.peer.connect('clanes-'+code.toLowerCase(),{reliable:true});
-    conn.on('open',()=>{mp.conns=[conn];mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);});
-    conn.on('data',msg=>{if(msg.t==='assign'){mp.myTeam=msg.team;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>.`);closeMpSheet();closeSheet();setScreen('battle');}
+    conn.on('open',()=>{mp.conns=[conn];mp.lastRecv=performance.now();mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);});
+    conn.on('data',msg=>{mpNoteRecv(conn);
+      if(msg.t==='assign'){mp.myTeam=msg.team;mp._rejoinTries=0;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>.`);if(rejoin)chatSys('Reconnected.');else{closeMpSheet();closeSheet();}setScreen('battle');}
       else if(msg.t==='state')mpApply(msg.snap);
       else if(msg.t==='chat')chatReceive(msg.team,msg.text);
-      else if(msg.t==='full'){mpSetStatus('Room is full.');}});
-    conn.on('close',()=>{mpSetStatus('Host disconnected — game ended.');mpLeave();});
-    conn.on('error',()=>{mpSetStatus('⚠ could not reach that room.');});});
-  mp.peer.on('error',e=>{mpSetStatus('⚠ '+(e&&e.type==='peer-unavailable'?'no room with that code':(e&&e.type||'error')));});}
+      else if(msg.t==='full'){mpSetStatus(rejoin?'⚠ seat not freed yet — retrying…':'Room is full.');}});
+    conn.on('close',()=>{if(mp.conns[0]===conn)mpRejoin();});conn.on('error',()=>{if(mp.conns[0]===conn)mpRejoin();});});   // a dropped pipe is a REJOIN attempt, not an exit — the host reaps the old seat and hands it back
+  mp.peer.on('error',e=>{mpSetStatus('⚠ '+(e&&e.type==='peer-unavailable'?(rejoin?`room ${code} not answering — will retry…`:'no room with that code'):(e&&e.type||'error')));});}
+const MP_JOIN_STALE=6000,MP_HOST_STALE=9000;   // no host snapshot for 6s / no joiner ping for 9s = the link is dead, whatever conn.open claims
+function mpNoteRecv(conn){const t=performance.now();mp.lastRecv=t;if(conn)conn._lastRecv=t;}
+function mpRejoin(){if(!mp.active||mp.isHost||mp._rejoining)return;const code=mp.roomCode;if(!code)return;
+  mp._rejoinTries=(mp._rejoinTries||0)+1;
+  if(mp._rejoinTries>3){mpSetStatus('⚠ Lost the host. Leave the room and re-join with the code.');chatSys('Could not reconnect after 3 tries.');mp.lastRecv=performance.now()+36e6;return;}   // stop retrying; the failure is SURFACED instead of the room silently pretending to be alive
+  mpSetStatus(`⚠ connection lost — rejoining <b>${code}</b> (try ${mp._rejoinTries}/3)…`);if(mp._rejoinTries===1)chatSys('Connection lost — rejoining…');
+  mp._rejoining=true;try{mpJoinCode(code,true);}finally{mp._rejoining=false;}}
+function mpResume(){if(!mp.active)return;const t=performance.now();mp.lastRecv=t;mp.liveMs=0;for(const c of mp.conns)c._lastRecv=t;}   // waking from a lock/suspend: reset every liveness clock — a dead link re-trips detection within seconds, a live one just carries on
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mpResume();});
+window.addEventListener('pageshow',mpResume);
 function mpDrop(conn){const i=mp.conns.indexOf(conn);if(i<0)return;mp.conns.splice(i,1);const team=conn._team;
   if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI. Code <b>${mp.roomCode}</b>.`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
-function mpLeave(silent){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0};mpShowRoom(false);const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';if(!silent){mpSetStatus('Left the room.');newGame();}}
+function mpLeave(silent,keepChat){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0};mpShowRoom(false);if(!keepChat){const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';}if(!silent){mpSetStatus('Left the room.');newGame();}}
 function chatAppend(html){const log=document.getElementById('mpChatLog');if(!log)return;const d=document.createElement('div');d.className='chat-msg';d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;}
 function chatSys(text){chatAppend(`<span class="chat-sys">${escapeHtml(text)}</span>`);}
 function chatReceive(team,text){chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n}:</b> ${escapeHtml(text)}`);}
