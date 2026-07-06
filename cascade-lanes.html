@@ -1094,7 +1094,7 @@ const MP_JOIN_STALE=6000,MP_HOST_STALE=9000;   // no host snapshot for 6s / no j
 function mpNoteRecv(conn){const t=performance.now();mp.lastRecv=t;if(conn)conn._lastRecv=t;}
 function mpRejoin(){if(!mp.active||mp.isHost||mp._rejoining)return;const code=mp.roomCode;if(!code)return;
   mp._rejoinTries=(mp._rejoinTries||0)+1;
-  if(mp._rejoinTries>3){mpSetStatus('⚠ Lost the host. Leave the room and re-join with the code.');chatSys('Could not reconnect after 3 tries.');mp.lastRecv=performance.now()+36e6;return;}   // stop retrying; the failure is SURFACED instead of the room silently pretending to be alive
+  if(mp._rejoinTries>3){chatSys('Could not reconnect after 3 tries — room left automatically.');mpLeave(true,true);newGame();mpSetStatus('⚠ Lost the host — the room was left automatically so local play isn\'t stuck. Host or join again any time.');return;}   // a guest that gives up used to just sit in a permanent mp.active=true/isHost=false zombie state -- which silently blocks newGame() ("Only the host can start a new game") and the tbEndTurn/tbStartTurn local-resolution paths, i.e. turns stop auto-advancing with no visible cause. Actually leave so local single-device play (and a future host/join) works immediately again.
   mpSetStatus(`⚠ connection lost — rejoining <b>${code}</b> (try ${mp._rejoinTries}/3)…`);if(mp._rejoinTries===1)chatSys('Connection lost — rejoining…');
   mp._rejoining=true;try{mpJoinCode(code,true);}finally{mp._rejoining=false;}}
 function mpResume(){if(!mp.active)return;const t=performance.now();mp.lastRecv=t;mp.liveMs=0;for(const c of mp.conns)c._lastRecv=t;}   // waking from a lock/suspend: reset every liveness clock — a dead link re-trips detection within seconds, a live one just carries on
