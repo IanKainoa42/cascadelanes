@@ -153,6 +153,24 @@
   body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
   .btn,.seg button,.icon-btn,.wcard,.home-nav button,.dchip,.dcycle{touch-action:manipulation}
   #branchLink{display:none}
+  /* ============ phone landscape: side dock (game-boy layout) — board takes the height, controls ride the right flank ============ */
+  @media (orientation:landscape) and (max-height:520px){
+    #dock{left:auto;right:0;top:0;bottom:0;flex-direction:column;align-items:stretch;width:calc(144px + var(--sar));
+      padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) 8px;
+      border-top:none;border-left:1px solid rgba(255,255,255,.12);overflow-x:hidden;overflow-y:auto;gap:6px}
+    .dchip{min-height:38px}
+    .dchip.sel{flex-wrap:wrap;row-gap:4px}
+    .ddetail{white-space:normal;line-height:1.35}
+    #dock>button.dcycle{margin-left:0;width:100%;min-height:38px}
+    #dock>button.dcycle:first-of-type{margin-top:auto}
+    .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(144px + var(--sar))}
+    canvas{width:min(calc(100vw - 150px - var(--sar) - var(--sal)),calc((100dvh - 12px - var(--sab) - var(--sat)) * 800 / 760))}
+    #scorePod{right:calc(152px + var(--sar));top:calc(10px + var(--sat))}
+    .event-feed{bottom:calc(8px + var(--sab));width:min(44vw,360px)}
+    #keyBtn{right:calc(152px + var(--sar));bottom:calc(8px + var(--sab))}
+    #keyCard{right:calc(152px + var(--sar));bottom:calc(46px + var(--sab))}
+    #setupBanner{bottom:calc(14px + var(--sab))}
+  }
 </style>
 <script src="peerjs.min.js"></script>
 </head>
@@ -296,7 +314,7 @@
       <li><b>Damage.</b> Hits chip health; a unit is removed at 0 HP. Snipers and close shotguns/bursts hit harder; rifles pressure steadily; shields survive longer but only carry a weak sidearm. Snipers reload slower than the other roles and fumble badly up close (35-60% accuracy inside 2 hexes) -- their range and accuracy come at a real close-quarters cost.</li>
       <li><b>Map fairness.</b> Every squad is guaranteed at least a small bunker in front of its spawn. Distinct wall clusters stay separated instead of fusing into one mega-wall, and a couple of narrow winding corridors get carved into each map to crawl through.</li>
       <li><b>Hit math.</b> Adjacent shots are near certain. Snipers keep accuracy at range with narrow coverage, rifles are balanced, shotguns are broader and close, and shields have a weak wide sidearm cone.</li>
-      <li><b>Controls.</b> Tap a trooper to select it (or use the bottom roster dock — tap a chip, or ⟩⟩ to cycle). <b>Drag from your trooper to draw its move</b> — trace a route to any spot on the map, release to send it (no range limit). <b>Tap an open hex to move</b> there — with Aiming <b>Auto</b> (default) a tap auto-routes the selected trooper to that hex, since look is automatic; with Aiming <b>Manual</b> a tap aims line of sight instead. Tap an adjacent wall to shoulder it forward. The same gestures work on a finger, an Apple Pencil, and a Mac trackpad or mouse.</li>
+      <li><b>Controls.</b> Tap a trooper to select it (or use the bottom roster dock — tap a chip, or ⟩⟩ to cycle). <b>Drag from your trooper to draw its move</b> — trace a route to any spot on the map, release to send it (no range limit). <b>Tap an open hex to move</b> there — with Aiming <b>Auto</b> (default) a tap auto-routes the selected trooper to that hex, since look is automatic; with Aiming <b>Manual</b> a tap aims line of sight instead. Tap an adjacent wall to shoulder it forward. The selected card's <b>⊙ WATCH</b> button works in real-time too: press it, then tap the board to pin that trooper's line of sight on a lane (even with Aiming on Auto); it holds until a threat appears or the trooper moves out. On a phone in landscape the trooper cards dock to the right edge so the board keeps the full height. The same gestures work on a finger, an Apple Pencil, and a Mac trackpad or mouse.</li>
       <li><b>Turn-based mode.</b> Set <b>Mode: Turn-based</b> in setup for a chess-like battle: teams alternate, and each trooper gets <b>one move + one action</b> per turn. Move up to its own range (sniper 2 · rifle/shield 3 · shotgun/burst 4), then <b>tap an enemy to shoot</b> (instant, odds shown on the ring) or press <b>⊙ WATCH</b> to go on overwatch — it seals up to its weapon's lane count (sniper 1 · rifle/burst 2 · shotgun/shield 3; tap the board to re-aim, tap the trooper to lock in), and the <b>first enemy crossing a sealed lane eats a reaction shot</b> (one per overwatch). Green hexes are safe moves; <b>red-tinted hexes are reachable but watched</b>. Whatever nobody seals is the window you maneuver through. END passes the turn; win by wipe (or CTF). No wave clock, no arena shrink — pure positioning. <b>And the fog is real:</b> you only see what your squad's cones and close-range sight cover — and a wall blocks both, no sensing through solid cover (shared — a scout spots for the sniper). An un-spotted enemy is invisible; lose sight of one and a dashed <b>?</b> marks its last known spot — scout that hex to confirm or clear it. Enemy overwatch is a <b>hidden trap</b> until you can actually see the watcher, and reaction fire from an unseen watcher still hits — that's an ambush. The AI plays by the same rules: it only hunts what it has spotted, so slipping past its cones is a real play.</li>
       <li><b>Explosions.</b> Optional and experimental: a capture shoves adjacent enemies one hex away if there is room.</li>
       <li><b>Multiplayer.</b> Host a room to get a 4-letter code, share it, and whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI). The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. If someone drops, their team reverts to AI automatically. A room chat is built in.</li>
@@ -516,7 +534,7 @@ function carveCorridor(center,occ){   // a short winding 1-wide hallway flanked 
   return placed;
 }
 function newGame(){if(mp.active&&!mp.isHost){lastEvent='Only the host can start a new game.';renderStatus();return;}
-  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0}));units=[];homes=[];flag=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];pivotPoint=null;tb=null;tbOwCache=new Map();tbThreat=new Set();tbThreatDirty=true;fx=[];shotFx=[];lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,combatMs:0,ready:new Set()};
+  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0}));units=[];homes=[];flag=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];pivotPoint=null;tb=null;tbOwCache=new Map();tbThreat=new Set();tbThreatDirty=true;rtWatchPick=null;fx=[];shotFx=[];lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,combatMs:0,ready:new Set()};
   const center=hexAt(0,0),used=new Set(),slots=SQUAD_PRESETS[settings.squad]||SQUAD_PRESETS.standard;
   for(let t=0;t<settings.players;t++){const ang=(settings.players===6?0:Math.PI/2)+2*Math.PI*t/settings.players,bx=cx+Math.cos(ang)*boardRad*.78,by=cy+Math.sin(ang)*boardRad*.78,perp=ang+Math.PI/2,fx=-Math.cos(ang),fy=-Math.sin(ang),px=Math.cos(perp),py=Math.sin(perp);
     const teamHexes=[];for(let i=0;i<slots.length;i++){const slot=slots[i],tx=bx+slot.x*HEXR*1.28*px+slot.y*HEXR*1.24*fx,ty=by+slot.x*HEXR*1.28*py+slot.y*HEXR*1.24*fy,h=randomOpenNear(tx,ty,used),hp=UNIT_HP[slot.type]||4,initFacing=dirToward(h,center);used.add(h);teamHexes.push(h);units.push({team:t,type:slot.type,hex:h,focus:center,focusSource:'auto',facing:initFacing,faceAngle:aimAngle(initFacing),alive:true,hp,maxHp:hp,reacted:false,reactCd:0,cooldown:0,moveCooldown:0,order:[],state:'hold',userOrder:false,think:0,sprinting:false});}
@@ -680,16 +698,17 @@ function orderFocus(ui,hex){if(mp.active&&!mp.isHost){mpSendInput({action:'focus
 /* ===================== BOARD INPUT — original tap/drag gesture scheme =====================
    Tap a unit to select it; tap a glowing hex to march; drag across glowing hexes (or grab the trooper and
    drag it onto one) to sprint a hand-traced route; drag from / tap elsewhere to point line of sight. */
-function selectUnit(idx){if(!S||!units[idx])return;S.sel=idx;S.current=units[idx].team;refreshReach();}   // used by the roster dock chips + the ⟩⟩ cycle button
+function selectUnit(idx){if(!S||!units[idx])return;if(rtWatchPick!=null&&rtWatchPick!==idx)rtWatchPick=null;S.sel=idx;S.current=units[idx].team;refreshReach();}   // used by the roster dock chips + the ⟩⟩ cycle button
 function cycleTrooper(dir=1){if(!S||S.over)return;const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});if(!mine.length)return;const cur=mine.indexOf(S.sel),nxt=mine[((cur<0?0:cur+dir)+mine.length)%mine.length];selectUnit(nxt);}
 /* ===================== BOARD INPUT — DRAG a trooper = draw its move path (unlimited range); TAP = aim look; TAP a trooper = select; TAP an adjacent wall = push. One gesture grammar for finger, Apple Pencil, and Mac trackpad/mouse (all pointer events). ===================== */
 cv.addEventListener('pointerdown',e=>{if(!S||S.over||busy)return;down=xy(e);downUnit=false;pathDrag=false;dragPath=[];pivotPoint=null;const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)&&(!tbOn()||(tb&&u.team===tb.seat))){S.sel=units.indexOf(u);S.current=u.team;downUnit=true;dragPath=[u.hex];refreshReach();}cv.setPointerCapture(e.pointerId);});
 cv.addEventListener('pointermove',e=>{if(!down||!downUnit)return;if(tbOn()&&(S.sel==null||!units[S.sel]||units[S.sel].tbMoved||!tbCanCommand(units[S.sel])))return;const p=xy(e);if(pathDrag||Math.hypot(p.x-down.x,p.y-down.y)>14){pathDrag=true;extendPath(p);}});   // a drag that STARTED on your trooper draws its route
 cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),wasDraw=pathDrag,path=dragPath.slice(),wasUnit=downUnit;down=null;pathDrag=false;dragPath=[];downUnit=false;if(!S||S.over||busy)return;
   if(tbOn()){tbPointerUp(up,wasDraw,path,wasUnit);return;}
-  if(wasDraw&&path.length>1){orderMove(S.sel,path);return;}                 // DRAG from your trooper -> march the drawn route (first 2 hexes sprint, then settles)
-  if(wasUnit){renderStatus();return;}                                       // TAP your own trooper -> just select it (handled on pointerdown)
+  if(wasDraw&&path.length>1){rtWatchPick=null;orderMove(S.sel,path);return;}                 // DRAG from your trooper -> march the drawn route (first 2 hexes sprint, then settles)
+  if(wasUnit){rtWatchPick=null;renderStatus();return;}                      // TAP your own trooper -> just select it (handled on pointerdown); also cancels an armed ⊙ WATCH
   const su=S.sel!=null?units[S.sel]:null;if(!su||!isMyTeam(su.team)){renderStatus();return;}
+  if(rtWatchPick===S.sel){rtWatchPick=null;orderLook(S.sel,up);renderStatus();return;}   // armed ⊙ WATCH: this tap pins the trooper's line of sight on the lane (Auto aiming included), then disarms
   const h=nearestHexWithin(up.x,up.y,HEXR);if(h<0){renderStatus();return;}
   if(cells[h].wall&&adj[su.hex].includes(h)){orderPush(S.sel,h);return;}     // TAP an adjacent wall -> shoulder it forward
   if(settings.autoaim==='auto'){const route=shortestSubPath(su.hex,h,96,S.sel);if(route&&route.length>1){orderMove(S.sel,route);return;}renderStatus();return;}   // AUTO-AIM: look is automatic, so a TAP MOVES -- auto-route the selected trooper to the tapped hex (drag still draws a specific path); unreachable/occupied tap = no-op
@@ -700,6 +719,7 @@ function dirFromVector(vx,vy){return aimDirFromVector(vx,vy);}
 /* ===================== TURN-BASED MODE — discrete, XCOM-style (Mode: Turn-based in setup). Teams alternate; each trooper = one move (its own range) + one action (shoot / overwatch / hold). Overwatch seals up to WATCH_SECTORS lanes; movers crossing a sealed lane eat an instant reaction shot (splat-commander's resolveMove, ported to hexes). Unsealed lanes are the maneuver windows. ===================== */
 const TB_REACT_MUL=.75,TB_AI_MIN_SHOT=.22;   // reaction snap-shots lose 25% accuracy; AI takes any shot above 22% else plants overwatch
 let tb=null,tbThreat=new Set(),tbOwCache=new Map(),tbThreatDirty=true;   // tb={seat,round,picking}; per-trooper flags live on units (tbMoved/tbActed/ow[])
+let rtWatchPick=null;   // realtime ⊙ WATCH: unit index armed to have its lane pinned by the next board tap (works even in Auto aiming)
 function tbOn(){return rt.phase==='turns';}
 function tbMoveRange(u){return (WEAP[u.type]&&WEAP[u.type].move)||2;}
 function tbCanCommand(u){return !!(tb&&u&&u.alive&&u.team===tb.seat&&isHumanTeam(tb.seat)&&(!mp.active||isMyTeam(u.team)));}
@@ -869,11 +889,11 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
   const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});
   const show=S&&!S.over&&mine.length>0;host.classList.toggle('show',!!show);
   if(!show){host.innerHTML='';_dockSig='';return;}
-  const sig=mine.join(',')+'|'+S.sel+'|'+(tb?tb.seat+':'+tb.round+':'+units.map(u=>(u.tbMoved?1:0)+''+(u.tbActed?1:0)+(u.ow?u.ow.length:0)).join(''):'rt');
+  const sig=mine.join(',')+'|'+S.sel+'|'+(tb?tb.seat+':'+tb.round+':'+units.map(u=>(u.tbMoved?1:0)+''+(u.tbActed?1:0)+(u.ow?u.ow.length:0)).join(''):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick));
   if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';   // structure changed (roster or selection) -> rebuild; otherwise only the HP bars / detail line update in place below
     for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,chip=document.createElement('div');
       chip.className='dchip'+(sel?' sel':'');chip.style.setProperty('--tc',col);chip.dataset.unit=i;
-      if(sel){chip.innerHTML=`<span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><span class="dinfo"><span class="ddetail">${dockDetail(u)}</span></span>`;if(tbOn()&&tbCanCommand(u)&&!u.tbActed){const ob=document.createElement('button');ob.type='button';ob.textContent='⊙ WATCH';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,.4);background:rgba(255,213,106,.12);color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);}}
+      if(sel){chip.innerHTML=`<span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><span class="dinfo"><span class="ddetail">${dockDetail(u)}</span></span>`;if(tbOn()&&tbCanCommand(u)&&!u.tbActed){const ob=document.createElement('button');ob.type='button';ob.textContent='⊙ WATCH';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,.4);background:rgba(255,213,106,.12);color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);}else if(!tbOn()&&isMyTeam(u.team)&&!S.over){const ob=document.createElement('button');ob.type='button';const armed=rtWatchPick===i;ob.textContent=armed?'⊙ TAP BOARD…':'⊙ WATCH';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,'+(armed?'.9':'.4')+');background:rgba(255,213,106,'+(armed?'.28':'.12')+');color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();rtWatchPick=rtWatchPick===i?null:i;renderStatus();});chip.appendChild(ob);}}   // realtime ⊙ WATCH mirrors the turn-based button: arm it, then tap the board to pin this trooper's lane
       else{chip.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;chip.addEventListener('click',()=>selectUnit(i));}
       host.appendChild(chip);}
     const cyc=document.createElement('button');cyc.type='button';cyc.className='dcycle';cyc.textContent='⟩⟩';cyc.title='Next trooper';cyc.setAttribute('aria-label','Next trooper');cyc.addEventListener('click',()=>cycleTrooper(1));host.appendChild(cyc);if(tbOn()){const et=document.createElement('button');et.type='button';et.className='dcycle';et.textContent='END';et.title='End turn';et.style.cssText='color:#8ef6b1;border-color:rgba(142,246,177,.4);font-weight:800;letter-spacing:.5px';et.disabled=!(tb&&isHumanTeam(tb.seat)&&(!mp.active||isMyTeam(tb.seat)));et.addEventListener('click',()=>tbEndTurn());host.appendChild(et);}}
