@@ -41,7 +41,7 @@
   #resumeChip{border-color:rgba(94,224,240,.5);color:#5ee0f0}
   .home-nav{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;
     padding:10px 10px calc(10px + var(--sab));background:rgba(11,16,32,.92);border-top:1px solid rgba(255,255,255,.1)}
-  .home-nav button{appearance:none;background:none;border:0;cursor:pointer;color:var(--muted);font:600 11px/1.2 inherit;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;padding:4px 0}
+  .home-nav button{appearance:none;background:none;border:0;cursor:pointer;color:var(--muted);font:600 11px/1.2 inherit;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px;padding:4px 0}
   .home-nav button i{font-style:normal;font-size:17px;line-height:1}
   .home-nav button.active,.home-nav button:active{color:var(--acc)}
   #branchLink{position:absolute;top:calc(12px + var(--sat));right:16px;color:var(--muted);font-size:11px;text-decoration:none;opacity:.75}
@@ -62,6 +62,7 @@
   .pchip .pdot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
   .pchip.cur{font-weight:800}.pchip.dead{opacity:.32;text-decoration:line-through}.pchip .you{font-size:9px;opacity:.7}
   .icon-btn{appearance:none;border:1px solid rgba(255,255,255,.14);background:rgba(19,27,48,.8);color:#cfe0ff;border-radius:9px;width:34px;height:30px;cursor:pointer;font-size:13px;line-height:1}
+  .icon-btn.has-unread{border-color:rgba(94,224,240,.8);box-shadow:0 0 12px -4px #22d3ee;color:#5ee0f0}
   @media(max-width:600px){#scorePod{top:calc(56px + var(--sat))}.pchip .you{display:none}}   /* phones: the two top pods can't share one row -- scoreboard drops below the phase pod */
   /* event feed: fading overlay strip above the dock, never blocks board taps */
   .event-feed{position:absolute;left:calc(10px + var(--sal));bottom:calc(88px + var(--sab));z-index:11;width:min(64vw,420px);max-height:64px;overflow:hidden;font-size:10.5px;line-height:1.45;color:#aeb9d6;display:flex;flex-direction:column-reverse;gap:1px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.9);
@@ -101,7 +102,7 @@
   #setupBanner{top:calc(76px + var(--sat));bottom:auto;flex-direction:column;text-align:center;gap:8px;border-radius:16px;border-color:rgba(94,224,240,.45);padding:12px 22px;max-width:min(92%,360px)}
   #setupBanner .regroup-toast-text{text-align:center;align-items:center}
   #setupBanner button{font-size:15px;padding:12px 26px;border-radius:12px;box-shadow:0 0 24px -6px rgba(34,211,238,.8)}
-  @media(max-width:600px){#setupBanner{top:calc(110px + var(--sat))}}
+  @media(max-width:600px){#setupBanner{top:calc(110px + var(--sat))}.chat-panel{top:calc(112px + var(--sat))}#menuOverlay .menu-card{margin-top:calc(112px + var(--sat))}}
   /* ============ results (1c: hexagon scorecard) ============ */
   .banner{position:absolute;inset:0;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,rgba(6,10,20,.55),rgba(6,10,20,.9));z-index:22}
   .banner.show{display:flex}
@@ -138,8 +139,12 @@
   .rule-card b{color:#fff}.rule-card .meta{display:block;color:var(--muted);font-size:11px;margin-top:2px}
   #wizNext{width:100%;margin-top:10px;padding:13px;font-size:15px;border-radius:12px;box-shadow:0 0 22px -6px rgba(34,211,238,.65);flex:0 0 auto}
   .mp-status{color:var(--muted);font-size:12.5px}.mp-status b{color:var(--ink)}
+  .mp-actions{display:flex;gap:8px;flex-wrap:wrap}
   #mpCode,#mpChatInput{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 9px}
   #mpCode{width:76px;text-transform:uppercase;font-weight:800;letter-spacing:.12em;text-align:center}
+  .chat-panel{position:absolute;right:calc(10px + var(--sar));top:calc(76px + var(--sat));z-index:21;display:none;width:min(330px,calc(100vw - 20px - var(--sal) - var(--sar)));background:rgba(8,12,24,.94);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .chat-panel.show{display:block}
+  .chat-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.chat-head b{flex:1;font-size:12.5px}
   .chat-log{max-height:150px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
   .chat-log .chat-msg b{margin-right:5px}.chat-log .chat-sys{color:var(--muted);font-style:italic}
   .chat-row{display:flex;gap:6px;margin-top:6px}.chat-row input{flex:1}
@@ -149,6 +154,8 @@
   .ov-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:min(600px,92vw);max-height:82dvh;overflow-y:auto;padding:16px 18px}
   .menu-card{display:flex;flex-direction:column;gap:8px;min-width:240px}
   .menu-card .btn.ghost{padding:12px;font-size:14px}
+  #menuOverlay{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;align-items:flex-start;justify-content:flex-end}
+  #menuOverlay .menu-card{margin:calc(56px + var(--sat)) calc(10px + var(--sar)) 0 0;min-width:220px;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
   .help-list{margin:.4em 0 .6em;padding-left:1.1em;color:#c4cee6;font-size:13.5px}.help-list li{margin:.45em 0}
   /* ===== app build only: WKWebView touch tuning; branch switcher is web-site navigation ===== */
   body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
@@ -167,6 +174,8 @@
     .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(144px + var(--sar))}
     canvas{width:min(calc(100vw - 150px - var(--sar) - var(--sal)),calc((100dvh - 12px - var(--sab) - var(--sat)) * 800 / 760))}
     #scorePod{right:calc(152px + var(--sar));top:calc(10px + var(--sat))}
+    .chat-panel{right:calc(152px + var(--sar));top:calc(58px + var(--sat))}
+    #menuOverlay .menu-card{margin-top:calc(58px + var(--sat));margin-right:calc(152px + var(--sar))}
     .event-feed{bottom:calc(8px + var(--sab));width:min(44vw,360px)}
     #keyBtn{right:calc(152px + var(--sar));bottom:calc(8px + var(--sab))}
     #keyCard{right:calc(152px + var(--sar));bottom:calc(46px + var(--sab))}
@@ -188,7 +197,8 @@
   <button class="chip-link" id="mpChip">MULTIPLAYER</button>
   <nav class="home-nav">
     <button data-nav="play" class="active"><i>⬢</i>Play</button>
-    <button data-nav="loadouts"><i>⬡</i>Loadouts</button>
+    <button data-nav="squad"><i>⬡</i>Squad</button>
+    <button data-nav="room"><i>◌</i>Room</button>
     <button data-nav="rules"><i>?</i>Rules</button>
     <button data-nav="setup"><i>⚙</i>Arena</button>
   </nav>
@@ -209,6 +219,11 @@
     <div class="players" id="scoreboard"></div>
     <button class="icon-btn" id="chatBtn" style="display:none" aria-label="Room chat">💬</button>
     <button class="icon-btn" id="menuBtn" aria-label="Battle menu">⋯</button>
+  </div>
+  <div class="chat-panel" id="mpChatPanel">
+    <div class="chat-head"><b>Room chat</b><button class="sheet-x" id="chatClose" aria-label="Close chat">✕</button></div>
+    <div id="mpChatLog" class="chat-log"></div>
+    <div class="chat-row"><input id="mpChatInput" placeholder="Message the room…" maxlength="200"><button class="btn ghost" id="mpChatSend">Send</button></div>
   </div>
 
   <div class="event-feed" id="eventFeed"></div>
@@ -264,11 +279,8 @@
       <button class="btn ghost" id="mpJoinBtn">Join</button>
       <button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button>
     </div>
-    <div id="mpStatus" class="mp-status">Host a room to get a 4-letter code — share it and friends take the open seats.</div>
-    <div id="mpChatWrap" style="display:none">
-      <div id="mpChatLog" class="chat-log"></div>
-      <div class="chat-row"><input id="mpChatInput" placeholder="Message the room…" maxlength="200"><button class="btn ghost" id="mpChatSend">Send</button></div>
-    </div>
+    <div class="mp-actions"><button class="btn ghost" id="mpCopyInviteBtn" style="display:none">Copy invite</button></div>
+    <div id="mpStatus" class="mp-status">Multiplayer needs both players on the same public game URL. Host a room, then share the code.</div>
   </div>
 </div>
 
@@ -839,13 +851,15 @@ function openSheet(step){if(S&&S.over&&(!mp.active||mp.isHost))newGame();wizStep
 function closeSheet(){document.body.classList.remove('sheet-open');document.getElementById('setupSheet').classList.remove('show');updatePhaseUI();}
 function openMpSheet(){document.getElementById('mpSheet').classList.add('show');}
 function closeMpSheet(){document.getElementById('mpSheet').classList.remove('show');}
+function openChatPanel(){if(!mp.active){openMpSheet();return;}const p=document.getElementById('mpChatPanel');if(p)p.classList.add('show');const b=document.getElementById('chatBtn');if(b)b.classList.remove('has-unread');}
+function closeChatPanel(){const p=document.getElementById('mpChatPanel');if(p)p.classList.remove('show');}
 function showOverlay(id,on){document.getElementById(id).classList.toggle('show',!!on);}
 function openMenu(){showOverlay('menuOverlay',true);const peer=mp.active&&!mp.isHost;['mSetup','mRematch'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=peer?'none':'';});}
 function initShell(){
   const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener('click',fn);};
   on('playHex',()=>startFlow(1));
   document.querySelectorAll('.home-nav button').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.nav;
-    if(n==='rules')showOverlay('rulesOverlay',true);else if(n==='loadouts')startFlow(2);else if(n==='setup')startFlow(3);else startFlow(1);}));
+    if(n==='rules')showOverlay('rulesOverlay',true);else if(n==='room')openMpSheet();else if(n==='squad')startFlow(2);else if(n==='setup')startFlow(3);else startFlow(1);}));
   on('resumeChip',()=>setScreen('battle'));
   on('mpChip',openMpSheet);
   on('wizNext',()=>{if(WIZ[wizStep-1].deploy){newGame();closeSheet();}else{wizStep++;renderWizard();}});
@@ -856,7 +870,8 @@ function initShell(){
   regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
   setupStartBtn.addEventListener('click',()=>toggleRun());
   on('menuBtn',openMenu);
-  on('chatBtn',openMpSheet);
+  on('chatBtn',openChatPanel);
+  on('chatClose',closeChatPanel);
   on('keyBtn',()=>document.getElementById('keyCard').classList.toggle('show'));
   on('bannerBtn',newGame);
   on('homeBtn',()=>setScreen('home'));
@@ -874,6 +889,7 @@ function initShell(){
   on('mpHostBtn',mpHost);
   on('mpJoinBtn',mpJoin);
   on('mpLeaveBtn',()=>mpLeave());
+  on('mpCopyInviteBtn',copyInvite);
   on('mpChatSend',chatSend);
   document.getElementById('mpChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();chatSend();}});
 }
@@ -1072,7 +1088,14 @@ function renderEventFeed(){const host=document.getElementById('eventFeed');if(!h
    they receive and sends discrete input requests (move/focus/ready) back to the host. */
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function mpSetStatus(h){const el=document.getElementById('mpStatus');if(el)el.innerHTML=h;}
-function mpShowRoom(on){const ids=['mpLeaveBtn'],hideIds=['mpHostBtn','mpJoinBtn','mpCode'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const chat=document.getElementById('mpChatWrap');if(chat)chat.style.display=on?'':'none';const cb=document.getElementById('chatBtn');if(cb)cb.style.display=on?'':'none';}   // in a room, the battle HUD grows a chat button that reopens this sheet
+function mpIsLocalPage(){const h=location.hostname;return location.protocol==='file:'||!h||h==='localhost'||h==='127.0.0.1'||h==='::1'||h.endsWith('.local');}
+function mpPublicHint(code){return mpIsLocalPage()?`<br><b>Link issue:</b> this page is local, so a friend on another network cannot open this URL. Put the game on a public HTTPS page, then share room code <b>${code}</b>.`:`<br>Use <b>Copy invite</b> to send a join link, or share room code <b>${code}</b>.`;}
+function mpInviteUrl(code){const u=new URL(location.href);u.searchParams.set('room',code.toUpperCase());return u.href;}
+function mpShowRoom(on){const ids=['mpLeaveBtn','mpCopyInviteBtn'],hideIds=['mpHostBtn','mpJoinBtn','mpCode'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const cb=document.getElementById('chatBtn');if(cb){cb.style.display=on?'':'none';if(!on)cb.classList.remove('has-unread');}if(!on)closeChatPanel();}   // in a room, the battle HUD grows a corner chat button; host/join stays in the multiplayer sheet
+function copyText(text){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');return Promise.resolve();}catch(e){return Promise.reject(e);}finally{ta.remove();}}
+function copyInvite(){if(!mp.roomCode){mpSetStatus('Host or join a room first.');return;}const code=mp.roomCode.toUpperCase(),local=mpIsLocalPage(),text=local?code:mpInviteUrl(code);copyText(text).then(()=>mpSetStatus(local?`Copied room code <b>${code}</b>. This page is local, so send them a public game URL separately.`:`Copied invite link for room <b>${code}</b>.`)).catch(()=>mpSetStatus(local?`Room code: <b>${code}</b>. This local page URL will not work for someone else.`:`Invite link: <b>${escapeHtml(text)}</b>`));}
+function roomFromUrl(){try{const v=new URL(location.href).searchParams.get('room');return v?String(v).trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4):'';}catch(e){return'';}}
+function applyRoomFromUrl(){const code=roomFromUrl();if(!code)return;const input=document.getElementById('mpCode');if(input)input.value=code;openMpSheet();if(mpIsLocalPage()){mpSetStatus(`Room <b>${code}</b> is in the link, but this is a local file URL. Your friend needs a public HTTPS game URL plus this code.`);return;}mpSetStatus(`Joining room <b>${code}</b> from invite link…`);setTimeout(()=>{if(!mp.active)mpJoinCode(code,false);},250);}
 function mpSnap(){return{now:performance.now(),
   settings:{...settings,seats:settings.seats.slice()},
   rt:{running:rt.running,phase:rt.phase,phaseMs:rt.phaseMs,wave:rt.wave,shrink:rt.shrink||0,combatMs:rt.combatMs||0,ready:[...rt.ready]},
@@ -1121,14 +1144,14 @@ function mpHost(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library
   mpHostCode(Math.random().toString(36).slice(2,6).toUpperCase(),false);}
 function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;if(rehost)mpSetStatus(`⚠ re-opening room <b>${code}</b>…`);
   mp.peer=new Peer('clanes-'+code.toLowerCase());
-  mp.peer.on('open',()=>{mp.roomCode=code;mp.hostOpen=true;mpSetStatus(`Hosting — room code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b> · share it. Up to ${settings.players-1} can join (rest stay AI).`);mpShowRoom(true);
+  mp.peer.on('open',()=>{mp.roomCode=code;mp.hostOpen=true;mpSetStatus(`Hosting — code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b>. Up to ${settings.players-1} can join.${mpPublicHint(code)}`);mpShowRoom(true);
     if(rehost){chatSys(`Room ${code} re-opened — waiting for players to rejoin.`);return;}   // a REHOST (dead peer after a long suspend) keeps the current board/seats and just re-claims the room id
     settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);closeMpSheet();closeSheet();setScreen('battle');});   // hosting drops you straight onto the battlefield; Battle setup stays in the ⋯ menu
   mp.peer.on('connection',conn=>{conn.on('open',()=>{const nowT=performance.now();for(const c of mp.conns.slice())if(!c.open||nowT-(c._lastRecv||nowT)>4000){try{c.close();}catch(e){}mpDrop(c);}   // a knock at the door reaps silent corpses first, so a rejoining player gets their old seat back instead of "room full"
       const team=mpNextTeam();if(team<0){conn.send({t:'full'});setTimeout(()=>conn.close(),300);return;}
       conn._team=team;conn._lastRecv=performance.now();mp.conns.push(conn);S.ai[team]=false;settings.seats[team]=false;
       conn.send({t:'assign',team,snap:mpSnap()});renderScore();renderSeats();
-      mpSetStatus(`Hosting — code <b style="color:#5ee0f0">${mp.roomCode}</b> · ${mp.conns.length} joined.`);chatSys(`${COLORS[team].n} joined the room.`);});
+      mpSetStatus(`Hosting — code <b style="color:#5ee0f0">${mp.roomCode}</b> · ${mp.conns.length} joined.${mpPublicHint(mp.roomCode)}`);chatSys(`${COLORS[team].n} joined the room.`);});
     conn.on('data',msg=>{mpNoteRecv(conn);mpHostReceive(conn,msg);});
     conn.on('close',()=>mpDrop(conn));conn.on('error',()=>mpDrop(conn));});
   mp.peer.on('disconnected',()=>{try{mp.peer.reconnect();}catch(e){}});   // broker blip: re-attach quietly (live data channels don't need it, but rejoins do)
@@ -1141,7 +1164,7 @@ function mpJoinCode(code,rejoin){const tries=rejoin?(mp._rejoinTries||0):0;mpLea
   mp.peer.on('open',()=>{const conn=mp.peer.connect('clanes-'+code.toLowerCase(),{reliable:true});
     conn.on('open',()=>{mp.conns=[conn];mp.lastRecv=performance.now();mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);});
     conn.on('data',msg=>{mpNoteRecv(conn);
-      if(msg.t==='assign'){mp.myTeam=msg.team;mp._rejoinTries=0;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>.`);if(rejoin)chatSys('Reconnected.');else{closeMpSheet();closeSheet();}setScreen('battle');}
+      if(msg.t==='assign'){mp.myTeam=msg.team;mp._rejoinTries=0;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>. Chat is in the top-right bubble.`);if(rejoin)chatSys('Reconnected.');else{closeMpSheet();closeSheet();}setScreen('battle');}
       else if(msg.t==='state')mpApply(msg.snap);
       else if(msg.t==='chat')chatReceive(msg.team,msg.text);
       else if(msg.t==='full'){mpSetStatus(rejoin?'⚠ seat not freed yet — retrying…':'Room is full.');}});
@@ -1158,15 +1181,15 @@ function mpResume(){if(!mp.active)return;const t=performance.now();mp.lastRecv=t
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mpResume();});
 window.addEventListener('pageshow',mpResume);
 function mpDrop(conn){const i=mp.conns.indexOf(conn);if(i<0)return;mp.conns.splice(i,1);const team=conn._team;
-  if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI. Code <b>${mp.roomCode}</b>.`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
+  if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI. Code <b>${mp.roomCode}</b>.${mpPublicHint(mp.roomCode)}`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
 function mpLeave(silent,keepChat){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false};mpShowRoom(false);if(!keepChat){const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';}if(!silent){mpSetStatus('Left the room.');newGame();}}
-function chatAppend(html){const log=document.getElementById('mpChatLog');if(!log)return;const d=document.createElement('div');d.className='chat-msg';d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+function chatAppend(html,unread=true){const log=document.getElementById('mpChatLog');if(!log)return;const d=document.createElement('div');d.className='chat-msg';d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;const panel=document.getElementById('mpChatPanel'),btn=document.getElementById('chatBtn');if(unread&&btn&&(!panel||!panel.classList.contains('show')))btn.classList.add('has-unread');}
 function chatSys(text){chatAppend(`<span class="chat-sys">${escapeHtml(text)}</span>`);}
 function chatReceive(team,text){chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n}:</b> ${escapeHtml(text)}`);}
 function chatSend(){const input=document.getElementById('mpChatInput'),text=(input.value||'').trim();if(!text||!mp.active)return;input.value='';const team=mp.myTeam;
-  chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n} (you):</b> ${escapeHtml(text)}`);
+  chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n} (you):</b> ${escapeHtml(text)}`,false);
   if(mp.isHost)mpSendAll({t:'chat',team,text});else{const c=mp.conns[0];if(c&&c.open)try{c.send({t:'chat',team,text});}catch(e){}}}
-initShell();newGame();setScreen('home');requestAnimationFrame(loop);
+initShell();newGame();setScreen('home');mpSetStatus(mpIsLocalPage()?'This page is local. A file:// or localhost link will not work for a friend on another network; use a public HTTPS page plus the room code.':'Host a room, then share the invite link or room code.');applyRoomFromUrl();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
