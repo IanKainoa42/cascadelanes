@@ -64,3 +64,4 @@ Progress:
 
 Notes:
 - This folder is now a GitHub-backed repo at `IanKainoa42/cascade-deploy`; keep `main` synced and deploy Netlify project `cascadeian` after production-facing changes.
+- iOS bundle turn-flow polish: realtime no longer auto-cycles to the next trooper after a move; turn-based `WATCH` is now a staged `SET SIGHT` action (move or hold, then tap the board to commit exactly one sight lane/overwatch). Pressing the button only arms `TAP BOARD` and keeps the same trooper selected; the dock advances only after the sight lane is committed. Verified with syntax/diff checks, the develop-web-game Playwright client, and targeted browser assertions for hold-position sight, move-then-sight, and realtime selection stability.
