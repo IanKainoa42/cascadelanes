@@ -474,9 +474,11 @@ function cameraUnits(){if(!S)return[];let teams=[];
   const groups=new Set(teams.map(allyOf));return units.filter(u=>u.alive&&(teams.includes(u.team)||groups.has(allyOf(u.team))));}
 function viewCamera(){const full={z:viewZoom(),x:cx,y:cy,sx:cx,sy:cy,mode:'full'};if(cameraMode==='full'||!S)return full;
   const us=cameraUnits();if(!us.length)return full;let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;
-  for(const u of us){const c=unitRenderPos(u);mnx=Math.min(mnx,c.x);mny=Math.min(mny,c.y);mxx=Math.max(mxx,c.x);mxy=Math.max(mxy,c.y);}
+  for(const u of us){const c=unitRenderPos(u);mnx=Math.min(mnx,c.x);mny=Math.min(mny,c.y);mxx=Math.max(mxx,c.x);mxy=Math.max(mxy,c.y);
+    const range=WEAP[u.type]?.range||3,a=u.faceAngle??aimAngle(u.facing),lx=c.x+Math.cos(a)*HEXR*1.55*range,ly=c.y+Math.sin(a)*HEXR*1.55*range;
+    mnx=Math.min(mnx,lx);mny=Math.min(mny,ly);mxx=Math.max(mxx,lx);mxy=Math.max(mxy,ly);}   // extend the frame by each trooper's weapon-range sightline along their current facing, not just where they're standing -- watching down a long lane keeps the far end on screen instead of cropping at their own hex. cheap trig projection, not a full coverageHexes scan -- this runs every frame
   const frame=cameraFrame(),pad=HEXR*2.15,w=Math.max(HEXR*4,mxx-mnx+pad*2),h=Math.max(HEXR*4,mxy-mny+pad*2),fw=frame.right-frame.left,fh=frame.bottom-frame.top,z=Math.max(1,Math.min(2.35,fw/w,fh/h)),sx=(frame.left+frame.right)/2,sy=(frame.top+frame.bottom)/2;
-  return{z:Math.max(viewZoom(),z),x:(mnx+mxx)/2,y:(mny+mxy)/2,sx,sy,mode:'team'};}   // default: fit your local/active squad plus roughly two hexes, not the whole arena
+  return{z:Math.max(viewZoom(),z),x:(mnx+mxx)/2,y:(mny+mxy)/2,sx,sy,mode:'team'};}   // default: fit your local/active squad's positions AND line-of-sight reach, not just their positions
 let booms=[],_boomed=new Set(),hitFx=[],_lastVis=null;
 function boom(k){const c=centers[k];if(c)booms.push({x:c.x,y:c.y,t:performance.now(),seed:(k%7)+1});}
 function drawHitFx(){const now=performance.now();hitFx=hitFx.filter(m=>now-m.t<900);
