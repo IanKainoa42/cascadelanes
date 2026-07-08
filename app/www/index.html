@@ -891,8 +891,8 @@ function tbPointerUp(up,wasDraw,path,wasUnit){if(!tb)return;
   const h=nearestHexWithin(up.x,up.y,HEXR),hu=h>=0?unitAt(h):null,hui=hu?units.indexOf(hu):-1;
   if(wasUnit){if(tb.picking&&tb.picking.unit===S.sel&&hui===S.sel)tbCommitSight(S.sel);else renderStatus();return;}   // tap your own trooper: select (pointerdown) / lock current facing if sight is being aimed
   const su=S.sel!=null?units[S.sel]:null;if(!su||!tbCanCommand(su)){renderStatus();return;}
+  if(hu&&allyOf(hu.team)!==allyOf(su.team)&&!su.tbActed&&tbTargets(S.sel).some(t=>t.i===hui)){tbOrderShoot(S.sel,hui);return;}   // tap a SHOOTABLE enemy = take the shot, even mid sight-picking -- moving auto-arms picking, so this used to be unreachable: every post-move tap fell into "set a lane" before the shot check ever ran
   if(tb.picking&&tb.picking.unit===S.sel){tbCommitSightAt(S.sel,up);return;}                                  // line-of-sight picking owns the board until you confirm -- taps add/remove lanes instead of skipping to the next trooper
-  if(hu&&allyOf(hu.team)!==allyOf(su.team)&&!su.tbActed){tbOrderShoot(S.sel,hui);return;}                    // tap an enemy = take the shot (odds shown on the ring)
   if(h>=0&&cells[h].wall&&adj[su.hex].includes(h)&&!su.tbMoved){if(tryPushWall(S.sel,h)){su.moveCooldown=0;su.tbMoved=true;tbUpdateIntel();refreshReach();renderStatus();draw();}return;}   // shouldering a wall = the trooper's move
   if(h>=0&&!su.tbMoved&&reachMap.has(h)){tbOrderMove(S.sel,reachMap.get(h));return;}                         // tap a highlighted hex = auto-routed move
   renderStatus();}
@@ -1005,7 +1005,7 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
   const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});
   const show=S&&!S.over&&mine.length>0;host.classList.toggle('show',!!show);
   if(!show){host.innerHTML='';_dockSig='';return;}
-  const sig=mine.join(',')+'|'+S.sel+'|'+(tb?tb.seat+':'+tb.round+':pick'+(tb.picking?tb.picking.unit:'-')+':'+units.map(u=>(u.tbMoved?1:0)+''+(u.tbActed?1:0)+(u.ow?u.ow.length:0)).join(''):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick));
+  const sig=mine.join(',')+'|'+S.sel+'|'+(tb?tb.seat+':'+tb.round+':pick'+(tb.picking?tb.picking.unit+':'+(tb.picking.dirs||[]).join('-'):'-')+':'+units.map(u=>(u.tbMoved?1:0)+''+(u.tbActed?1:0)+(u.ow?u.ow.length:0)).join(''):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick));   // picking.dirs was missing from the signature, so tapping a lane changed the button's real state but never triggered a dock rebuild -- the "TAP LANE 0/2" text just sat there stale
   if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';   // structure changed (roster or selection) -> rebuild; otherwise only the HP bars / detail line update in place below
     for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,chip=document.createElement('div');
       chip.className='dchip'+(sel?' sel':'');chip.style.setProperty('--tc',col);chip.dataset.unit=i;
