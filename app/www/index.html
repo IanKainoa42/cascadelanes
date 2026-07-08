@@ -474,9 +474,8 @@ function cameraUnits(){if(!S)return[];let teams=[];
   const groups=new Set(teams.map(allyOf));return units.filter(u=>u.alive&&(teams.includes(u.team)||groups.has(allyOf(u.team))));}
 function viewCamera(){const full={z:viewZoom(),x:cx,y:cy,sx:cx,sy:cy,mode:'full'};if(cameraMode==='full'||!S)return full;
   const us=cameraUnits();if(!us.length)return full;let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;
-  for(const u of us){const c=unitRenderPos(u);mnx=Math.min(mnx,c.x);mny=Math.min(mny,c.y);mxx=Math.max(mxx,c.x);mxy=Math.max(mxy,c.y);
-    const range=WEAP[u.type]?.range||3,a=u.faceAngle??aimAngle(u.facing),lx=c.x+Math.cos(a)*HEXR*1.55*range,ly=c.y+Math.sin(a)*HEXR*1.55*range;
-    mnx=Math.min(mnx,lx);mny=Math.min(mny,ly);mxx=Math.max(mxx,lx);mxy=Math.max(mxy,ly);}   // extend the frame by each trooper's weapon-range sightline along their current facing, not just where they're standing -- watching down a long lane keeps the far end on screen instead of cropping at their own hex. cheap trig projection, not a full coverageHexes scan -- this runs every frame
+  for(const u of us){const c=unitRenderPos(u),reach=(WEAP[u.type]?.range||3)*HEXR*1.55;
+    mnx=Math.min(mnx,c.x-reach);mny=Math.min(mny,c.y-reach);mxx=Math.max(mxx,c.x+reach);mxy=Math.max(mxy,c.y+reach);}   // frame by each trooper's POTENTIAL range in every direction, not their current facing -- a swivel scanning a new lane changes aim angle every frame, so a facing-projected reach dragged the pan/zoom along for the ride ("plinko rollercoaster"). Symmetric reach means panning never moves the frame; only actual movement or a range change does
   const frame=cameraFrame(),pad=HEXR*2.15,w=Math.max(HEXR*4,mxx-mnx+pad*2),h=Math.max(HEXR*4,mxy-mny+pad*2),fw=frame.right-frame.left,fh=frame.bottom-frame.top,z=Math.max(1,Math.min(2.35,fw/w,fh/h)),sx=(frame.left+frame.right)/2,sy=(frame.top+frame.bottom)/2;
   return{z:Math.max(viewZoom(),z),x:(mnx+mxx)/2,y:(mny+mxy)/2,sx,sy,mode:'team'};}   // default: fit your local/active squad's positions AND line-of-sight reach, not just their positions
 let booms=[],_boomed=new Set(),hitFx=[],_lastVis=null;
@@ -757,7 +756,7 @@ function tryPushWall(ui,wh){const u=units[ui];if(!u||!u.alive||u.sprinting||(u.m
   if(beyond<0||cells[beyond].wall||fallenRing(beyond)||unitAt(beyond)||pickups.some(pk=>pk.hex===beyond)||(flag&&flag.carrier==null&&flag.hex===beyond))return false;
   cells[beyond].wall=true;cells[beyond].wtype=cells[wh].wtype;cells[beyond].dmg=cells[wh].dmg||0;
   cells[wh].wall=false;cells[wh].wtype=0;cells[wh].dmg=0;
-  const from=u.hex;u.lastHex=from;u.hex=wh;u.animFrom=from;u.animTo=wh;u.animT0=performance.now();u.animDur=tempoMs()*1.5;u.moveCooldown=u.animDur;u.order=[];u.userOrder=false;u.state='hold';
+  const from=u.hex;u.lastHex=from;u.hex=wh;u.animFrom=from;u.animTo=wh;u.animT0=performance.now();u.animDur=tempoMs()*1.5;u.moveCooldown=u.animDur;u.pushing=true;u.order=[];u.userOrder=false;u.state='hold';
   fx.push({hex:wh,t:performance.now(),col:'#cfd8ef'});fx.push({hex:beyond,t:performance.now(),col:'#cfd8ef',big:true});
   lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} shoulders the barrier forward!`;checkPickup(ui);checkFlag();refreshReach();renderStatus();draw();return true;}
 function orderPush(ui,hex){if(mp.active&&!mp.isHost){mpSendInput({action:'push',unit:ui,hex});return;}tryPushWall(ui,hex);}
@@ -1019,6 +1018,7 @@ function drawLane(u,facing,preview=false){const enemy=S&&!S.over&&allyOf(u.team)
   const cover=coverageHexes(u,facing);if(!cover.length)return;
   for(const item of cover){const c=centers[item.hex],edgeFade=1-item.edge*.35;hexPath(c.x,c.y,HEXR-7);ctx.fillStyle=hexA(col,(preview?.32:.26)*edgeFade);ctx.fill();ctx.strokeStyle=hexA(tint,.78*edgeFade);ctx.lineWidth=2.4;ctx.stroke();}}
 function drawTriGrid(){ctx.save();ctx.strokeStyle='rgba(120,215,255,.06)';ctx.lineWidth=1;for(let i=0;i<cells.length;i++){if(fallenRing(i)||cells[i].wall)continue;const c=centers[i],R=HEXR-3;for(let k=0;k<3;k++){const a=(60*k-90)*Math.PI/180;ctx.beginPath();ctx.moveTo(c.x+R*Math.cos(a),c.y+R*Math.sin(a));ctx.lineTo(c.x-R*Math.cos(a),c.y-R*Math.sin(a));ctx.stroke();}}ctx.restore();}   // 3 lines through each hex's center, connecting opposite vertex pairs -- splits every open cell into 6 equal triangular wedges
+function drawPotentialRange(){if(cameraMode==='full'||!S)return;for(const u of cameraUnits()){const c=unitRenderPos(u),reach=(WEAP[u.type]?.range||3)*HEXR*1.55;ctx.save();ctx.strokeStyle=hexA(COLORS[u.team].c,.16);ctx.setLineDash([4,5]);ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(c.x,c.y,reach,0,7);ctx.stroke();ctx.setLineDash([]);ctx.restore();}}   // makes the camera's actual framing basis visible -- a fixed dashed ring per tracked trooper (weapon range in every direction), so why the zoom sits where it does is legible, not just felt
 function triWedgePoints(c,R,k){const a0=(60*k-90)*Math.PI/180,a1=(60*((k+1)%6)-90)*Math.PI/180;return[{x:c.x,y:c.y},{x:c.x+R*Math.cos(a0),y:c.y+R*Math.sin(a0)},{x:c.x+R*Math.cos(a1),y:c.y+R*Math.sin(a1)}];}
 function triWedgeAngle(k){return(60*k-60)*Math.PI/180;}
 function triWedgeSample(c,R,k){const a=triWedgeAngle(k);return{x:c.x+Math.cos(a)*R*.58,y:c.y+Math.sin(a)*R*.58};}
@@ -1057,6 +1057,7 @@ function drawUnit(x,y,col,type,facing,dim,angleOverride,moving,fast){ctx.save();
   ctx.font=`700 ${Math.max(7,Math.round(R*.42))}px ui-sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2;ctx.strokeStyle='rgba(3,6,12,.85)';ctx.strokeText(label,0,R*1.2);ctx.fillStyle='#fff';ctx.fillText(label,0,R*1.2);ctx.restore();}
 function drawArrowhead(x,y,ang,size,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x+Math.cos(ang)*size,y+Math.sin(ang)*size);ctx.lineTo(x+Math.cos(ang+2.5)*size*.6,y+Math.sin(ang+2.5)*size*.6);ctx.lineTo(x+Math.cos(ang-2.5)*size*.6,y+Math.sin(ang-2.5)*size*.6);ctx.closePath();ctx.fill();}
 function drawOrderAndFocus(u,sel){const c=unitRenderPos(u);
+  if(u.pushing&&u.moveCooldown>0){const pulse=.6+.3*Math.abs(Math.sin(performance.now()/160));ctx.save();ctx.strokeStyle=`rgba(207,216,239,${pulse})`;ctx.lineWidth=2.4;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.78,0,7);ctx.stroke();ctx.setLineDash([]);ctx.font='bold 10px ui-sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(207,216,239,.95)';ctx.fillText('⇒ PUSH',c.x,c.y-HEXR*.95);ctx.textAlign='left';ctx.restore();}   // the wall-shoulder glide runs ~1.5x a march step, well past the brief impact fx -- without a persistent marker the command reads as "did nothing" for most of that window
   if(u.order&&u.order.length>1){const a=sel?1:.55,lc=`rgba(255,255,255,${a})`;ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=sel?4:2;ctx.strokeStyle=lc;ctx.lineWidth=sel?3.6:2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(c.x,c.y);for(let j=1;j<u.order.length;j++){const p=centers[u.order[j]];ctx.lineTo(p.x,p.y);}ctx.stroke();ctx.shadowBlur=0;
     let prev=c;for(let j=1;j<u.order.length;j++){const p=centers[u.order[j]],ang=Math.atan2(p.y-prev.y,p.x-prev.x);drawArrowhead((prev.x+p.x)/2,(prev.y+p.y)/2,ang,sel?7.5:5.5,lc);prev=p;}
     const dest=centers[u.order[u.order.length-1]];ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(dest.x,dest.y,HEXR*.3,0,7);ctx.stroke();ctx.restore();
@@ -1088,6 +1089,7 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;
     if(warnRing(i)){const wp=.35+.4*Math.abs(Math.sin(performance.now()/180));ctx.fillStyle=`rgba(255,140,60,${wp*.5})`;ctx.fill();ctx.strokeStyle=`rgba(255,160,80,${wp})`;ctx.lineWidth=2.2;ctx.stroke();continue;}   /* doomed ring pulses amber through the last seconds of the wave */
     ctx.fillStyle='#141d36';ctx.fill();ctx.strokeStyle='rgba(120,215,255,.07)';ctx.lineWidth=1;ctx.stroke();}   // hairlines carry a faint accent tint -- the "charged" field reads neon even at rest
   drawTriGrid();
+  drawPotentialRange();
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x,pivotPoint.y-sc.y):su.facing,pick=tb&&tb.picking&&tb.picking.unit===S.sel?tb.picking:null;
     if(pick&&pick.dirs&&pick.dirs.length){for(const dir of pick.dirs)drawLane(su,dir,true);}else drawLane(su,pf,!!pivotPoint);}   // only the selected trooper's coverage renders now -- every unit's cone wedge stacked up read as god-mode noise; the fog/vision system (team+selected tiers) already conveys general squad awareness
   for(const item of viewerOverlapHexes(vis)){const c=centers[item.hex],alpha=Math.min(.38,.2+(item.count-2)*.07);ctx.save();ctx.shadowColor='rgba(255,96,64,.9)';ctx.shadowBlur=14;hexPath(c.x,c.y,HEXR-8);ctx.fillStyle=`rgba(255,86,46,${alpha})`;ctx.fill();ctx.strokeStyle=`rgba(255,235,196,${Math.min(.92,.7+(item.count-2)*.12)})`;ctx.lineWidth=2.1;ctx.stroke();ctx.restore();}
