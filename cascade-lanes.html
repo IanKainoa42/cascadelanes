@@ -755,6 +755,7 @@ function tbUpdateIntel(){if(!tb||!S)return;tbIntel={vis:new Map()};for(const g o
     if(v.has(e.hex)){(e.tbSeen||(e.tbSeen={}))[g]=e.hex;}
     else if(e.tbSeen&&e.tbSeen[g]!=null&&v.has(e.tbSeen[g]))delete e.tbSeen[g];}}   // ghost DISPROVEN: you can see the last-known hex and they're not there -- intel cleared, they slipped away
   tbThreatDirty=true;}
+function tbGhostAt(hex,g){for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===g)continue;if(e.tbSeen&&e.tbSeen[g]===hex)return true;}return false;}   // is hex currently showing a "?" for group g -- the suppress-fire target check
 function tbTargets(ui){const u=units[ui];if(!u||!u.alive)return[];const out=[];for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;if(tbOn()&&tbIntel){const gv=tbIntel.vis.get(allyOf(u.team));if(gv&&!gv.has(e.hex))continue;}const info=coverInfo(u,e.hex,dirToward(u.hex,e.hex));if(info)out.push({i,info});}out.sort((a,b)=>b.info.chance-a.info.chance);return out;}   // a deliberate shot turns to face its target first, so only range + a clear line gate it
 function tbShot(si,ti,info,reaction=false){const s=units[si],t=units[ti];if(!s||!t||!s.alive||!t.alive)return{hit:false,hits:0};
   s.facing=dirToward(s.hex,t.hex);s.faceAngle=aimAngle(s.facing);setUnitFocus(s,t.hex);s.focusSource='auto';   // committed board-piece turn: discrete mode snaps facing (flanks = catching a COMMITTED facing pointed away)
