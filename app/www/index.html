@@ -413,7 +413,7 @@ function beingSize(type){return EXP.varSize?(BEING_SIZE[type]||3):3;}   // triSh
 const BEING_SHAPE={
   sniper:{aim:'side',  w:[0,3]},           // fires out a side; front-middle + back-middle wedge = a clean axial line (long reach)
   rifle:{aim:'corner', w:[-1,0,1,2]},      // fat diamond spearing out a corner — bulkier assault
-  burst:{aim:'side',   w:[0,2,-1]},        // fires out the 0 side; plus wedges at +2 and -1 -> two corners flanking that side (3-round spray)
+  burst:{aim:'side',   w:[-2,0,2], fire:-1}, // occupies a tri-star (-2,0,2); FIRES out the -1 side (the gap between the -2 and 0 arms), perpendicular, + its two corners
   shotgun:{aim:'side', w:[-1,0,1]},        // wide blast out a flat side
   shield:{aim:'side',  w:[-2,-1,0,1,2]}    // wall braced on a side — 5 wedges, back open
 };
@@ -422,7 +422,7 @@ function facingWedge(a){let best=0,bd=9;for(let k=0;k<6;k++){const d=angleDelta(
 function cornerFlank(a){let best=0,bd=9;for(let k=0;k<6;k++){const ca=(60*k-30)*Math.PI/180,d=angleDelta(ca,a);if(d<bd){bd=d;best=k;}}return best;}   // lower of the two wedges flanking the nearest vertex; corner points out at 60k-30
 function beingShape(type){return EXP.varSize?(BEING_SHAPE[type]||UNIFORM_SHAPE):UNIFORM_SHAPE;}
 function beingWedges(type,a){const sh=beingShape(type),base=sh.aim==='corner'?cornerFlank(a):facingWedge(a);return sh.w.map(o=>((base+o)%6+6)%6);}   // absolute wedge indices this being fills
-function beingAim(type,a){const sh=beingShape(type);return sh.aim==='corner'?(60*cornerFlank(a)-30)*Math.PI/180:(60*facingWedge(a)-60)*Math.PI/180;}   // the real (snapped) firing direction — out a corner or out a side
+function beingAim(type,a){const sh=beingShape(type);if(sh.aim==='corner')return (60*cornerFlank(a)-30)*Math.PI/180;const f=facingWedge(a),fo=sh.fire!=null?sh.fire:0;return triWedgeAngle(((f+fo)%6+6)%6);}   // the real (snapped) firing direction — a corner, the faced side, or a `fire`-offset side
 function renderExpPanel(){const host=document.getElementById('expBody');if(!host)return;host.innerHTML='';for(const[key,label,desc]of EXP_META){const row=document.createElement('button');row.type='button';row.className='btn ghost';row.style.cssText='display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;width:100%;margin:4px 0';row.innerHTML=`<span><b>${label}</b><br><span style="opacity:.6;font-size:12px">${desc}</span></span><span style="font-size:16px">${EXP[key]?'🟢':'⚪'}</span>`;row.addEventListener('click',()=>{EXP[key]=!EXP[key];saveExp();renderExpPanel();});host.appendChild(row);}}
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
 let pickups=[];
