@@ -413,7 +413,7 @@ function beingSize(type){return EXP.varSize?(BEING_SIZE[type]||3):3;}   // triSh
 const BEING_SHAPE={
   sniper:{aim:'side',  w:[0,3]},           // fires out a side; front-middle + back-middle wedge = a clean axial line (long reach)
   rifle:{aim:'corner', w:[-1,0,1,2]},      // fat diamond spearing out a corner — bulkier assault
-  burst:{aim:'side',   w:[-2,0,2], fire:-1}, // occupies a tri-star (-2,0,2); FIRES out the -1 side (the gap between the -2 and 0 arms), perpendicular, + its two corners
+  burst:{aim:'side',   w:[-1,1,3]},        // tri-star firing out the 0 side (where you aim): the fire gap sits between the -1 and +1 arms, third arm trails back
   shotgun:{aim:'side', w:[-1,0,1]},        // wide blast out a flat side
   shield:{aim:'side',  w:[-2,-1,0,1,2]}    // wall braced on a side — 5 wedges, back open
 };
