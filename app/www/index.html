@@ -399,11 +399,11 @@ const DEFAULT_TEMPO=3000,DEFAULT_BOARD=8,TEMPO_META={1800:{name:'fast',dots:3},2
 const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=300,TRAVEL_PER_HEX_MS=160,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=15,COMMAND_DRAG_THRESHOLD=22,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // WALL_HP was tripled so ordinary walls take real sustained fire before breaking. FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
 let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:DEFAULT_BOARD,tempo:DEFAULT_TEMPO,walls:10,explosions:'off',autoaim:'auto',mode:'realtime',tbStyle:'seq',tbActivate:'4',seats:[false,true,true,true,true,true]};   // tempo is the march pace in ms/hex. Player-issued moves sprint for the first two hexes at tempo/2, then settle into this march pace.
 /* ===================== EXPERIMENTS — default-OFF sandbox toggles (branch exp/triangle-beings) ===================== */
-const EXP_DEFAULTS={plasmaArt:false,triShapes:false,varSize:false,wedgeRotate:false,wedgeCover:false,hexStack:false,wedgeGrid:false};   // every flag OFF == the exact shipped behavior. Saved per-device; flipped live in the 🧪 Experiments panel
+const EXP_DEFAULTS={plasmaArt:false,triShapes:false,varSize:false,wedgeRotate:false,wedgeCover:false,hexStack:false,wedgeGrid:false,shapeSheet:false};   // every flag OFF == the exact shipped behavior. Saved per-device; flipped live in the 🧪 Experiments panel
 let EXP=Object.assign({},EXP_DEFAULTS);
 try{const _es=localStorage.getItem('hsl_exp');if(_es)EXP=Object.assign({},EXP_DEFAULTS,JSON.parse(_es));}catch(e){}
 function saveExp(){try{localStorage.setItem('hsl_exp',JSON.stringify(EXP));}catch(e){}}
-const EXP_META=[['plasmaArt','Plasma bolts','PG energy fire instead of bullet tracers'],['triShapes','Triangle beings','Draw units as their hex-wedge shape, not the humanoid'],['varSize','Variable size','Class sets a 1–6 wedge size (bigger = easier target)'],['wedgeRotate','In-hex rotation','Facing repositions the being inside its hex (peek)'],['wedgeCover','Wedge cover','Sight & hit sampled from occupied/sheltered wedges'],['hexStack','Hex stacking','Two beings share a hex when their wedges don’t collide'],['wedgeGrid','Wedge overlay','Debug: show the 6 triangular wedges of each hex']];
+const EXP_META=[['plasmaArt','Plasma bolts','PG energy fire instead of bullet tracers'],['triShapes','Triangle beings','Draw units as their hex-wedge shape, not the humanoid'],['varSize','Variable size','Class sets a 1–6 wedge size (bigger = easier target)'],['wedgeRotate','In-hex rotation','Facing repositions the being inside its hex (peek)'],['wedgeCover','Wedge cover','Sight & hit sampled from occupied/sheltered wedges'],['hexStack','Hex stacking','Two beings share a hex when their wedges don’t collide'],['wedgeGrid','Wedge overlay','Debug: show the 6 triangular wedges of each hex'],['shapeSheet','Shape sheet','Debug: a lineup of every class silhouette up top']];
 const BEING_SIZE={sniper:1,burst:2,rifle:3,shotgun:4,shield:5};   // wedge count per class when varSize is on: identity IS size. 1 = small hard-to-hit scout, 5 = big tanky front-liner
 function beingSize(type){return EXP.varSize?(BEING_SIZE[type]||3):3;}   // triShapes without varSize draws a uniform 3-wedge half
 /* Per-class silhouette. Each class picks an AIM MODE and a set of wedge OFFSETS:
@@ -411,9 +411,9 @@ function beingSize(type){return EXP.varSize?(BEING_SIZE[type]||3):3;}   // triSh
    aim:'corner' -> anchored on a vertex, fires out a hex CORNER. offsets 0 & 1 = the two wedges flanking that corner.
    This is the FEEL knob — reshape a class by editing its {aim, w}. Used when varSize (per-class shapes) is on; off = uniform side half. */
 const BEING_SHAPE={
-  sniper:{aim:'corner', w:[0,1]},          // thin blade spearing out a corner (precise, long reach)
-  rifle:{aim:'corner', w:[0,1]},           // rhombus out a corner — directional (dual-wieldable feel)
-  burst:{aim:'side',   w:[-1,0,1]},        // spray across a flat side
+  sniper:{aim:'side',  w:[0,3]},           // fires out a side; front-middle + back-middle wedge = a clean axial line (long reach)
+  rifle:{aim:'corner', w:[-1,0,1,2]},      // fat diamond spearing out a corner — bulkier assault
+  burst:{aim:'side',   w:[0,2,-1]},        // fires out the 0 side; plus wedges at +2 and -1 -> two corners flanking that side (3-round spray)
   shotgun:{aim:'side', w:[-1,0,1]},        // wide blast out a flat side
   shield:{aim:'side',  w:[-2,-1,0,1,2]}    // wall braced on a side — 5 wedges, back open
 };
@@ -1285,6 +1285,15 @@ function drawTriBeing(col,type,a,dim){const R=HEXR*.9,ks=beingWedges(type,a),dar
   ctx.fillStyle='rgba(2,8,14,.28)';ctx.beginPath();ctx.arc(0,0,R*.14,0,7);ctx.fill();   // hub so the fan reads as one being, not loose triangles
   const aim=beingAim(type,a);ctx.fillStyle='rgba(190,235,255,.95)';ctx.beginPath();ctx.arc(Math.cos(aim)*R*.62,Math.sin(aim)*R*.62,R*.1,0,7);ctx.fill();   // muzzle pip points out the actual firing direction (a corner or a side)
   const label={sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'}[type]||'';ctx.font=`700 ${Math.max(7,Math.round(HEXR*.3))}px ui-sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2;ctx.strokeStyle='rgba(3,6,12,.85)';ctx.strokeText(label,0,-R*.02);ctx.fillStyle='#fff';ctx.fillText(label,0,-R*.02);ctx.restore();}
+function drawShapeSheet(){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(11,16,32,.95)';ctx.fillRect(0,0,CW,150);ctx.strokeStyle='rgba(120,215,255,.15)';ctx.strokeRect(0,0,CW,150);   // tuning overlay: every class silhouette facing up, with its aim mode + wedge offsets
+  const oldR=HEXR;HEXR=40;const a=-Math.PI/2,cl=[['sniper','SNIPER'],['rifle','RIFLE'],['burst','BURST'],['shotgun','SHOTGUN'],['shield','SHIELD']];
+  cl.forEach(([t,lbl],i)=>{const x=80+i*150,y=56,sh=BEING_SHAPE[t];if(!sh)return;
+    ctx.save();ctx.translate(x,y);ctx.strokeStyle='rgba(120,215,255,.2)';ctx.lineWidth=1;
+    for(let k=0;k<6;k++){const a0=(60*k-90)*Math.PI/180;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(HEXR*.9*Math.cos(a0),HEXR*.9*Math.sin(a0));ctx.stroke();}
+    drawTriBeing(COLORS[0].c,t,a,false);ctx.restore();
+    ctx.fillStyle='#dceaff';ctx.font='700 12px ui-sans-serif';ctx.textAlign='center';ctx.fillText(lbl,x,y+56);
+    ctx.fillStyle=sh.aim==='corner'?'#ffd27a':'#8fdcc0';ctx.font='10px ui-monospace,monospace';ctx.fillText(sh.aim+' ['+sh.w.join(',')+']',x,y+72);});
+  HEXR=oldR;ctx.restore();}
 function drawUnit(x,y,col,type,facing,dim,angleOverride,moving,fast){ctx.save();ctx.translate(x,y);const aBe=angleOverride??aimAngle(facing);if(EXP.triShapes){drawTriBeing(col,type,aBe,dim);ctx.restore();return;}ctx.globalAlpha=dim ? .45 : 1;const R=HEXR*.48,a=aBe,dark='#07131f',label={sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'}[type]||'',ux=Math.cos(a),uy=Math.sin(a),px=Math.cos(a+Math.PI/2),py=Math.sin(a+Math.PI/2),swing=(moving?Math.sin(performance.now()/(fast?48:85)):0)*R*(fast?.42:.34);   // little humanoid trooper: legs scissor while moving (faster/wider stride while sprinting), shouldered torso with two arms gripping the weapon out front, helmeted head with a visor glint facing outward
   ctx.strokeStyle=dark;ctx.lineWidth=R*.22;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-R*.13,R*.2);ctx.lineTo(-R*.13+swing,R*.96);ctx.moveTo(R*.13,R*.2);ctx.lineTo(R*.13-swing,R*.96);ctx.stroke();
   ctx.strokeStyle='#050a12';ctx.lineWidth=R*.13;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-R*.13+swing-px*R*.13,R*.96);ctx.lineTo(-R*.13+swing+px*R*.1,R*.96);ctx.moveTo(R*.13-swing-px*R*.13,R*.96);ctx.lineTo(R*.13-swing+px*R*.1,R*.96);ctx.stroke();   // boots, perpendicular to the leg so they read as feet rather than the leg just stopping
@@ -1322,7 +1331,8 @@ function drawShotTracers(now){if(!shotFx.length)return;ctx.save();ctx.lineCap='r
 function draw(){ctx.clearRect(0,0,CW,CH);const g=ctx.createRadialGradient(cx,cy,40,cx,cy,Math.max(CW,CH)*.62);g.addColorStop(0,'#0e1730');g.addColorStop(1,'#080d1a');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
   if(cascadeActive()){const l=doomList(),cnt=cascadeCount();for(let i=0;i<cnt;i++){const k=l[i];if(!_boomed.has(k)){_boomed.add(k);boom(k);}}}else if(rt.phase!=='regroup'&&_boomed.size)_boomed.clear();   /* explosions derive from the synced clock, so multiplayer joiners see the ring blow too */
   const cam=viewCamera();ctx.save();ctx.translate(cam.sx,cam.sy);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
-  try{drawWorld();drawPickups();drawBooms();drawHitFx();}finally{ctx.restore();}}
+  try{drawWorld();drawPickups();drawBooms();drawHitFx();}finally{ctx.restore();}
+  if(EXP.shapeSheet)drawShapeSheet();}
 function drawWorld(){const vis=visibleHexSet();_lastVis=vis;
   const rimR=boardRad*(liveRadius()+0.5)/(N+0.5);ctx.lineWidth=7;ctx.strokeStyle='rgba(150,185,255,.18)';ctx.beginPath();for(let k=0;k<6;k++){const a=(60*k)*Math.PI/180,px=cx+rimR*.97*Math.cos(a),py=cy+rimR*.97*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
   for(let i=0;i<cells.length;i++){const c=centers[i];
