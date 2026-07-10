@@ -414,8 +414,8 @@ function beingSize(type){return EXP.varSize?(BEING_SIZE[type]||3):3;}   // triSh
 const BEING_SHAPE={
   sniper:{w:[-1,0,5,6]},                 // axial reach line: a pair out the facet + a pair out the back
   rifle:{w:[-2,-1,0,1]},                 // pointed diamond spearing out the facet
-  burst:{w:[-1,0,3,4,7,8]},              // tri-star: three arms 120 deg apart, one out the facet (where you aim)
-  shotgun:{w:[-3,-2,-1,0,1,2]},          // front half (180 deg) blast out the facet
+  burst:{w:[-3,-2,1,2,5,6]},             // inverted tri-star (V): two arms forward flanking the fire gap (+/-60 deg), one arm back; fires straight out the gap
+  shotgun:{w:[-3,-1,0,2,5,6]},           // front spread with -2 and +1 moved to the back (5,6)
   shield:{w:[-4,-3,-2,-1,0,1,2,3]}       // 240 deg wall braced out the facet, back open
 };
 const UNIFORM_SHAPE={w:[-3,-2,-1,0,1,2]};   // triShapes with varSize off: a plain front half
