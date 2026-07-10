@@ -394,10 +394,10 @@ const CONTROL_GROUPS=[
   {key:'tempo',label:'Tempo',options:[[1800,'Fast'],[2400,'Normal'],[3000,'Slow'],[3600,'Tactical']]},
   {key:'walls',label:'Walls',options:[[6,'6'],[10,'10'],[14,'14'],[20,'20']]}
 ];
-const ADVANCED_GROUPS=[{key:'explosions',label:'Blast knockback',options:[['off','Off'],['on','On']]},{key:'autoaim',label:'Aiming',options:[['auto','Auto'],['manual','Manual']]}];
+const ADVANCED_GROUPS=[{key:'explosions',label:'Blast knockback',options:[['off','Off'],['on','On']]},{key:'autoaim',label:'Aiming',options:[['auto','Auto'],['manual','Manual']]},{key:'autoEvade',label:'Auto-evade',options:[['on','On'],['off','Off']]},{key:'shotclock',label:'Shot clock',options:[['off','Off'],['15','15s'],['30','30s'],['60','60s']],when:()=>settings.mode==='turns'},{key:'autoReady',label:'Auto-ready',options:[['on','On'],['off','Off']],when:()=>settings.mode==='turns'}];
 const DEFAULT_TEMPO=3000,DEFAULT_BOARD=8,TEMPO_META={1800:{name:'fast',dots:3},2400:{name:'normal',dots:2},3000:{name:'slow',dots:1},3600:{name:'tactical',dots:1}};
 const CW=800,CH=760,cx=400,cy=380,MOVERANGE=2,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=300,TRAVEL_PER_HEX_MS=160,AUTO_ENGAGE_R=3,SPOT_BASE_MS=180,SPOT_ANGLE_MS=900,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=15,COMMAND_DRAG_THRESHOLD=22,FACE_TURN_RATE=Math.PI/500,REACT_DELAY_MS=350,EYE_TURN_MS=300;   // WALL_HP was tripled so ordinary walls take real sustained fire before breaking. FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
-let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:DEFAULT_BOARD,tempo:DEFAULT_TEMPO,walls:10,explosions:'off',autoaim:'auto',mode:'realtime',tbStyle:'seq',tbActivate:'4',seats:[false,true,true,true,true,true]};   // tempo is the march pace in ms/hex. Player-issued moves sprint for the first two hexes at tempo/2, then settle into this march pace.
+let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:DEFAULT_BOARD,tempo:DEFAULT_TEMPO,walls:10,explosions:'off',autoaim:'auto',autoEvade:'on',shotclock:'30',autoReady:'on',mode:'realtime',tbStyle:'seq',tbActivate:'4',seats:[false,true,true,true,true,true]};   // tempo is the march pace in ms/hex. Player-issued moves sprint for the first two hexes at tempo/2, then settle into this march pace.
 /* ===================== EXPERIMENTS — default-OFF sandbox toggles (branch exp/triangle-beings) ===================== */
 const EXP_DEFAULTS={plasmaArt:false,triShapes:false,varSize:false,wedgeRotate:false,wedgeCover:false,hexStack:false,wedgeGrid:false,shapeSheet:false};   // every flag OFF == the exact shipped behavior. Saved per-device; flipped live in the 🧪 Experiments panel
 let EXP=Object.assign({},EXP_DEFAULTS);
@@ -622,7 +622,7 @@ function updatePhaseUI(){if(!S)return;const lab=document.getElementById('phaseLa
   setupBanner.classList.remove('show');
   if(rt.phase==='turns'){lab.textContent=`Round ${(tb&&tb.round)||1}`;const seat=tb?COLORS[tb.seat].n:'—';
     const clocking=tb&&tbGuidedOn()&&(tb.sim?(tb.phase==='plan'&&!(tb.ready&&tb.ready.has(tb.seat))):true);   // shot clock only runs on the seat THIS device owns and isn't already readied
-    const left=clocking?Math.max(0,Math.ceil((TB_SHOTCLOCK_MS-(tb.clockMs||0))/1000)):null;
+    const clk=tbShotClockMs(),left=(clocking&&clk)?Math.max(0,Math.ceil((clk-(tb.clockMs||0))/1000)):null;
     clock.textContent=clocking?`${seat} · ${left}s`:seat;if(tb){clock.style.color=(left!=null&&left<=10)?'#ff9d6a':COLORS[tb.seat].c;clock.classList.add('turn-pulse');}pb.style.display='none';return;}   // blinking + tinted to the acting seat's team color; goes amber under 10s
   const left=Math.max(0,WAVE_MS-rt.phaseMs);lab.textContent=`Wave ${rt.wave}`;clock.textContent=`${Math.ceil(left/1000)}s`;
   pb.style.display=(mp.active&&!mp.isHost)?'none':'';pb.textContent=rt.running?'❚❚':'▶';pb.title=rt.running?'Pause sim':'Run sim';pb.classList.toggle('active',rt.running);}   // peers don't get a pause button -- only the host controls the sim clock
@@ -768,7 +768,7 @@ function restingScan(u,dt){if(!u||!u.alive)return;if(!u.scan)u.scan={sectors:[],
   if(s.sectors.length>1){s.dwell-=dt;if(s.dwell<=0){s.idx=(s.idx+1)%s.sectors.length;s.dwell=1200;const h=s.sectors[s.idx];setUnitFocus(u,h);u.focusSource='auto';u.facing=dirToward(u.hex,h);}}}   // HOLDING GAZE: never stare at the ground -- rank the open approaches, watch the top ones, bounce between them (~1.2s dwell) so the cone sweeps the danger sectors
 function dangerInfoFor(ui){const u=units[ui];if(!u||!u.alive)return null;let best=null;for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;const info=coverInfo(e,losHex(u));if(info&&(!best||info.dist<best.info.dist))best={i,shooter:e,info};}return best;}
 function safeStepPath(ui,danger){const u=units[ui];if(!u||!danger)return null;let best=u.hex,bscore=(isEnemyCovered(u.team,u.hex)?-60:0)+hexDistance(u.hex,danger.shooter.hex)*8+formationScore(u.team,u.hex,ui);for(const h of adj[u.hex]){if(!canStand(h,ui))continue;let score=hexDistance(h,danger.shooter.hex)*8-(isEnemyCovered(u.team,h)?85:0)+formationScore(u.team,h,ui);if(flag&&flag.carrier===ui)score-=hexDistance(h,homes[u.team])*3;if(score>bscore){bscore=score;best=h;}}return best!==u.hex?[u.hex,best]:null;}
-function maybeEvade(ui){const u=units[ui];if(!u||!u.alive)return;const danger=dangerInfoFor(ui);if(!danger)return;const canFight=bestTargetFor(u);if(canFight)return;/* feeling exposed moves your feet, but it does NOT tell you where the unseen shooter is -- noticing (or getting hit) does that */const path=safeStepPath(ui,danger);if(path&&(!u.userOrder||danger.info.chance>=.65)){u.order=path;u.userOrder=false;u.sprinting=false;u.moveStepMs=tempoMs();u.state='evade';lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} breaks line of sight.`;}}
+function maybeEvade(ui){const u=units[ui];if(!u||!u.alive)return;const danger=dangerInfoFor(ui);if(!danger)return;const canFight=bestTargetFor(u);if(canFight)return;/* feeling exposed moves your feet, but it does NOT tell you where the unseen shooter is -- noticing (or getting hit) does that */if(u.userOrder)return;/* never override a manual order -- your commands stand; only un-commanded troopers evade on their own */const path=safeStepPath(ui,danger);if(path){u.order=path;u.userOrder=false;u.sprinting=false;u.moveStepMs=tempoMs();u.state='evade';lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} breaks line of sight.`;}}
 function losHex(u){if(!u||u.animTo==null||u.hex!==u.animTo||u.animFrom==null)return u?u.hex:-1;
   const t=Math.min(1,(performance.now()-u.animT0)/(u.animDur||1));if(t>=1)return u.hex;
   const e=1-Math.pow(1-t,3);return e<0.5?u.animFrom:u.hex;}   /* combat perception: mid-step, a trooper is seen (and sees) from wherever its body visually is -- the logical hex commits at step START for occupancy, which let enemies shoot you at an exposed destination while you were still behind the corner */
@@ -810,7 +810,7 @@ function updateSim(dt){if(!S||S.over)return;
     if(u.faceAngle==null)u.faceAngle=aimAngle(u.facing);u.faceAngle=rotateToward(u.faceAngle,aimAngle(u.facing),FACE_TURN_RATE*dt);}
   for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive)continue;u.aimSettle=Math.max(0,(u.aimSettle||0)-dt);u.rapidMs=Math.max(0,(u.rapidMs||0)-dt);tryNotice(i,dt);}   // facing turns at a limited rate instead of snapping -- while mid-turn the unit's REAL cone lags behind where it wants to look, opening a flanking window
   rt.dropClock=(rt.dropClock||0)+dt;if(rt.dropClock>=20000){rt.dropClock=0;if(pickups.length<2)spawnPickup('rapid');}/* fresh drops keep landing MID-wave too */
-  rt.think+=dt;if(rt.think>=THINK_MS){rt.think=0;for(let i=0;i<units.length;i++){maybeEvade(i);const u=units[i];if(u&&u.alive&&S.ai[u.team]&&(!u.order||u.order.length<2||u.think<=0)){aiPlanUnit(i);u.think=THINK_MS;}}}autoFireAll();for(let i=0;i<units.length;i++){stepUnit(i);autoFireAll();}checkFlag();if(!S.over)checkWipe();rt.ui+=dt;if(rt.ui>180){rt.ui=0;refreshReach();}}
+  rt.think+=dt;if(rt.think>=THINK_MS){rt.think=0;for(let i=0;i<units.length;i++){if(settings.autoEvade!=='off')maybeEvade(i);const u=units[i];if(u&&u.alive&&S.ai[u.team]&&(!u.order||u.order.length<2||u.think<=0)){aiPlanUnit(i);u.think=THINK_MS;}}}autoFireAll();for(let i=0;i<units.length;i++){stepUnit(i);autoFireAll();}checkFlag();if(!S.over)checkWipe();rt.ui+=dt;if(rt.ui>180){rt.ui=0;refreshReach();}}
 
 function aiTarget(team){const carrier=flag&&flag.carrier!=null?units[flag.carrier]:null;if(settings.objective==='ctf'&&carrier&&carrier.team===team)return homes[team];if(settings.objective==='ctf'&&flag&&flag.carrier==null)return flag.hex;let best=-1,bd=1e9;for(const u of units){if(!u.alive||allyOf(u.team)===allyOf(team))continue;for(const m of aliveUnits(team)){const d=hexDistance(m.hex,u.hex);if(d<bd){bd=d;best=u.hex;}}}return best>=0?best:hexAt(0,0);}
 function laneThreatScore(ui,hex){const u=units[ui],oldHex=u.hex;let score=0;u.hex=hex;for(const e of units){if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;if(coverInfo(u,e.hex,dirToward(hex,e.hex)))score+=10;}u.hex=oldHex;return score;}   // pass the hypothetical facing explicitly instead of mutating u.facing -- coverInfo now defaults to the unit's live rotating angle, which we don't want to disturb for a what-if check
@@ -860,7 +860,8 @@ function dirFromVector(vx,vy){return aimDirFromVector(vx,vy);}
 
 /* ===================== TURN-BASED MODE — discrete, XCOM-style (Mode: Turn-based in setup). Teams alternate; each trooper = one move (its own range) + one action (shoot / overwatch / hold). Overwatch seals up to WATCH_SECTORS lanes; movers crossing a sealed lane eat an instant reaction shot (splat-commander's resolveMove, ported to hexes). Unsealed lanes are the maneuver windows. ===================== */
 const TB_REACT_MUL=.75,TB_AI_MIN_SHOT=.22;   // reaction snap-shots lose 25% accuracy; AI takes any shot above 22% else plants overwatch
-const TB_SHOTCLOCK_MS=30000;   // per-seat planning/turn clock -- on expiry the seat auto-ENDs (seq) / auto-READYs (sim) so a forgotten button never stalls the game
+const TB_SHOTCLOCK_MS=30000;   // default per-seat planning/turn clock -- on expiry the seat auto-ENDs (seq) / auto-READYs (sim) so a forgotten button never stalls the game
+function tbShotClockMs(){const v=settings.shotclock;return v==='off'?0:(parseInt(v,10)||30)*1000;}   // 0 = clock disabled in settings
 /* ---- notification tone: a short WebAudio chime when it becomes YOUR turn. iOS WKWebView needs the context resumed on a user gesture, so we lazily create + unlock it on first pointerdown ---- */
 let _actx=null,_toneOnCd=0;
 function unlockAudio(){try{if(!_actx&&(window.AudioContext||window.webkitAudioContext))_actx=new(window.AudioContext||window.webkitAudioContext)();if(_actx&&_actx.state==='suspended')_actx.resume();}catch(e){}}
@@ -889,7 +890,8 @@ function myOrderedUnits(){return units.map((u,i)=>i).filter(i=>units[i].alive&&i
 function tbGuidedOn(){return!!(tb&&isHumanTeam(tb.seat)&&isMyTeam(tb.seat));}   // guided auto-advance/auto-end only ever drives MY OWN controllable seat's turn -- S.sel is purely local UI state, so this is safe for host, guest, or hotseat alike without extra MP gating
 function tbActiveInput(){if(!tb||rt.phase!=='turns')return true;if(tb.sim)return tb.phase==='plan'&&tbGuidedOn()&&!(tb.ready&&tb.ready.has(tb.seat));return tbGuidedOn();}   // is it MY moment to act? SIM: my plan phase, not yet readied. SEQ: my turn.
 function tbWaiting(){return!!(rt.phase==='turns'&&tb&&!tbActiveInput()&&humanTeamsAlive().length>0);}   // waiting out someone else's turn / a resolve -> dim + full-map so you can watch and know it's not your move
-function tbMaybeEnd(){if(!tbGuidedOn()||!tb||S.over)return false;if(!tbSeatCanAct(tb.seat)){tbEndTurn();return true;}return false;}   // no countdown: the instant the seat has no action left, the turn just ends
+function tbMaybeEnd(){if(!tbGuidedOn()||!tb||S.over)return false;if(!tbSeatCanAct(tb.seat)){   // the instant the seat has no action left
+    if(tbSimul()){if(settings.autoReady==='off'||(tb.ready&&tb.ready.has(tb.seat)))return false;tbSimReady();}else tbEndTurn();return true;}return false;}   // SIM: auto-ready when out of moves (settings.autoReady); SEQ: the turn just ends
 function tbGuidedAdvance(){if(!tbGuidedOn())return;if(tbMaybeEnd())return;   // nothing left to do -> end immediately
   const sel=S.sel!=null?units[S.sel]:null;if(sel&&sel.team===tb.seat&&tbUnitCanAct(sel)){refreshReach();return;}   // current trooper still has an action -> stay put (shoot twice, or move then shoot)
   const mine=tbOrderedUnits(tb.seat),next=mine.find(i=>tbUnitCanAct(units[i]));if(next!=null){S.sel=next;S.current=tb.seat;}refreshReach();}   // else hop to the next trooper that can still act
@@ -1153,9 +1155,9 @@ function initShell(){
 
 /* ===================== SETUP WIZARD — 3-step bottom sheet over the live board ===================== */
 const WIZ=[
-  {title:'Match format',groups:['format','objective','mode','tbStyle','tbActivate'],seats:true},
+  {title:'Match format',groups:['format','objective','mode','tbStyle','tbActivate','shotclock','autoReady'],seats:true},
   {title:'Squad & aiming',groups:['squad','autoaim']},
-  {title:'Battlefield',groups:['board','tempo','walls','explosions'],deploy:true}
+  {title:'Battlefield',groups:['board','tempo','walls','explosions','autoEvade'],deploy:true}
 ];
 const CARD_SUBS={'1v1':'duel','3-ffa':'free-for-all','4-ffa':'free-for-all','3v3':'alliance',standard:'balanced · 7',trio:'elite · 3',fireteam:'compact · 5'};
 function applySetupChange(rerender){markAll();renderRuleSummary();newGame();if(rerender)renderWizard();}   // every wizard change regenerates the board behind the sheet -- the dimmed battlefield IS the live preview
@@ -1384,10 +1386,11 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set(
   if(pivotPoint&&S&&S.sel!=null){const u=units[S.sel],c=centers[u.hex];ctx.strokeStyle='rgba(255,255,255,.55)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(pivotPoint.x,pivotPoint.y);ctx.stroke();ctx.setLineDash([]);}
 }
 function tickShotClock(dt){if(!S||S.over||rt.phase!=='turns'||!tb||!tbGuidedOn())return;   // only clock the seat THIS device is actually responsible for right now
+  const clk=tbShotClockMs();if(!clk)return;   // shot clock turned off in settings -> no countdown, no auto-fire
   if(tbSimul()){if(tb.phase!=='plan')return;if(tb.ready&&tb.ready.has(tb.seat))return;}   // no clock during resolution, or after you've readied (you're just waiting on others)
   tb.clockMs=(tb.clockMs||0)+dt;
-  const sec=Math.ceil((TB_SHOTCLOCK_MS-tb.clockMs)/1000);if(sec!==tb._clockSec){tb._clockSec=sec;updatePhaseUI();}   // repaint the pod once per second so the countdown visibly ticks even when idle
-  if(tb.clockMs>=TB_SHOTCLOCK_MS){tb.clockMs=0;lastEvent=`${COLORS[tb.seat].n} ran out the ${TB_SHOTCLOCK_MS/1000}s clock — ${tbSimul()?'auto-ready':'turn auto-ends'}.`;if(tbSimul())tbSimReady();else tbEndTurn();}}   // forgot the button -> the game fires it for you so play never stalls
+  const sec=Math.ceil((clk-tb.clockMs)/1000);if(sec!==tb._clockSec){tb._clockSec=sec;updatePhaseUI();}   // repaint the pod once per second so the countdown visibly ticks even when idle
+  if(tb.clockMs>=clk){tb.clockMs=0;lastEvent=`${COLORS[tb.seat].n} ran out the ${clk/1000}s clock — ${tbSimul()?'auto-ready':'turn auto-ends'}.`;if(tbSimul())tbSimReady();else tbEndTurn();}}   // forgot the button -> the game fires it for you so play never stalls
 function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;updateSim(dt);tickShotClock(dt);renderWaitState();draw();
   if(mp.active&&mp.isHost){mp.syncMs=(mp.syncMs||0)+dt;if(mp.syncMs>=90){mp.syncMs=0;mpSync();}}   // host broadcasts a fresh snapshot ~11x/sec regardless of sim phase, so regroup/setup state stays live too
   if(mp.active){const nowL=performance.now();if(nowL-(mp._liveT||0)>=1000){mp._liveT=nowL;   // LIVENESS on WALL CLOCK (never frame-dt: a throttled tab or dropped-frame device must not starve its own pings and get reaped while healthy)
