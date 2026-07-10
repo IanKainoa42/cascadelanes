@@ -410,19 +410,21 @@ function beingSize(type){return EXP.varSize?(BEING_SIZE[type]||3):3;}   // triSh
    aim:'side'   -> anchored on a wedge center, fires out a flat hex EDGE. offset 0 = the faced wedge; +/- = neighbors.
    aim:'corner' -> anchored on a vertex, fires out a hex CORNER. offsets 0 & 1 = the two wedges flanking that corner.
    This is the FEEL knob — reshape a class by editing its {aim, w}. Used when varSize (per-class shapes) is on; off = uniform side half. */
+/* 12-FACET ("secret 12-gon") shapes. A hex is 12 sub-triangles of 30 deg each, spanning the 12 rim points (6 corners at radius R + 6 edge-midpoints at R*cos30, alternating). A being aims/fires out one of 12 rim facets (30 deg resolution — even facet = a corner/vertex, odd = a side/edge-midpoint) and fills a set of sub-triangles. Offsets are relative to the aim facet f: sub-triangle 0 spans rim f..f+1, sub-triangle -1 spans rim f-1..f, so [-1,0] straddles rim f and points out it. Optional `fire` shifts the muzzle by that many facets. This is the FEEL knob. Auto-seeded from the old 6-wedge shapes; retune freely. */
 const BEING_SHAPE={
-  sniper:{aim:'side',  w:[0,3]},           // fires out a side; front-middle + back-middle wedge = a clean axial line (long reach)
-  rifle:{aim:'corner', w:[-1,0,1,2]},      // fat diamond spearing out a corner — bulkier assault
-  burst:{aim:'side',   w:[-1,1,3]},        // tri-star firing out the 0 side (where you aim): the fire gap sits between the -1 and +1 arms, third arm trails back
-  shotgun:{aim:'side', w:[-1,0,1]},        // wide blast out a flat side
-  shield:{aim:'side',  w:[-2,-1,0,1,2]}    // wall braced on a side — 5 wedges, back open
+  sniper:{w:[-1,0,5,6]},                 // axial reach line: a pair out the facet + a pair out the back
+  rifle:{w:[-2,-1,0,1]},                 // pointed diamond spearing out the facet
+  burst:{w:[-1,0,3,4,7,8]},              // tri-star: three arms 120 deg apart, one out the facet (where you aim)
+  shotgun:{w:[-3,-2,-1,0,1,2]},          // front half (180 deg) blast out the facet
+  shield:{w:[-4,-3,-2,-1,0,1,2,3]}       // 240 deg wall braced out the facet, back open
 };
-const UNIFORM_SHAPE={aim:'side', w:[-1,0,1]};   // triShapes with varSize off
-function facingWedge(a){let best=0,bd=9;for(let k=0;k<6;k++){const d=angleDelta(triWedgeAngle(k),a);if(d<bd){bd=d;best=k;}}return best;}   // nearest wedge CENTER (a hex-side direction)
-function cornerFlank(a){let best=0,bd=9;for(let k=0;k<6;k++){const ca=(60*k-30)*Math.PI/180,d=angleDelta(ca,a);if(d<bd){bd=d;best=k;}}return best;}   // lower of the two wedges flanking the nearest vertex; corner points out at 60k-30
+const UNIFORM_SHAPE={w:[-3,-2,-1,0,1,2]};   // triShapes with varSize off: a plain front half
 function beingShape(type){return EXP.varSize?(BEING_SHAPE[type]||UNIFORM_SHAPE):UNIFORM_SHAPE;}
-function beingWedges(type,a){const sh=beingShape(type),base=sh.aim==='corner'?cornerFlank(a):facingWedge(a);return sh.w.map(o=>((base+o)%6+6)%6);}   // absolute wedge indices this being fills
-function beingAim(type,a){const sh=beingShape(type);if(sh.aim==='corner')return (60*cornerFlank(a)-30)*Math.PI/180;const f=facingWedge(a),fo=sh.fire!=null?sh.fire:0;return triWedgeAngle(((f+fo)%6+6)%6);}   // the real (snapped) firing direction — a corner, the faced side, or a `fire`-offset side
+function facingFacet(a){return ((Math.round((a*180/Math.PI+90)/30)%12)+12)%12;}   // nearest of the 12 rim facets (30 deg each)
+function rimAngle(f){return (30*(((f%12)+12)%12)-90)*Math.PI/180;}                 // outward direction of rim facet f
+function subRimPt(R,j){const a=(30*j-90)*Math.PI/180,r=(((j%2)+2)%2===0?R:R*0.8660254);return{x:Math.cos(a)*r,y:Math.sin(a)*r};}   // rim point j around origin: even = a hex corner (R), odd = an edge midpoint (R*cos30)
+function beingSubs(type,a){const sh=beingShape(type),f=facingFacet(a);return sh.w.map(o=>((f+o)%12+12)%12);}   // absolute sub-triangle indices this being fills
+function beingAim(type,a){const sh=beingShape(type);return rimAngle(facingFacet(a)+(sh.fire||0));}   // real fire direction: out a rim facet (30 deg resolution)
 function aimAngleOf(u,facing){const raw=facing!=null?aimAngle(facing):(u.faceAngle??aimAngle(u.facing));return EXP.triShapes?beingAim(u.type,raw):raw;}   // the direction a unit ACTUALLY fires — snapped to its silhouette's side/corner (+fire offset) when triangle shapes are on, so the LOS cone agrees with the shape. Off = the raw facing angle (base game).
 function renderExpPanel(){const host=document.getElementById('expBody');if(!host)return;host.innerHTML='';for(const[key,label,desc]of EXP_META){const row=document.createElement('button');row.type='button';row.className='btn ghost';row.style.cssText='display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;width:100%;margin:4px 0';row.innerHTML=`<span><b>${label}</b><br><span style="opacity:.6;font-size:12px">${desc}</span></span><span style="font-size:16px">${EXP[key]?'🟢':'⚪'}</span>`;row.addEventListener('click',()=>{EXP[key]=!EXP[key];saveExp();renderExpPanel();});host.appendChild(row);}}
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
@@ -1259,7 +1261,7 @@ function visibleHexSet(){const teamVis=new Set(),selVis=new Set();if(!S)return O
 function drawLane(u,facing,preview=false){const enemy=S&&!S.over&&allyOf(u.team)!==allyOf(S.current),col=enemy?'#ff5656':COLORS[u.team].c,tint=preview?'#ffffff':col;   // only ever called for the selected unit now -- direct hex highlighting instead of a cone silhouette, no rays: "the actual hexes your person is covering," not a shape drawn over the map
   const cover=coverageHexes(u,facing);_selLaneSet=new Set(cover.map(c=>c.hex));if(!cover.length)return;
   for(const item of cover){const c=centers[item.hex],edgeFade=1-item.edge*.35;hexPath(c.x,c.y,HEXR-7);ctx.fillStyle=hexA(col,(preview?.32:.26)*edgeFade);ctx.fill();ctx.strokeStyle=hexA(tint,.78*edgeFade);ctx.lineWidth=2.4;ctx.stroke();}}
-function drawTriGrid(){ctx.save();ctx.strokeStyle=EXP.wedgeGrid?'rgba(120,215,255,.5)':'rgba(120,215,255,.06)';ctx.lineWidth=EXP.wedgeGrid?1.3:1;for(let i=0;i<cells.length;i++){if(fallenRing(i)||cells[i].wall)continue;const c=centers[i],R=HEXR-3;for(let k=0;k<3;k++){const a=(60*k-90)*Math.PI/180;ctx.beginPath();ctx.moveTo(c.x+R*Math.cos(a),c.y+R*Math.sin(a));ctx.lineTo(c.x-R*Math.cos(a),c.y-R*Math.sin(a));ctx.stroke();}}ctx.restore();}   // 3 lines through each hex's center, connecting opposite vertex pairs -- splits every open cell into 6 equal triangular wedges
+function drawTriGrid(){ctx.save();ctx.strokeStyle=EXP.wedgeGrid?'rgba(120,215,255,.5)':'rgba(120,215,255,.06)';ctx.lineWidth=EXP.wedgeGrid?1.3:1;for(let i=0;i<cells.length;i++){if(fallenRing(i)||cells[i].wall)continue;const c=centers[i],R=HEXR-3;for(let j=0;j<12;j++){const a=(30*j-90)*Math.PI/180,r=(j%2===0?R:R*0.8660254);ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+Math.cos(a)*r,c.y+Math.sin(a)*r);ctx.stroke();}}ctx.restore();}   // 12 rays from each hex center to its 6 corners + 6 edge-midpoints -- splits every open cell into 12 equal 30-degree sub-triangles
 function drawPotentialRange(){if(cameraMode==='full'||!S)return;for(const u of cameraUnits()){const c=unitRenderPos(u),reach=(WEAP[u.type]?.range||3)*HEXR*1.55;ctx.save();ctx.strokeStyle=hexA(COLORS[u.team].c,.16);ctx.setLineDash([4,5]);ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(c.x,c.y,reach,0,7);ctx.stroke();ctx.setLineDash([]);ctx.restore();}}   // makes the camera's actual framing basis visible -- a fixed dashed ring per tracked trooper (weapon range in every direction), so why the zoom sits where it does is legible, not just felt
 function triWedgePoints(c,R,k){const a0=(60*k-90)*Math.PI/180,a1=(60*((k+1)%6)-90)*Math.PI/180;return[{x:c.x,y:c.y},{x:c.x+R*Math.cos(a0),y:c.y+R*Math.sin(a0)},{x:c.x+R*Math.cos(a1),y:c.y+R*Math.sin(a1)}];}
 function triWedgeAngle(k){return(60*k-60)*Math.PI/180;}
@@ -1282,9 +1284,9 @@ function drawPeekEdges(u,facing){if(!u||!u.alive)return;const c=centers[u.hex];i
     ctx.strokeStyle='#ffe08a';ctx.lineWidth=2.8;ctx.lineCap='round';ctx.shadowColor='rgba(255,224,138,.8)';ctx.shadowBlur=8;
     for(const t of lit){const p=triWedgePoints(wc,R,t.k);ctx.beginPath();ctx.moveTo(p[1].x,p[1].y);ctx.lineTo(p[2].x,p[2].y);ctx.stroke();}
     ctx.restore();}}   // lights the actual triangle wedges of the wall hex that face the current line of sight, so angled peeks show a true 3-of-6 half instead of a snapped freeform patch
-function drawTriBeing(col,type,a,dim){const R=HEXR*.9,ks=beingWedges(type,a),dark='#07131f';ctx.save();ctx.globalAlpha=dim?.42:1;ctx.lineJoin='round';   // a being IS a set of the hex's own triangular wedges; WHICH wedges = its class silhouette (see BEING_SHAPE)
-  ctx.fillStyle=col;ctx.strokeStyle=dark;ctx.lineWidth=1.7;
-  for(const k of ks){const a0=(60*k-90)*Math.PI/180,a1=(60*((k+1)%6)-90)*Math.PI/180;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(R*Math.cos(a0),R*Math.sin(a0));ctx.lineTo(R*Math.cos(a1),R*Math.sin(a1));ctx.closePath();ctx.fill();ctx.stroke();}
+function drawTriBeing(col,type,a,dim){const R=HEXR*.95,ks=beingSubs(type,a),dark='#07131f';ctx.save();ctx.globalAlpha=dim?.42:1;ctx.lineJoin='round';   // a being IS a set of the hex's own 12 sub-triangles; WHICH sub-triangles = its class silhouette (see BEING_SHAPE)
+  ctx.fillStyle=col;ctx.strokeStyle=dark;ctx.lineWidth=1.6;
+  for(const t of ks){const p0=subRimPt(R,t),p1=subRimPt(R,(t+1)%12);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.closePath();ctx.fill();ctx.stroke();}
   ctx.fillStyle='rgba(2,8,14,.28)';ctx.beginPath();ctx.arc(0,0,R*.14,0,7);ctx.fill();   // hub so the fan reads as one being, not loose triangles
   const aim=beingAim(type,a);ctx.fillStyle='rgba(190,235,255,.95)';ctx.beginPath();ctx.arc(Math.cos(aim)*R*.62,Math.sin(aim)*R*.62,R*.1,0,7);ctx.fill();   // muzzle pip points out the actual firing direction (a corner or a side)
   const label={sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'}[type]||'';ctx.font=`700 ${Math.max(7,Math.round(HEXR*.3))}px ui-sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2;ctx.strokeStyle='rgba(3,6,12,.85)';ctx.strokeText(label,0,-R*.02);ctx.fillStyle='#fff';ctx.fillText(label,0,-R*.02);ctx.restore();}
@@ -1292,10 +1294,10 @@ function drawShapeSheet(){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle
   const oldR=HEXR;HEXR=40;const a=-Math.PI/2,cl=[['sniper','SNIPER'],['rifle','RIFLE'],['burst','BURST'],['shotgun','SHOTGUN'],['shield','SHIELD']];
   cl.forEach(([t,lbl],i)=>{const x=80+i*150,y=56,sh=BEING_SHAPE[t];if(!sh)return;
     ctx.save();ctx.translate(x,y);ctx.strokeStyle='rgba(120,215,255,.2)';ctx.lineWidth=1;
-    for(let k=0;k<6;k++){const a0=(60*k-90)*Math.PI/180;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(HEXR*.9*Math.cos(a0),HEXR*.9*Math.sin(a0));ctx.stroke();}
+    for(let j=0;j<12;j++){const p=subRimPt(HEXR*.95,j);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(p.x,p.y);ctx.stroke();}
     drawTriBeing(COLORS[0].c,t,a,false);ctx.restore();
     ctx.fillStyle='#dceaff';ctx.font='700 12px ui-sans-serif';ctx.textAlign='center';ctx.fillText(lbl,x,y+56);
-    ctx.fillStyle=sh.aim==='corner'?'#ffd27a':'#8fdcc0';ctx.font='10px ui-monospace,monospace';ctx.fillText(sh.aim+' ['+sh.w.join(',')+']',x,y+72);});
+    ctx.fillStyle='#8fdcc0';ctx.font='10px ui-monospace,monospace';ctx.fillText('['+sh.w.join(',')+']',x,y+72);});
   HEXR=oldR;ctx.restore();}
 function drawUnit(x,y,col,type,facing,dim,angleOverride,moving,fast){ctx.save();ctx.translate(x,y);const aBe=angleOverride??aimAngle(facing);if(EXP.triShapes){drawTriBeing(col,type,aBe,dim);ctx.restore();return;}ctx.globalAlpha=dim ? .45 : 1;const R=HEXR*.48,a=aBe,dark='#07131f',label={sniper:'SN',rifle:'RF',shotgun:'SG',shield:'SH',burst:'BR'}[type]||'',ux=Math.cos(a),uy=Math.sin(a),px=Math.cos(a+Math.PI/2),py=Math.sin(a+Math.PI/2),swing=(moving?Math.sin(performance.now()/(fast?48:85)):0)*R*(fast?.42:.34);   // little humanoid trooper: legs scissor while moving (faster/wider stride while sprinting), shouldered torso with two arms gripping the weapon out front, helmeted head with a visor glint facing outward
   ctx.strokeStyle=dark;ctx.lineWidth=R*.22;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-R*.13,R*.2);ctx.lineTo(-R*.13+swing,R*.96);ctx.moveTo(R*.13,R*.2);ctx.lineTo(R*.13-swing,R*.96);ctx.stroke();
