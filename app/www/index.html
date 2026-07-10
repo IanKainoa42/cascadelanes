@@ -430,7 +430,7 @@ function renderExpPanel(){const host=document.getElementById('expBody');if(!host
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],units=[],flag=null,S=null;
 let pickups=[];
 let reachMap=new Map(),hoverHex=-1,_selLaneSet=new Set(),pathDrag=false,dragPath=[],down=null,downUnit=false,downUnitIndex=-1,pivotPoint=null,busy=false,fx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
-let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false},eventLog=[],lastEventSeen='';   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
+let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false},_rehostT=0,_hostEpoch=0,eventLog=[],lastEventSeen='';   // _rehostT lives OUTSIDE mp: mpHostCode->mpLeave rebuilds the mp object, and a throttle stored on it got wiped every attempt -> 1/sec rehost hammering that collided with its own previous broker registration (perpetual unavailable-id)   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
 let wizStep=1,_dockSig='',cameraMode='team',_camNow=null;   // shell/dock render state; cameraMode defaults to squad focus, with a menu toggle for full-map reads. _camNow = the eased on-screen camera that glides toward viewCamera()'s target
 let overlapCache={key:'',hexes:[]};
 
@@ -1452,7 +1452,7 @@ function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;update
   if(mp.active){const nowL=performance.now();if(nowL-(mp._liveT||0)>=1000){mp._liveT=nowL;   // LIVENESS on WALL CLOCK (never frame-dt: a throttled tab or dropped-frame device must not starve its own pings and get reaped while healthy)
     if(mp.isHost){for(const c of mp.conns.slice())if(nowL-(c._lastRecv||nowL)>MP_HOST_STALE){try{c.close();}catch(e){}mpDrop(c);}
       if(mp.peer&&mp.peer.disconnected&&!mp.peer.destroyed)try{mp.peer.reconnect();}catch(e){}
-      if(mp.peer&&mp.peer.destroyed&&mp.roomCode&&mp.hostOpen)mpHostCode(mp.roomCode,true);}   // peer died outright (long suspend): re-claim the same room code so the joiners' auto-rejoins land
+      if(mp.peer&&mp.peer.destroyed&&mp.roomCode&&nowL-_rehostT>5000){_rehostT=nowL;mpHostCode(mp.roomCode,true);}}   // peer died outright (long suspend): re-claim the same room code so the joiners' auto-rejoins land. KEEPS retrying every 4s -- the old gate on mp.hostOpen disarmed after ONE failed attempt (the broker holds the dead id for a while -> unavailable-id -> peer destroyed with hostOpen still false), leaving the room permanently dead while every guest timed out
     else{const c0=mp.conns[0];if(c0&&c0.open&&nowL-(mp._pingT||0)>=2000){mp._pingT=nowL;try{c0.send({t:'ping'});}catch(e){}}
       if(mp.peer&&mp.peer.disconnected&&!mp.peer.destroyed)try{mp.peer.reconnect();}catch(e){}
       if(nowL-(mp.lastRecv||nowL)>MP_JOIN_STALE)mpRejoin();}}}
@@ -1541,8 +1541,9 @@ function mpHostReceive(conn,msg){
 function mpHost(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
   mpHostCode(Math.random().toString(36).slice(2,6).toUpperCase(),false);}
 const PEER_OPTS={host:'0.peerjs.com',port:443,secure:true,path:'/'};   // FORCE secure WSS to the broker -- inside the native app the page scheme isn't https:, so PeerJS would otherwise fall back to ws:// which iOS/macOS App Transport Security blocks ("couldn't reach the room server")
-function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;if(rehost)mpSetStatus(`⚠ re-opening room <b>${code}</b>…`);
-  mp.peer=new Peer('clanes-'+code.toLowerCase(),PEER_OPTS);
+function mpRoomId(code,ep){return 'clanes-'+code.toLowerCase()+(ep>0?'-e'+ep:'');}   // ROOM EPOCHS: the public PeerJS broker holds a dead room id essentially forever (verified: unclaimable 100s+ after a clean destroy), so a suspended-and-resumed host can never re-claim its original id. Instead the room lives at epoch N (clanes-code, clanes-code-e1, ...) and guests probe all epochs when (re)joining. Same 4-letter code for the humans.
+function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;if(!rehost)_hostEpoch=0;if(rehost)mpSetStatus(`⚠ re-opening room <b>${code}</b>…`);
+  mp.peer=new Peer(mpRoomId(code,_hostEpoch),PEER_OPTS);
   mp.peer.on('open',()=>{mp.roomCode=code;mp.hostOpen=true;mpSetStatus(`Hosting — code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b>. Up to ${settings.players-1} can join.${mpPublicHint(code)}`);mpShowRoom(true);
     if(rehost){chatSys(`Room ${code} re-opened — waiting for players to rejoin.`);return;}   // a REHOST (dead peer after a long suspend) keeps the current board/seats and just re-claims the room id
     settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);closeMpSheet();closeSheet();setScreen('battle');});   // hosting drops you straight onto the battlefield; Battle setup stays in the ⋯ menu
@@ -1554,31 +1555,41 @@ function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0
     conn.on('data',msg=>{mpNoteRecv(conn);mpHostReceive(conn,msg);});
     conn.on('close',()=>mpDrop(conn));conn.on('error',()=>mpDrop(conn));});
   mp.peer.on('disconnected',()=>{try{mp.peer.reconnect();}catch(e){}});   // broker blip: re-attach quietly (live data channels don't need it, but rejoins do)
-  mp.peer.on('error',e=>{const t=e&&e.type||'connection error';mpSetStatus(mp.hostOpen?('⚠ '+t):`⚠ couldn't reach the room server (${t}). Check your connection, then tap Host to try again.`);});}
+  mp.peer.on('error',e=>{const t=e&&e.type||'connection error';
+    if(t==='unavailable-id'){_hostEpoch=(_hostEpoch+1)%10;mpSetStatus(`⚠ room id busy — rotating to a fresh channel (${code})…`);return;}   // the broker won't give our old id back -> hop to the next epoch; the 5s healer retries with it and guests probe every epoch on rejoin
+    mpSetStatus(mp.hostOpen?('⚠ '+t):`⚠ couldn't reach the room server (${t}). Check your connection, then tap Host to try again.`);});}
 function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
   const code=(document.getElementById('mpCode').value||'').trim();if(!code){mpSetStatus('Enter a room code first.');return;}
   mpJoinCode(code,false);}
-function mpJoinCode(code,rejoin){const tries=rejoin?(mp._rejoinTries||0):0;mpLeave(true,rejoin);mp.active=true;mp.isHost=false;mp.roomCode=code;mp._rejoinTries=tries;mp.lastRecv=performance.now();   // each (re)join attempt gets one full staleness window before the next retry can fire
+function mpJoinCode(code,rejoin){const tries=rejoin?(mp._rejoinTries||0):0,rt0=rejoin?mp._rejoinT0:null;mpLeave(true,rejoin);mp.active=true;mp.isHost=false;mp.roomCode=code;mp._rejoinTries=tries;mp._rejoinT0=rt0;mp.lastRecv=performance.now();   // each (re)join attempt gets one full staleness window before the next retry can fire; the rejoin clock survives the reset like the try counter does
   mp.peer=new Peer(PEER_OPTS);
-  mp.peer.on('open',()=>{const conn=mp.peer.connect('clanes-'+code.toLowerCase(),{reliable:true});
-    conn.on('open',()=>{mp.conns=[conn];mp.lastRecv=performance.now();mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);});
-    conn.on('data',msg=>{mpNoteRecv(conn);
-      if(msg.t==='assign'){mp.myTeam=msg.team;mp._rejoinTries=0;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>. Chat is in the top-right bubble.`);if(rejoin)chatSys('Reconnected.');else{closeMpSheet();closeSheet();}setScreen('battle');}
+  mp.peer.on('open',()=>{const cands=[];   // probe EVERY room epoch (see mpRoomId) -- a resumed host may live on -e1/-e2/... because the broker never freed its old id. First epoch that answers wins.
+    for(let ep=0;ep<=5;ep++){const conn=mp.peer.connect(mpRoomId(code,ep),{reliable:true});cands.push(conn);
+    conn.on('open',()=>{if(mp.conns.length){try{conn.close();}catch(e){}return;}
+      mp.conns=[conn];mp.lastRecv=performance.now();mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);for(const c of cands)if(c!==conn&&c!==mp.conns[0])try{c.close();}catch(e){}});
+    conn.on('data',msg=>{if(mp.conns[0]!==conn)return;mpNoteRecv(conn);
+      if(msg.t==='assign'){mp.myTeam=msg.team;mp._rejoinTries=0;mp._rejoinT0=null;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>. Chat is in the top-right bubble.`);if(rejoin)chatSys('Reconnected.');else{closeMpSheet();closeSheet();}setScreen('battle');}
       else if(msg.t==='state')mpApply(msg.snap);
       else if(msg.t==='chat')chatReceive(msg.team,msg.text);
-      else if(msg.t==='full'){mpSetStatus(rejoin?'⚠ seat not freed yet — retrying…':'Room is full.');}});
-    conn.on('close',()=>{if(mp.conns[0]===conn)mpRejoin();});conn.on('error',()=>{if(mp.conns[0]===conn)mpRejoin();});});   // a dropped pipe is a REJOIN attempt, not an exit — the host reaps the old seat and hands it back
-  mp.peer.on('error',e=>{mpSetStatus('⚠ '+(e&&e.type==='peer-unavailable'?(rejoin?`room ${code} not answering — will retry…`:'no room with that code'):(e&&e.type||'error')));});}
+      else if(msg.t==='full'){mpSetStatus(rejoin?'⚠ seat not freed yet — retrying…':'Room is full.');}
+      else if(msg.t==='away'){mpSetStatus('Host switched apps — holding your seat, waiting for them to return…');chatSys('Host switched apps — waiting…');}});   // the host's pagehide heads-up: show WHY the room went quiet instead of a scary connection error
+    conn.on('close',()=>{if(mp.conns[0]===conn)mpRejoin();});conn.on('error',()=>{if(mp.conns[0]===conn)mpRejoin();});}   // a dropped pipe is a REJOIN attempt, not an exit — the host reaps the old seat and hands it back
+    setTimeout(()=>{if(!mp.conns.length&&mp.active&&!mp.isHost&&!rejoin)mpSetStatus('No room with that code answered.');},9000);});   // fresh joins get a clear verdict once every epoch probe has had time to fail
+  mp.peer.on('error',e=>{if(e&&e.type==='peer-unavailable')return;mpSetStatus('⚠ '+(e&&e.type||'error'));});}   // peer-unavailable is EXPECTED noise now: most epoch probes point at ids that don't exist
 const MP_JOIN_STALE=6000,MP_HOST_STALE=9000;   // no host snapshot for 6s / no joiner ping for 9s = the link is dead, whatever conn.open claims
 function mpNoteRecv(conn){const t=performance.now();mp.lastRecv=t;if(conn)conn._lastRecv=t;}
+const MP_REJOIN_MAX_MS=120000;   // how long a guest keeps its seat warm while the host is away (backgrounded app, locked phone) before giving up. iOS suspends the host webview INSTANTLY on app-switch -- the old 3-try (~24s) cap booted every guest whenever the host so much as checked a text.
 function mpRejoin(){if(!mp.active||mp.isHost||mp._rejoining)return;const code=mp.roomCode;if(!code)return;
+  const nowR=performance.now();if(!mp._rejoinT0)mp._rejoinT0=nowR;
   mp._rejoinTries=(mp._rejoinTries||0)+1;
-  if(mp._rejoinTries>3){chatSys('Could not reconnect after 3 tries — room left automatically.');mpLeave(true,true);newGame();mpSetStatus('⚠ Lost the host — the room was left automatically so local play isn\'t stuck. Host or join again any time.');return;}   // a guest that gives up used to just sit in a permanent mp.active=true/isHost=false zombie state -- which silently blocks newGame() ("Only the host can start a new game") and the tbEndTurn/tbStartTurn local-resolution paths, i.e. turns stop auto-advancing with no visible cause. Actually leave so local single-device play (and a future host/join) works immediately again.
-  mpSetStatus(`⚠ connection lost — rejoining <b>${code}</b> (try ${mp._rejoinTries}/3)…`);if(mp._rejoinTries===1)chatSys('Connection lost — rejoining…');
+  if(nowR-mp._rejoinT0>MP_REJOIN_MAX_MS){chatSys('Host has been gone over 2 minutes — room left automatically.');mpLeave(true,true);newGame();mpSetStatus('⚠ Lost the host — the room was left automatically so local play isn\'t stuck. Host or join again any time.');return;}   // still time-boxed: a guest that never gives up would sit in a permanent mp.active zombie state that silently blocks newGame() and the tb local-resolution paths. 2 minutes of patience, then a clean exit.
+  const leftS=Math.max(0,Math.ceil((MP_REJOIN_MAX_MS-(nowR-mp._rejoinT0))/1000));
+  mpSetStatus(`⚠ host away — holding your seat in <b>${code}</b>, reconnecting… (${leftS}s before auto-leave)`);if(mp._rejoinTries===1)chatSys('Connection lost — the host may have switched apps. Holding your seat…');
   mp._rejoining=true;try{mpJoinCode(code,true);}finally{mp._rejoining=false;}}
-function mpResume(){if(!mp.active)return;const t=performance.now();mp.lastRecv=t;mp.liveMs=0;for(const c of mp.conns)c._lastRecv=t;}   // waking from a lock/suspend: reset every liveness clock — a dead link re-trips detection within seconds, a live one just carries on
+function mpResume(){if(!mp.active)return;if(!mp.isHost&&!(mp.conns[0]&&mp.conns[0].open))return;const t=performance.now();mp.lastRecv=t;mp.liveMs=0;for(const c of mp.conns)c._lastRecv=t;}   // waking from a lock/suspend: reset every liveness clock — a dead link re-trips detection within seconds, a live one just carries on. A guest with NO adopted pipe skips the reset: refreshing lastRecv there just postponed its own rejoin every time the app regained focus
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mpResume();});
 window.addEventListener('pageshow',mpResume);
+window.addEventListener('pagehide',()=>{if(mp.active&&mp.isHost)try{mpSendAll({t:'away'});}catch(e){}});   // best-effort heads-up to guests as the host backgrounds -- they show "host switched apps" instead of a scary connection error
 function mpDrop(conn){const i=mp.conns.indexOf(conn);if(i<0)return;mp.conns.splice(i,1);const team=conn._team;
   if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI. Code <b>${mp.roomCode}</b>.${mpPublicHint(mp.roomCode)}`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
 function mpLeave(silent,keepChat){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false};mpShowRoom(false);if(!keepChat){const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';}if(!silent){mpSetStatus('Left the room.');newGame();}}
