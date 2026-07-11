@@ -798,7 +798,7 @@ function chipWallAlong(fromHex,toHex){const a=centers[fromHex],b=centers[toHex];
 function knockBack(ti,fromHex){const u=units[ti];if(!u||!u.alive||fromHex==null||!centers[fromHex])return;let dest=-1,bd=hexDistance(u.hex,fromHex);for(const h of adj[u.hex]){if(!canStand(h,ti)||cells[h].wall||fallenRing(h))continue;const d=hexDistance(h,fromHex);if(d>bd){bd=d;dest=h;}}if(dest<0)return;/* push to the standable neighbor FARTHEST from the shooter -- the old dirToward/hexShift pair mixed 12-step aim dirs into a 6-dir table and silently no-opped on half the angles */u.lastHex=u.hex;u.animFrom=u.hex;u.hex=dest;u.animTo=dest;u.animT0=performance.now();u.animDur=200;u.moveCooldown=Math.max(u.moveCooldown||0,240);u.order=[];u.userOrder=false;fx.push({hex:dest,t:performance.now(),col:'#ffb26a'});}   // SUPPRESS pushback: shoved one hex directly away from the shooter
 function shardGraze(s){const sh=units[s.shooter];if(!sh||s.weapon==='zomboid')return;const A=centers[s.from],B=centers[s.to];if(!A||!B)return;
   const th=Math.atan2(B.y-A.y,B.x-A.x),L=Math.hypot(B.x-A.x,B.y-A.y)||1,f=((Math.floor((th*180/Math.PI+90)/30)%12)+12)%12,stepN=Math.max(2,Math.ceil(L/(HEXR*.8))),seen=new Set();let k=0;
-  for(let i=1;i<=stepN;i++){const d=L*i/stepN,h=nearestHex(A.x+Math.cos(th)*d,A.y+Math.sin(th)*d);if(h<0||h===s.from||seen.has(h))continue;seen.add(h);const lit=shardPattern(s.weapon,f,k);k++;
+  for(let i=1;i<=stepN;i++){const d=L*i/stepN,h=nearestHex(A.x+Math.cos(th)*d,A.y+Math.sin(th)*d);if(h<0||h===s.from||seen.has(h))continue;seen.add(h);const hc=centers[h],sIn=shardIdxOf(Math.atan2(A.y-hc.y,A.x-hc.x)),sOut=(h===s.to)?shardIdxOf(th):shardIdxOf(Math.atan2(B.y-hc.y,B.x-hc.x)),lit=shardPattern(s.weapon,sIn,sOut,k);k++;
     const v=unitAt(h);if(!v||!v.alive||(v.grazeCd||0)>0)continue;const vi=units.indexOf(v);if(vi===s.shooter||allyOf(v.team)===allyOf(sh.team))continue;if(vi===s.target&&s.hit)continue;
     const body=v.horde?lit:beingSubs(v.type,v.faceAngle??aimAngle(v.facing),v.hand==='L'),litSet=new Set(lit);let o=0;for(const t of body)if(litSet.has(t))o++;if(o<=0)continue;
     const g=Math.min(3,Math.ceil(o/3));v.grazeCd=450;lastEvent=`${COLORS[sh.team].n} ${WEAP[sh.type].label}'s beam clips ${COLORS[v.team].n} ${v.horde?'Zomboid':WEAP[v.type].label} — ${o} shard${o===1?'':'s'} lit.`;damageUnit(vi,s.shooter,g,{fromHex:s.from,toHex:h});}}   /* SHARD GRAZE (Ian): standing where a beam paints the ground is not free -- every lit shard that overlaps a shard YOUR BODY occupies counts, ~3 overlapped shards = 1 damage (max 3). Slim silhouettes thread between the stripes, a shield wall eats the wash; allies never clip (beams pass through your own squad); grazeCd keeps one volley = one graze */
@@ -1454,7 +1454,7 @@ function drawShardSheet(){ctx.save();ctx.setTransform(1,0,0,1,0,0);const H=308;c
     for(let k=0;k<6;k++){const x=160+k*104;ctx.save();ctx.translate(x,y);
       ctx.strokeStyle='rgba(120,215,255,.16)';ctx.lineWidth=1;for(let j=0;j<12;j++){const p=subRimPt(r,j);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(p.x,p.y);ctx.stroke();}
       hexPath(0,0,r);ctx.strokeStyle='rgba(160,210,255,.3)';ctx.stroke();
-      for(const s2 of shardPattern(t,f,k)){const p1=subRimPt(r,s2),p2=subRimPt(r,s2+1),fl=.55+.45*Math.abs(Math.sin(now/34+k*2.1+s2*1.7));ctx.globalAlpha=.5*fl;ctx.fillStyle='#7de8ff';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.closePath();ctx.fill();ctx.globalAlpha=.9*fl;ctx.strokeStyle='#7de8ff';ctx.lineWidth=1;ctx.stroke();}
+      for(const s2 of shardPattern(t,9,f,k)){const p1=subRimPt(r,s2),p2=subRimPt(r,s2+1),fl=.55+.45*Math.abs(Math.sin(now/34+k*2.1+s2*1.7));ctx.globalAlpha=.5*fl;ctx.fillStyle='#7de8ff';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.closePath();ctx.fill();ctx.globalAlpha=.9*fl;ctx.strokeStyle='#7de8ff';ctx.lineWidth=1;ctx.stroke();}
       ctx.globalAlpha=1;ctx.restore();}});
   ctx.fillStyle='#9fb3d9';ctx.font='11px ui-sans-serif';ctx.textAlign='left';ctx.fillText('SHARD FIRE — lit shards per hex along the lane, muzzle side → downrange →',160,H-12);ctx.textAlign='left';ctx.restore();}
 function drawShapeSheet(){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(11,16,32,.95)';ctx.fillRect(0,0,CW,150);ctx.strokeStyle='rgba(120,215,255,.15)';ctx.strokeRect(0,0,CW,150);   // tuning overlay: every class silhouette facing up, with its aim mode + wedge offsets
@@ -1496,13 +1496,14 @@ function drawOrderAndFocus(u,sel){const c=unitRenderPos(u);
     ctx.save();ctx.strokeStyle='rgba(255,45,45,.9)';ctx.lineWidth=.8;ctx.lineCap='round';ctx.shadowColor='rgba(255,40,40,.8)';ctx.shadowBlur=5;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(f.x,f.y);ctx.stroke();
     ctx.fillStyle='rgba(255,70,60,.95)';ctx.beginPath();ctx.arc(f.x,f.y,1.8,0,7);ctx.fill();ctx.restore();}}
 function drawCohesionLinks(vis){if(!S)return;ctx.save();ctx.lineWidth=1;ctx.setLineDash([1,5]);for(let i=0;i<units.length;i++){const a=units[i];if(!a.alive||!isMyTeam(a.team)||!vis.has(a.hex))continue;for(let j=i+1;j<units.length;j++){const b=units[j];if(!b.alive||allyOf(a.team)!==allyOf(b.team)||!vis.has(b.hex)||hexDistance(a.hex,b.hex)>2)continue;const ca=unitRenderPos(a),cb=unitRenderPos(b);ctx.strokeStyle=hexA(COLORS[a.team].c,hexDistance(a.hex,b.hex)===1?.22:.1);ctx.beginPath();ctx.moveTo(ca.x,ca.y);ctx.lineTo(cb.x,cb.y);ctx.stroke();}}ctx.restore();}
-function shardPattern(weapon,f,k){const m=x=>((x%12)+12)%12;
-  if(weapon==='sniper')return[f,m(f+6)];   /* thin filament straight through */
-  if(weapon==='rifle')return[f,m(f+1),m(f+6),m(f+7)];   /* solid two-shard beam */
-  if(weapon==='burst')return k%2?[m(f+1),m(f+7)]:[m(f-1),m(f+5)];   /* alternating twin stripes -- the zigzag reads as lightning */
-  if(weapon==='shotgun'){const w=Math.min(3,1+(k>>1)),out=[];for(let o=-w;o<=w;o++)out.push(m(f+o),m(f+6+o));return out;}   /* widening fan */
-  if(weapon==='shield'){const out=[];for(let o=-2;o<=2;o++)out.push(m(f+o),m(f+6+o));return out;}   /* short full-width wash */
-  return[f,m(f+6)];}
+function shardIdxOf(a){return ((Math.floor((a*180/Math.PI+90)/30)%12)+12)%12;}   /* which of the 12 sub-triangles contains this world angle */
+function shardPattern(weapon,sIn,sOut,k){const m=x=>((x%12)+12)%12,out=[];   /* sIn/sOut = the shards the beam actually ENTERS and EXITS this hex through -- computed per hex from the real ray, so diagonal shots trace true instead of snapping to one 30-degree axis (Ian) */
+  if(weapon==='sniper')return[sIn,sOut];   /* thin filament straight through */
+  if(weapon==='rifle')return[sIn,m(sIn+1),sOut,m(sOut+1)];   /* solid two-shard beam */
+  if(weapon==='burst')return k%2?[m(sIn+1),m(sOut+1)]:[m(sIn-1),m(sOut-1)];   /* alternating twin stripes -- the zigzag reads as lightning */
+  if(weapon==='shotgun'){const w=Math.min(3,1+(k>>1));for(let o=-w;o<=w;o++)out.push(m(sIn+o),m(sOut+o));return out;}   /* widening fan */
+  if(weapon==='shield'){for(let o=-2;o<=2;o++)out.push(m(sIn+o),m(sOut+o));return out;}   /* short full-width wash */
+  return[sIn,sOut];}
 function drawShardFire(now){if(!shotFx.length)return;ctx.save();ctx.globalCompositeOperation='lighter';
   for(const s of shotFx){if(s.weapon==='zomboid')continue;const age=now-s.t-(s.delay||0),tm=s.travelMs||300;if(age<0||age>tm+430)continue;const A=centers[s.from],B=centers[s.to];if(!A||!B)continue;
     const th=Math.atan2(B.y-A.y,B.x-A.x),L=Math.hypot(B.x-A.x,B.y-A.y)||1,front=Math.min(1,age/tm)*L,f=((Math.floor((th*180/Math.PI+90)/30)%12)+12)%12;
@@ -1510,7 +1511,8 @@ function drawShardFire(now){if(!shotFx.length)return;ctx.save();ctx.globalCompos
     for(let i=1;i<=stepN;i++){const d=L*i/stepN;if(d>front)break;const h=nearestHex(A.x+Math.cos(th)*d,A.y+Math.sin(th)*d);if(h<0||h===s.from||seen.has(h))continue;seen.add(h);
       const post=age-tm*(d/L),fade=Math.max(0,1-post/430);if(fade<=0){k++;continue;}
       const c=centers[h],col=EXP.plasmaArt?'#5effc8':s.col;
-      const boost=EXP.shardOnly?1.5:1;for(const t of shardPattern(s.weapon,f,k)){const p1=subRimPt(HEXR-4,t),p2=subRimPt(HEXR-4,t+1),fl=.55+.45*Math.abs(Math.sin(now/34+h*2.13+t*1.71));
+      const sIn=shardIdxOf(Math.atan2(A.y-c.y,A.x-c.x)),sOut=(h===s.to)?shardIdxOf(th):shardIdxOf(Math.atan2(B.y-c.y,B.x-c.x));
+      const boost=EXP.shardOnly?1.5:1;for(const t of shardPattern(s.weapon,sIn,sOut,k)){const p1=subRimPt(HEXR-4,t),p2=subRimPt(HEXR-4,t+1),fl=.55+.45*Math.abs(Math.sin(now/34+h*2.13+t*1.71));
         ctx.globalAlpha=Math.min(1,.32*fade*fl*boost);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+p1.x,c.y+p1.y);ctx.lineTo(c.x+p2.x,c.y+p2.y);ctx.closePath();ctx.fill();
         ctx.globalAlpha=Math.min(1,.55*fade*fl*boost);ctx.strokeStyle=col;ctx.lineWidth=EXP.shardOnly?1.4:1;ctx.stroke();}
       k++;}}
