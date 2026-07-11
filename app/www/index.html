@@ -125,11 +125,25 @@
   .res-btns{display:flex;gap:10px;margin-top:4px}
   .res-btns .btn{padding:12px 24px;font-size:14px;border-radius:12px}
   /* ============ bottom sheets (setup wizard + multiplayer) ============ */
-  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(105%);transition:transform .28s ease;background:rgba(15,22,38,.97);border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:10px 16px calc(14px + var(--sab));max-height:80dvh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(105%);transition:transform .28s ease;background:#101728;border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:10px 16px calc(14px + var(--sab));max-height:80dvh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
   .sheet.show{transform:translateY(0)}
+  body.sheet-open .event-feed,body.mp-open .event-feed,body.sheet-open #keyBtn,body.mp-open #keyBtn,body.mp-open #dock{display:none}   /* the paused-status feed was bleeding through the sheets */
+  .wstep{display:flex;gap:4px;align-items:center}
+  .stepchip{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:6px 11px;font:600 10.5px/1 inherit;cursor:pointer;letter-spacing:.04em}
+  .stepchip.active{color:#04121a;background:var(--acc);border-color:var(--acc);font-weight:800}
+  #wizDeployNow{width:100%;margin-top:8px;padding:11px;border-radius:12px;flex:0 0 auto}
+  .mp-blocks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mp-block{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
+  .mp-block>b{font-size:13.5px}.mp-block>span{font-size:11px;color:var(--muted);line-height:1.4;min-height:30px}
+  .mp-block>.btn{width:100%;padding:11px;border-radius:10px}
+  .mp-joinrow{display:flex;gap:7px}.mp-joinrow input{flex:1;min-width:0;width:0}.mp-joinrow .btn{flex:0 0 auto;width:auto;padding:11px 16px}
+  #mpCodeHero{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel2);border:1px solid rgba(94,224,240,.35);border-radius:12px;padding:13px;box-shadow:0 0 18px -8px var(--acc)}
+  #mpCodeHero span{font-size:9.5px;letter-spacing:.16em;color:var(--muted)}
+  #mpCodeHero b{font-size:30px;letter-spacing:.3em;color:var(--acc);text-indent:.3em;line-height:1.1}
+  @media (max-width:430px){.mp-blocks{grid-template-columns:1fr}.mp-block>span{min-height:0}}
   .grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:2px auto 10px;flex:0 0 auto}
   .sheet-head{display:flex;align-items:center;gap:10px}
-  .sheet-head h3{margin:0;font-size:15px;flex:1}
+  .sheet-head h3{margin:0;font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wstep{color:var(--muted);font-size:11px;white-space:nowrap}
   .sheet-x,#wizBack{appearance:none;border:1px solid var(--line);background:var(--panel2);color:#cfe0ff;border-radius:9px;width:34px;height:31px;cursor:pointer;font-size:14px;line-height:1;flex:0 0 auto}
   #wizBody,#mpBody{overflow-y:auto;padding:12px 2px 4px;display:flex;flex-direction:column;gap:13px}
@@ -150,13 +164,13 @@
   .mp-status{color:var(--muted);font-size:12.5px}.mp-status b{color:var(--ink)}
   .mp-actions{display:flex;gap:8px;flex-wrap:wrap}
   #mpCode,#mpChatInput{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 9px}
-  #mpCode{width:76px;text-transform:uppercase;font-weight:800;letter-spacing:.12em;text-align:center}
-  .chat-panel{position:absolute;right:calc(10px + var(--sar));top:calc(76px + var(--sat));z-index:21;display:none;width:min(280px,calc(100vw - 20px - var(--sal) - var(--sar)));background:rgba(8,12,24,.78);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}   // narrower + more see-through than before -- the squad-fit camera also keeps troopers out from underneath it entirely (cameraFrame), this just softens the part of the board it still visually sits on
+  #mpCode{text-transform:uppercase;font-weight:800;letter-spacing:.18em;text-align:center;font-size:16px}
+  .chat-panel{position:absolute;right:calc(10px + var(--sar));top:calc(76px + var(--sat));z-index:21;display:none;width:min(320px,calc(100vw - 20px - var(--sal) - var(--sar)));background:rgba(9,13,26,.92);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}   /* the squad-fit camera keeps troopers out from underneath the panel (cameraFrame). NEVER use double-slash comments in this file -- in CSS they swallow the NEXT rule (this one ate .chat-panel.show and the chat could not open at all) */
   .chat-panel.show{display:block}
   .chat-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.chat-head b{flex:1;font-size:12.5px}
-  .chat-log{max-height:150px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
-  .chat-log .chat-msg b{margin-right:5px}.chat-log .chat-sys{color:var(--muted);font-style:italic}
-  .chat-row{display:flex;gap:6px;margin-top:6px}.chat-row input{flex:1}
+  .chat-log{max-height:min(240px,34dvh);min-height:88px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:5px}
+  .chat-log .chat-msg b{margin-right:6px;color:var(--acc)}.chat-log .chat-sys{color:var(--muted);font-style:italic}
+  .chat-row{display:flex;gap:7px;margin-top:8px}.chat-row input{flex:1;min-width:0;padding:10px 11px}.chat-row .btn{padding:10px 15px}
   /* ============ overlays: menu + rules ============ */
   .wait-veil{position:absolute;inset:0;z-index:11;display:none;align-items:flex-start;justify-content:center;background:transparent;pointer-events:none;transition:opacity .2s}   /* NOT your turn: notice only. The board stays lit and pointer-events pass through so sequential off-turn sight setting remains live. */
   .wait-veil.show{display:flex}
@@ -283,6 +297,7 @@
   <div id="wizBody"></div>
   <div class="rule-card" id="ruleSummary" style="display:none"></div>
   <button class="btn" id="wizNext">Continue</button>
+  <button class="btn ghost" id="wizDeployNow" style="display:none">Deploy now ▶</button>
 </div>
 
 <!-- ===================== MULTIPLAYER sheet ===================== -->
@@ -290,14 +305,13 @@
   <div class="grab"></div>
   <div class="sheet-head"><h3>Multiplayer</h3><button class="sheet-x" id="mpClose" aria-label="Close">✕</button></div>
   <div id="mpBody">
-    <div class="wrow" id="mpSetup">
-      <button class="btn" id="mpHostBtn">Host game</button>
-      <input id="mpCode" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <button class="btn ghost" id="mpJoinBtn">Join</button>
-      <button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button>
+    <div class="mp-blocks" id="mpSetup">
+      <div class="mp-block"><b>⬢ Host a room</b><span>Start a room and get a 4-letter code to share.</span><button class="btn" id="mpHostBtn">HOST GAME</button></div>
+      <div class="mp-block"><b>◌ Join a room</b><span>Enter the code your friend sent you.</span><div class="mp-joinrow"><input id="mpCode" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn ghost" id="mpJoinBtn">JOIN</button></div></div>
     </div>
-    <div class="mp-actions"><button class="btn ghost" id="mpCopyInviteBtn" style="display:none">Copy invite</button></div>
-    <div id="mpStatus" class="mp-status">Multiplayer needs both players on the same public game URL. Host a room, then share the code.</div>
+    <div id="mpCodeHero" style="display:none"><span>ROOM CODE — SHARE THIS</span><b id="mpCodeHeroCode">—</b></div>
+    <div class="mp-actions"><button class="btn ghost" id="mpCopyInviteBtn" style="display:none">Copy invite</button><button class="btn ghost" id="mpChatOpenBtn" style="display:none">💬 Room chat</button><button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button></div>
+    <div id="mpStatus" class="mp-status">Play a friend over the internet — host a room, send them the 4-letter code, they join from the same app.</div>
   </div>
 </div>
 
@@ -1208,10 +1222,10 @@ function setScreen(name){document.body.dataset.screen=name;
   if(name==='home'){if(S&&!S.over&&rt.phase==='combat'&&rt.running&&(!mp.active||mp.isHost))toggleRun(false);   // stepping out mid-battle pauses the sim (host/local only -- a peer's board keeps streaming from the host)
     const rc=document.getElementById('resumeChip');if(rc){const on=S&&!S.over&&rt.wave>0;rc.style.display=on?'':'none';if(on)rc.textContent=`RESUME BATTLE · WAVE ${rt.wave}`;}}}
 function startFlow(step){setScreen('battle');if(mp.active&&!mp.isHost)return;openSheet(step);}   // joiners never see the wizard -- their battle streams from the host
-function openSheet(step){if(S&&S.over&&(!mp.active||mp.isHost))newGame();wizStep=step||1;document.body.classList.add('sheet-open');document.getElementById('setupSheet').classList.add('show');renderWizard();updatePhaseUI();}   // configuring after a finished battle starts from a fresh board -- otherwise the results screen lingers behind the sheet
+function openSheet(step){closeMpSheet();if(S&&S.over&&(!mp.active||mp.isHost))newGame();wizStep=step||1;document.body.classList.add('sheet-open');document.getElementById('setupSheet').classList.add('show');renderWizard();updatePhaseUI();}   /* sheets are EXCLUSIVE -- opening setup dismisses multiplayer (they used to stack on top of each other) */   // configuring after a finished battle starts from a fresh board -- otherwise the results screen lingers behind the sheet
 function closeSheet(){document.body.classList.remove('sheet-open');document.getElementById('setupSheet').classList.remove('show');updatePhaseUI();}
-function openMpSheet(){document.getElementById('mpSheet').classList.add('show');}
-function closeMpSheet(){document.getElementById('mpSheet').classList.remove('show');}
+function openMpSheet(){closeSheet();document.body.classList.add('mp-open');document.getElementById('mpSheet').classList.add('show');}
+function closeMpSheet(){document.body.classList.remove('mp-open');document.getElementById('mpSheet').classList.remove('show');}
 function openChatPanel(){if(!mp.active){openMpSheet();return;}const p=document.getElementById('mpChatPanel');if(p)p.classList.add('show');const b=document.getElementById('chatBtn');if(b)b.classList.remove('has-unread');}
 function closeChatPanel(){const p=document.getElementById('mpChatPanel');if(p)p.classList.remove('show');}
 function showOverlay(id,on){if(id==='rulesOverlay'&&on)renderStatsRef();document.getElementById(id).classList.toggle('show',!!on);}
@@ -1240,6 +1254,8 @@ function initShell(){
   on('wizNext',()=>{if(WIZ[wizStep-1].deploy){newGame();closeSheet();}else{wizStep++;renderWizard();}});
   on('wizBack',()=>{if(wizStep>1){wizStep--;renderWizard();}});
   on('wizClose',closeSheet);
+  on('wizDeployNow',()=>{newGame();closeSheet();});
+  on('mpChatOpenBtn',()=>{closeMpSheet();openChatPanel();});
   on('pass',()=>toggleRun());
   on('readyBtn',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
   regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
@@ -1283,8 +1299,9 @@ const CARD_SUBS={'1v1':'duel','3-ffa':'free-for-all','4-ffa':'free-for-all','6-f
 function applySetupChange(rerender){markAll();renderRuleSummary();newGame();if(rerender)renderWizard();}   // every wizard change regenerates the board behind the sheet -- the dimmed battlefield IS the live preview
 function renderWizard(){const st=WIZ[wizStep-1];if(!st)return;
   document.getElementById('wizTitle').textContent=st.title;
-  document.getElementById('wizStep').textContent=`step ${wizStep} / ${WIZ.length}`;
+  const stepEl=document.getElementById('wizStep');stepEl.innerHTML='';['Format','Squad','Arena'].forEach((nm,ix)=>{const b=document.createElement('button');b.type='button';b.className='stepchip'+(ix+1===wizStep?' active':'');b.textContent=nm;b.addEventListener('click',()=>{wizStep=ix+1;renderWizard();});stepEl.appendChild(b);});   /* tappable step chips replace the passive "step 1 / 3" -- jump straight to any step */
   document.getElementById('wizBack').style.visibility=wizStep>1?'visible':'hidden';
+  const dn=document.getElementById('wizDeployNow');if(dn)dn.style.display=st.deploy?'none':'';
   const body=document.getElementById('wizBody');body.innerHTML='';
   for(const key of st.groups){const cfg=CONTROL_GROUPS.find(g=>g.key===key)||ADVANCED_GROUPS.find(g=>g.key===key);if(!cfg)continue;
     if(cfg.when&&!cfg.when())continue;   // TB-only toggles (turn style, activation cap) hide when not in turn-based
@@ -1305,7 +1322,7 @@ function renderWizard(){const st=WIZ[wizStep-1];if(!st)return;
       group.appendChild(seg);body.appendChild(group);}}
   if(st.seats){const sr=document.createElement('div');sr.className='wrow';const lab=document.createElement('label');lab.textContent='Seats';sr.appendChild(lab);
     const row=document.createElement('div');row.className='seat-row';row.id='seats';sr.appendChild(row);body.appendChild(sr);renderSeats();}
-  ruleSummary.style.display=st.deploy?'':'none';
+  ruleSummary.style.display='';   /* the live "what am I building" summary shows on every step now, not just the last */
   document.getElementById('wizNext').textContent=st.deploy?'DEPLOY':'Continue';
   markAll();renderRuleSummary();}
 function markAll(){document.querySelectorAll('[data-group]').forEach(seg=>{const k=seg.dataset.group;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('active',String(settings[k])===b.dataset.v));});}
@@ -1585,7 +1602,7 @@ function mpSetStatus(h){const el=document.getElementById('mpStatus');if(el)el.in
 function mpIsLocalPage(){const h=location.hostname;return location.protocol==='file:'||!h||h==='localhost'||h==='127.0.0.1'||h==='::1'||h.endsWith('.local');}
 function mpPublicHint(code){return mpIsLocalPage()?`<br><b>Link issue:</b> this page is local, so a friend on another network cannot open this URL. Put the game on a public HTTPS page, then share room code <b>${code}</b>.`:`<br>Use <b>Copy invite</b> to send a join link, or share room code <b>${code}</b>.`;}
 function mpInviteUrl(code){const u=new URL(location.href);u.searchParams.set('room',code.toUpperCase());return u.href;}
-function mpShowRoom(on){const ids=['mpLeaveBtn','mpCopyInviteBtn'],hideIds=['mpHostBtn','mpJoinBtn','mpCode'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const cb=document.getElementById('chatBtn');if(cb){cb.style.display=on?'inline-flex':'none';if(!on)cb.classList.remove('has-unread');}if(!on)closeChatPanel();renderLiveIndicator();}   // in a room, the battle HUD grows a corner chat button; host/join stays in the multiplayer sheet
+function mpShowRoom(on){const hero=document.getElementById('mpCodeHero');if(hero){hero.style.display=(on&&mp.roomCode)?'':'none';const cc=document.getElementById('mpCodeHeroCode');if(cc)cc.textContent=(mp.roomCode||'—').toUpperCase();}const ids=['mpLeaveBtn','mpCopyInviteBtn','mpChatOpenBtn'],hideIds=['mpSetup'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const cb=document.getElementById('chatBtn');if(cb){cb.style.display=on?'inline-flex':'none';if(!on)cb.classList.remove('has-unread');}if(!on)closeChatPanel();renderLiveIndicator();}   // in a room, the battle HUD grows a corner chat button; host/join stays in the multiplayer sheet
 function copyText(text){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');return Promise.resolve();}catch(e){return Promise.reject(e);}finally{ta.remove();}}
 function copyInvite(){if(!mp.roomCode){mpSetStatus('Host or join a room first.');return;}const code=mp.roomCode.toUpperCase(),local=mpIsLocalPage(),text=local?code:mpInviteUrl(code);copyText(text).then(()=>mpSetStatus(local?`Copied room code <b>${code}</b>. This page is local, so send them a public game URL separately.`:`Copied invite link for room <b>${code}</b>.`)).catch(()=>mpSetStatus(local?`Room code: <b>${code}</b>. This local page URL will not work for someone else.`:`Invite link: <b>${escapeHtml(text)}</b>`));}
 function roomFromUrl(){try{const v=new URL(location.href).searchParams.get('room');return v?String(v).trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4):'';}catch(e){return'';}}
