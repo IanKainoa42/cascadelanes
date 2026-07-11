@@ -4,3 +4,4 @@
 # Local Netlify folder
 app/ios/
 app/node_modules/
+.learnings/
