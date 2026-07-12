@@ -393,7 +393,7 @@
 </style>
 <script>
 const RTC_OK=typeof RTCPeerConnection!=='undefined';   /* Apple ships NO WebRTC in WKWebView when an iOS app runs on a Mac (Designed-for-iPad AND Catalyst) -- confirmed empirically: the PeerConnection feature isn't even registered in that WebKit slice, so no flag can enable it. When false, multiplayer hands the player off to the browser deploy instead of dying with "browser-incompatible". */
-const WEB_PLAY_URL='https://cascadeian.netlify.app/lanes';
+const WEB_PLAY_URL='https://iankainoa42.github.io/cascadeian/lanes/';   /* GitHub Pages -- Netlify free-tier credits ran dry (account-wide deploy block), Pages hosts the same build; rooms are name-based so every URL joins the same matches */
 const COLORS=[{n:'Cyan',c:'#00f0ff'},{n:'Rose',c:'#ff3d7f'},{n:'Amber',c:'#ffc400'},{n:'Violet',c:'#b26bff'},{n:'Emerald',c:'#00ff9d'},{n:'Coral',c:'#ff7a2d'}];   /* NEON pass (Ian): every team color pushed to full saturation so shard-light reads radioactive against the dark purple board */
 const FORMATS={'1v1':{np:2,ally:[0,1]},'3-ffa':{np:3,ally:[0,1,2]},'4-ffa':{np:4,ally:[0,1,2,3]},'3v3':{np:6,ally:[0,0,0,1,1,1]},'6-ffa':{np:6,ally:[0,1,2,3,4,5]},'zomboids':{np:3,ally:[0,0,1]}};   // ZOMBOIDS: teams 0+1 are the allied human squads (host + co-op guest), team 2 is the horde
 /* ===================== ZOMBOIDS — endless horde survival. Melee-only zomboids pour in from the board edges, funnel through your barricades, and scale forever. Score = waves survived. ===================== */
