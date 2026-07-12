@@ -1,0 +1,7 @@
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/lanes"
+  to = "/lanes.html"
+  status = 200
