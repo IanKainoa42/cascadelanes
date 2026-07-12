@@ -102,3 +102,6 @@ Codex committed the shape-sheet port editor (outer dot ring) but the port was co
 
 ## 2026-07-12 — Port carries the laser + the eyes
 Ian's mock: the red sight laser should leave the amber rim point, and "wherever their muzzle port is, is where their vision should stem from." Done: the sight laser now originates at `muzzlePt` (falls back to center with no port); the tri-being pip becomes an AMBER nub riding the rim at the port facet when bent (pale-blue facing pip when straight); `sightRadius` passes the port as the vision origin, so a bent barrel genuinely peeks around the wall the body hides behind — measured: port 3 reveals 3 hexes the center can't see, port 9 reveals 5, each losing some on its own blind side (periscope trade, not a free buff). 500-tick ported combat sim clean.
+
+## 2026-07-12 — TestFlight build 58
+Uploaded (fastlane ship_upload, Xcode 26.6 stable, /usr/bin-first PATH). Carries everything since 57: triangle-beings graduation, Ian's authored art defaults, flashlight wall shadow + impact-only blossom, wingman purple shoulder pip, and the complete muzzle port (editable dot ring, amber rim nub, shot + laser + vision from the port). Per Ian's standing note — the Mac WebRTC incompatibility is resolved via the WEB_PLAY_URL handoff to GitHub Pages (live), so the gate was clear.
