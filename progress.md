@@ -141,3 +141,6 @@ Ian: "I don't want it to wash both sides — a right-handed shooter should wash 
 
 ## 2026-07-13 — Beams zip
 Ian: "the lightning is too much... cut in half, like four times. A shot you can barely even process." Wiggle amplitudes quartered (sniper .022R → burst .085R, class ratios kept), afterglow cut 520→170ms — the beam is now a fast crack of light that snaps out.
+
+## 2026-07-13 — Camera actually zooms on the squad
+Ian (iPhone): "why is it zoomed out so far?" Root cause: team-camera zoom framed each trooper's POTENTIAL weapon reach — a sniper's range-8 bubble is wider than the canvas, so min(fw/w,fh/h) pinned z to 1 forever and the tall phone canvas just showed empty board. Zoom now: squad POSITIONS always fill the frame up to 2x (facing-free bounds, no jitter); reach framing only ever zooms further OUT, never blocks zooming in; camera centers on the squad itself instead of the reach bbox (which dragged the view toward wherever the longest gun pointed). Verified at 390×844: z=2.0, squad framed large, whole screen is the fight.
