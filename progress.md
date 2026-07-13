@@ -150,3 +150,6 @@ Ian's reset moment: "it's gotten away from maneuver and angles... becoming like 
 
 ## 2026-07-13 — Bullet time: jolt then float
 Ian: "start fast... the first two hexes are fast, then it starts floating, coasting even slower than whatever you just made." Flight is now two-phase: 95ms/hex for the first 2 hexes (the muzzle crack), then 340ms/hex float (slower than the previous 250 coast). One shared easing curve (shotFrac) drives both the bolt tracer and the electric beam so the jolt-then-float is a single motion. Point-blank stays snappy (d1=205ms), a 6-hex shot hangs for 1.7s with the knee visible at exactly 2 hexes.
+
+## 2026-07-13 — Star Wars bolts, lightning retired
+Ian: "I don't want these lightning bolts... I do want laser beams, like little short beams, like Star Wars." The jagged electric lane now draws ONLY in shards-only mode (where the lane is the shot); in normal play the classic tracers carry everything, cut down to short bright dashes (segment capped at ~1.15 HEXR instead of 2.45) — blaster bolts floating through bullet time.
