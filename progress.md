@@ -123,3 +123,6 @@ Ian: armor should be "extra defense, and as they break off you get more and more
 
 ## 2026-07-12 — Eye line pivots at the port
 Ian: "not range, but angle of view, your eye line." The cone's DIRECTION already followed the facing and LOS rays already left the port, but the cone GATE (in-arc test in coverageInfo) and spotting (LOS keep/lose + off-axis spot penalty) still measured angles from the hex center. Both now pivot at the muzzle port when one exists: coverageInfo judges in/out-of-arc from the port point, and updateSpotting's eye (visibleFraction origin + angle penalty) sits there too. Verified: a side port shifts the coverage fan by one arc-edge hex toward/away from the bend (open field), with the wall-corner cases already covered by the earlier LOS wiring. No-port path unchanged (falls back to the cached hexAngle).
+
+## 2026-07-12 — TestFlight build 59
+Uploaded. Over 58: sheet composition rework (72px rows, auto-rotated 60°/90° proof columns), shard armor v2 (plates as a decaying layer over core HP, through-damage where stripped, ghost plates keep the silhouette readable), per-shot impact-blossom rotation, flip-sides ⇄ order, shardOnly de-baked (bolts default), eye line (cone gate + spotting) pivoting at the muzzle port.
