@@ -1128,7 +1128,7 @@ cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),wasDraw=pathD
   const su=S.sel!=null?units[S.sel]:null;if(!su||!isMyTeam(su.team)){renderStatus();return;}
   if(rtWatchPick===S.sel){rtWatchPick=null;const gu=units[S.sel];if(gu)gu.suppressing=false;orderLook(S.sel,up);renderStatus();return;}   // armed GUARD: this tap pins the trooper's line of sight on the lane (normal fire), then disarms
   if(rtSuppressPick===S.sel){rtSuppressPick=null;const su=units[S.sel];if(su&&(su.supCoolMs||0)<=0){orderLook(S.sel,up);su.suppressing=true;su.supActiveMs=0;}else if(su)lastEvent='Suppress is recharging.';renderStatus();return;}   // armed SUPPRESS: pin the lane, go loud (2x fire / -40% acc / 50% pushback) for 10s -- blocked while recharging
-  const h=nearestHexWithin(up.x,up.y,HEXR);if(h<0){renderStatus();return;}
+  const h=nearestHexWithin(up.x,up.y,HEXR);if(h<0){orderLook(S.sel,up);renderStatus();return;}   /* click landed in the gap between hex centers: don't swallow it -- still swing the eyeball/lane toward where you tapped (orderLook works from pixels, no hex needed). Ian: "at least move the eyeball." */
   if(S.selGroup&&S.selGroup.length>1){groupMove(h);return;}                  // a box-selected group -> tap the board to send them all
   if(cells[h].wall&&adj[su.hex].includes(h)){orderPush(S.sel,h);return;}     // TAP an adjacent wall -> shoulder it forward
   if(reachMap.has(h)){orderMove(S.sel,reachMap.get(h));return;}              // TAP green surround -> immediate walk
