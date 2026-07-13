@@ -948,16 +948,16 @@ function tryNotice(ui,dt){const u=units[ui];if(!u||!u.alive||u.horde)return;   /
     if(u.sprinting)need*=2.2;else if(isMoving(u))need*=1.6;if(e.horde)need*=.35;   // a groaning zomboid announces itself -- noticed ~3x faster than a trained soldier
     u.spotAcc[i]=(u.spotAcc[i]||0)+dt;
     if(u.spotAcc[i]>=need){u.seen.add(i);delete u.spotAcc[i];}
-    if(u.seen.has(i)&&d<=(e.horde?AUTO_ENGAGE_R+2:AUTO_ENGAGE_R)&&d<bd){bd=d;best=i;bh=eh;bfrac=partial;}}
+    if(u.seen.has(i)&&d<=(e.horde?R+2:R)&&d<bd){bd=d;best=i;bh=eh;bfrac=partial;}}   /* ENGAGE AT WEAPON RANGE (Ian): a trooper turns to fire on any enemy it has actually SEEN within its real range (R = max(AUTO_ENGAGE_R, weapon range)) -- was capped at 3 hexes, so ranged classes spotted a distant lone enemy but never rotated the last few degrees to shoot it, only firing when the player moved and the geometry happened to line up */
   const manualLane=u.focusSource==='user';
   if(!manualLane&&u.watch==null){
-    if(best<0)for(const i of u.seen){const e=units[i];if(!e||!e.alive)continue;const eh=losHex(e),d=hexDistance(me,eh),partial=targetExposureInfo(u,eh).fraction||1;if(d<=AUTO_ENGAGE_R&&d<bd){bd=d;best=i;bh=eh;bfrac=partial;}}
+    if(best<0)for(const i of u.seen){const e=units[i];if(!e||!e.alive)continue;const eh=losHex(e),d=hexDistance(me,eh),partial=targetExposureInfo(u,eh).fraction||1;if(d<=R&&d<bd){bd=d;best=i;bh=eh;bfrac=partial;}}
     if(best>=0){u.watch=best;setUnitFocus(u,bh);u.focusSource='auto';u.facing=dirToward(u.hex,bh);u.aimSettle=AIM_SETTLE_MS*(braced(u)?.5:1)*partialSightMul(bfrac);}}
   if(u.watch==null&&u.focusSource!=='user'&&isHumanTeam(u.team)&&!isMoving(u)&&(!u.order||u.order.length<2))restingScan(u,dt);else if(u.scan)u.scan.refresh=0;}
 function autoTrack(ui){const u=units[ui];if(!u||!u.alive||u.watch==null)return;const w=units[u.watch];   // eyes stay on a noticed enemy while it stays visible -- no re-spotting while tracking
   if(!w||!w.alive||allyOf(w.team)===allyOf(u.team)){u.watch=null;return;}
-  const me=losHex(u),eh=losHex(w),d=hexDistance(me,eh);
-  if(d>AUTO_ENGAGE_R+1||visibleFraction(me,eh,ui)<=0){u.watch=null;return;}   // broke line of sight (or slipped well out of range): they must be noticed again
+  const me=losHex(u),eh=losHex(w),d=hexDistance(me,eh),R=Math.max(AUTO_ENGAGE_R,WEAP[u.type].range||0);
+  if(d>R+1||visibleFraction(me,eh,ui)<=0){u.watch=null;return;}   /* broke line of sight (or slipped past weapon range): they must be noticed again -- retention now matches weapon range, not the old fixed 3-hex melee radius */
   if(u.focusSource==='user')return;
   if(u.focus!==eh){setUnitFocus(u,eh);u.focusSource='auto';u.facing=dirToward(u.hex,eh);}}
 function autoFireAll(){for(let i=0;i<units.length;i++)autoTrack(i);for(let i=0;i<units.length;i++)triggerFire(i);}
