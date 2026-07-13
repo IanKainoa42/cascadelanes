@@ -221,3 +221,7 @@ Standing-rule harvest before TestFlight: baked Ian's live device settings as new
 - BODY_ART: baked his reshaped silhouettes for ALL 5 classes (near-full armor coverage + deliberate weak-angle gaps + ports f: sniper 11, rifle 9, burst 10, shotgun 1, shield 1). Single |s keys.
 - SHARD_ART shotgun: baked his edit. Others unchanged.
 - EXP: shardArmor already default-on (matches his hsl_exp). No change.
+
+## Fix: core-kill stalemate — front-ARC window (Ian: "after armor's gone, impossible to kill, staring at each other", 2026-07-13)
+Root cause: the kill required the EXACT incoming facet to be open, but with near-full-coverage silhouettes + the victim re-facing on every hit, that one facet kept getting re-covered — head-on fights never resolved even as armor "looked" gone. (Static face-off worked in 2 shots; the dynamic re-facing was the killer.)
+Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEFORE this shot cracks anything). If ANY of the 3 is breached, the bolt can reach the core: kc = weapon accuracy × coreHitMul, FLOORED at .15 so an open guard reliably dies. On no-kill it still cracks the struck shards (widening the front). Verified: a fully-armored victim re-facing the shooter each shot now dies in 2-5 shots at 0.4 accuracy (was >60 / stalemate). Flanking an already-open side stays faster. NOTE: TF61 shipped with the OLD stalemate code; this fix is on sim/localhost/main — offer TF62.
