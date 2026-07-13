@@ -153,3 +153,6 @@ Ian: "start fast... the first two hexes are fast, then it starts floating, coast
 
 ## 2026-07-13 — Star Wars bolts, lightning retired
 Ian: "I don't want these lightning bolts... I do want laser beams, like little short beams, like Star Wars." The jagged electric lane now draws ONLY in shards-only mode (where the lane is the shot); in normal play the classic tracers carry everything, cut down to short bright dashes (segment capped at ~1.15 HEXR instead of 2.45) — blaster bolts floating through bullet time.
+
+## 2026-07-13 — 🎛 Feel Dials
+Ian: "give me a bunch of settings to tweak, and I'll tell you which ones I want." New live slider section at the bottom of the Experiments panel (TUNE, hsl_tune localStorage, applied instantly, ↺ reset): Bolt length (default 1 hex radius — his "no longer than one hex"), Jolt speed (ms/hex before the knee), Float speed (ms/hex after), Knee (hexes of fast flight), Camera zoom cap (default backed off 2.0→1.6 — "too zoomed in now"), Trooper pace × (scales every movement clock; tempoMeta decoupled from the scaled tempoMs so preset labels stay right). Constants stay as fallbacks; when Ian settles, bake his numbers into TUNE_DEFAULTS.
