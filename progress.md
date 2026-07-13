@@ -191,3 +191,9 @@ Big combat pivot, all under EXP.shardArmor (default off; Ian plays with it on).
 - AI COMMAND-RATE CAP (TUNE.aiCmdMs default 500, slider "AI command gap" 100-1500): AI re-tasks one unit per team per aiCmdMs instead of the whole squad at once every THINK_MS. Its units already never sprint (slower than the player's); the edge was command bandwidth. Idle units commanded first; issued<=3/tick; budget clamped.
 - Board: added 3XL (N=11) option.
 - STILL TODO (told Ian): box-select + keyboard multi-command; shotgun splatter (thin bolts); armor-thickness dial (hits per shard). SHARD_ART v3 patterns are now moot for damage (core-kill is angle-based) but still drive the litM break-spread + sheet.
+
+## Hit-stagger + wall-crush (Ian, 2026-07-13)
+- ANY hit now adds +250ms to the victim's fire cooldown (getting hit staggers your next shot -- "slows your cooldown a little", not a full stun; the surprise/flank stun is still the big one).
+- WALL CRUSH: shoving a wall onto an enemy now cracks the armor plates on the struck side (facing the wall) and SHOVES them one hex back (stun + shake); if there's no open hex to shove them into, they're SMASHED (captureUnit kill). Replaces the old "wall shatters, enemy just stunned in place". Never an ally. Verified: 6 plates broke + shoved + stunned + pusher took the hex; trapped => kill.
+- CONFIRMED (no code change) Ian's model clarification: all shards (plate AND body) break when hit at whatever angle the bolt arrives (front/back symmetric); a hit that reaches the center through an open facet = core/HP hit = death. That's exactly the v4 core-kill build.
+- Noted, not changed (Ian ambivalent): pushing a wall that won't move secretly reveals a hidden enemy behind it -- he "kind of likes it, not sure". Left as-is.
