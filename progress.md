@@ -135,3 +135,6 @@ Ian: patterns "spread across everywhere... should be narrow... beams of electric
 
 ## 2026-07-13 — TestFlight build 60
 Uploaded. Over 59: stripped troopers take plain bolt damage, arc = union of body + port lines, electric-beam shard visuals, portrait canvas fills the whole iPhone screen.
+
+## 2026-07-13 — Seam rule by handedness + armor-shatter flash + one shared beam walk
+Ian: "I don't want it to wash both sides — a right-handed shooter should wash the left [flank] on the seam, lefty the right." Digging in exposed that the old per-function ray walks never truly washed both sides anyway: nearestHex fp-tie-broke every seam vertex to one arbitrary flank. Fixed properly with ONE shared walk, `beamHexes` (graze, armor pattern, and paint all consume it, so rule and visual can never diverge): on a corner-line seam a forbidden-flank sample HOPS across to the hand's side — righty washes the LEFT row, lefty the RIGHT, flip sides to choose which row you cut past a corner. Verified: seam walk righty = left flanks only, lefty = right flanks only, clean lanes hand-identical, target always reached, wall shadow preserved. Also per Ian: armor shattering is now unmissable — each broken plate flashes WHITE then blows outward as a fading RED shard riding the trooper (plateFx, 560ms), for both pattern breaks and bite/reflect tears.
