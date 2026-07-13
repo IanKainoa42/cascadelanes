@@ -214,3 +214,10 @@ Big combat pivot, all under EXP.shardArmor (default off; Ian plays with it on).
 - SHOTGUN SPLATTER: each pellet now fans out — mz origin offset + new shotFx `sp` (endpoint perpendicular spread), so the 3 pellets leave the muzzle and land at -0.6R/0/+0.6R across the target = several thin bolts at once. Bolts thinned (tk ×0.5 for shotgun). sp added to fireAt(...,sp) + shotFx + MP snapshot (restore uses {...s}). Verified: fireAt stores sp, pellet fan math correct.
 - ARMOR-THICKNESS DIAL: new TUNE.armorBreak (default 1.0, "Plate break / hit" slider 0.15-1). Each struck plate now breaks with probability armorBreak instead of always — lower = thicker armor (several hits to open a lane). Verified: ~6 plates/hit at 1.0, ~1.6 at 0.25. Applied in the core-kill break loop.
 - Both remaining TODOs from the session are now DONE.
+
+## TestFlight harvest + ship (2026-07-13)
+Standing-rule harvest before TestFlight: baked Ian's live device settings as new defaults.
+- TUNE_DEFAULTS: boltLen 0.7, joltMs 50, floatMs 760, joltHexes 1, zoomMax 1.4, moveMul 0.8 (aiCmdMs/coreHitMul/armorBreak unchanged). His floaty-fast feel.
+- BODY_ART: baked his reshaped silhouettes for ALL 5 classes (near-full armor coverage + deliberate weak-angle gaps + ports f: sniper 11, rifle 9, burst 10, shotgun 1, shield 1). Single |s keys.
+- SHARD_ART shotgun: baked his edit. Others unchanged.
+- EXP: shardArmor already default-on (matches his hsl_exp). No change.
