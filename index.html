@@ -195,25 +195,35 @@
   body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
   .btn,.seg button,.icon-btn,.wcard,.home-nav button,.dchip,.dcycle{touch-action:manipulation}
   #branchLink{display:none}
-  /* ============ phone landscape: side dock (game-boy layout) — board takes the height, controls ride the right flank ============ */
-  @media (orientation:landscape) and (max-height:520px){
-    #dock{left:auto;right:0;top:0;bottom:0;flex-direction:column;align-items:stretch;width:calc(144px + var(--sar));
+  /* ============ phone/iPad landscape: side dock right under thumb — board takes the height, controls ride the right flank (or left) ============ */
+  @media (orientation:landscape){
+    #dock{left:auto;right:0;top:0;bottom:0;flex-direction:column;align-items:stretch;width:calc(168px + var(--sar));
       padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) 8px;
-      border-top:none;border-left:1px solid rgba(255,255,255,.12);overflow-x:hidden;overflow-y:auto;gap:6px}
+      border-top:none;border-left:1px solid rgba(255,255,255,.12);border-right:none;overflow-x:hidden;overflow-y:auto;gap:6px}
+    body.dock-left #dock{left:0;right:auto;width:calc(168px + var(--sal));
+      padding:calc(8px + var(--sat)) 8px calc(8px + var(--sab)) calc(8px + var(--sal));
+      border-left:none;border-right:1px solid rgba(255,255,255,.12)}
     .dchip{min-height:38px}
     .dchip.sel{flex-wrap:wrap;row-gap:4px}
     .ddetail{white-space:normal;line-height:1.35}
-    #dock>button.dcycle{margin-left:0;width:100%;min-height:38px}
+    #dock>button.dcycle, #dock>button.dock-action{margin-left:0;width:100%;min-height:36px;flex-shrink:0}
     #dock>button.dcycle:first-of-type{margin-top:auto}
-    .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(144px + var(--sar))}
-    canvas{width:min(calc(100vw - 150px - var(--sar) - var(--sal)),calc((100dvh - 12px - var(--sab) - var(--sat)) * 800 / 760))}
-    #scorePod{right:calc(152px + var(--sar));top:calc(10px + var(--sat))}
-    .chat-panel,.chat-toast{right:calc(152px + var(--sar));top:calc(58px + var(--sat))}
-    #menuOverlay .menu-card{margin-top:calc(58px + var(--sat));margin-right:calc(152px + var(--sar))}
+    .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(168px + var(--sar));padding-left:calc(8px + var(--sal))}
+    body.dock-left .stage{padding-right:calc(8px + var(--sar));padding-left:calc(168px + var(--sal))}
+    canvas{width:100%;height:100%;max-width:none;max-height:none}
+    #scorePod{right:calc(176px + var(--sar));top:calc(10px + var(--sat))}
+    body.dock-left #scorePod{right:calc(12px + var(--sar));left:auto;top:calc(10px + var(--sat))}
+    .chat-panel,.chat-toast{right:calc(176px + var(--sar));top:calc(58px + var(--sat))}
+    body.dock-left .chat-panel, body.dock-left .chat-toast{right:calc(12px + var(--sar));left:auto;top:calc(58px + var(--sat))}
+    #menuOverlay .menu-card{margin-top:calc(58px + var(--sat));margin-right:calc(176px + var(--sar))}
+    body.dock-left #menuOverlay .menu-card{margin-right:calc(12px + var(--sar));margin-left:calc(176px + var(--sal))}
     .event-feed{bottom:calc(8px + var(--sab));width:min(44vw,360px)}
-    #keyBtn{right:calc(152px + var(--sar));bottom:calc(8px + var(--sab))}
-    #keyCard{right:calc(152px + var(--sar));bottom:calc(46px + var(--sab))}
-    #setupBanner{top:calc(64px + var(--sat));bottom:auto;left:calc(10px + var(--sal));right:calc(152px + var(--sar));transform:none;max-width:none}
+    #keyBtn{right:calc(176px + var(--sar));bottom:calc(8px + var(--sab))}
+    body.dock-left #keyBtn{right:calc(12px + var(--sar));left:auto}
+    #keyCard{right:calc(176px + var(--sar));bottom:calc(46px + var(--sab))}
+    body.dock-left #keyCard{right:calc(12px + var(--sar));left:auto}
+    #setupBanner{top:calc(64px + var(--sat));bottom:auto;left:calc(10px + var(--sal));right:calc(176px + var(--sar));transform:none;max-width:none}
+    body.dock-left #setupBanner{left:calc(176px + var(--sal));right:calc(10px + var(--sar))}
   }
 </style>
 <script src="peerjs.min.js"></script>
@@ -406,7 +416,7 @@ function zWaveSpec(w){return{count:Math.min(64,4+3*w),hp:1+Math.floor(w/3),stepM
 const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
 const WEAP={zomboid:{label:'Zomboid',range:0,cone:0,baseHit:0,falloff:0,reload:99999,move:3},sniper:{label:'Sniper',range:8,cone:26,baseHit:.92,falloff:.075,reload:2600,move:2},rifle:{label:'Rifle',range:7,cone:44,baseHit:.9,falloff:.11,reload:1000,move:3},shotgun:{label:'Shotgun',range:5,cone:72,baseHit:.96,falloff:.28,reload:1700,pellets:3,move:4},shield:{label:'Shield',range:4,cone:60,baseHit:.72,falloff:.2,reload:800,move:3},burst:{label:'Burst',range:7,cone:36,baseHit:.84,falloff:.12,reload:2000,pellets:4,move:4},mortar:{label:'Mortar',range:9,cone:36,baseHit:.88,falloff:.06,reload:3200,move:2,splash:2,arc:true}};   // pellets = the burst count; mortar = high-arc slow shell over walls with 2-hex splash zone   // sniper reloads much slower than the rest and fumbles up close -- its edge is long range (sweet spot ~7-8), not a knife fight. shotgun/burst spray `pellets` rounds per trigger pull, each independently resolved against whichever enemies are in cone. shield: faster reload + better base accuracy than before (was the worst by far on both) -- its identity is reliability up close, not raw output
 const UNIT_HP={sniper:3,rifle:4,shotgun:4,shield:6,burst:4,mortar:3,zomboid:2};   // shield bumped to 6 -- it's a mobile barrier that eats enemy fire. zomboid HP is overridden per-wave at spawn.
-const HIT_TABLE={sniper:[29,29,14,18,28,42,58,34],rifle:[20,30,21,68,20,50,8],shotgun:[42,38,18,8,6],shield:[36,34,20,8],burst:[20,24,42,30,24,9,10],mortar:[25,25,20,30,45,60,75,80,65]};   // CHECKERBOARD pass (Ian, from the live DPS matrix): burst owns odd ranges (1/3/5/7), rifle owns evens (2/4/6) -- rifle DPS .40/.60/.42/.68/.20/.50 across 1-6. Floors lifted so nobody is helpless: sniper ~.10 DPS point-blank, shotgun ~.10 at 5, shield .55/.25/.10 at 2/3/4. Hit% here is DPS-derived (damage steps make raw hit% look jagged; DPS is the tuned surface)
+const HIT_TABLE={sniper:[22,22,12,16,26,38,54,42],rifle:[18,26,20,38,18,34,8],shotgun:[52,32,14,6,4],shield:[32,28,16,6],burst:[18,22,36,26,20,8,8],mortar:[20,20,18,28,42,56,70,76,62]};   // SUSTAINED FIREFIGHT pass (Ian 2026-07-14): mid-range spikes flattened so cover and positioning win fights, not raw alpha -- rifle 4-hex dropped 68->38%, burst 3-hex dropped 42->36%; sniper long-range (7-8) stays high (54/42) and improves near max; shotgun gets bigger point-blank punch (52%) but falls off sharper (only 4% at max); mortar unchanged shape. Net: every weapon still has a clear sweet spot but you need bracing/cover to land shots reliably -- a fight in the open at range is dangerous but not a coin-flip kill. Hit% here is DPS-derived (damage steps make raw hit% look jagged; DPS is the tuned surface)
 const SQUAD_PRESETS={   // pick your loadout, mirroring Squad's loadout selector -- Standard is the default 7-trooper roster, Trio is a small elite fireteam (sniper/shotgun/burst, Rainbow Six-style), Fireteam is a 5-trooper middle ground
   standard:[{type:'rifle',x:-.62,y:1},{type:'shotgun',x:.62,y:1},{type:'sniper',x:-1.18,y:0},{type:'shield',x:0,y:0},{type:'rifle',x:1.18,y:0},{type:'burst',x:-.62,y:-1},{type:'mortar',x:.62,y:-1}],
   trio:[{type:'sniper',x:0,y:.9},{type:'shotgun',x:-.8,y:-.4},{type:'burst',x:.8,y:-.4}],
@@ -430,12 +440,43 @@ const CONTROL_GROUPS=[
 ];
 const ADVANCED_GROUPS=[{key:'explosions',label:'Blast knockback',options:[['off','Off'],['on','On']]},{key:'autoaim',label:'Aiming',options:[['auto','Auto'],['manual','Manual']]},{key:'autoEvade',label:'Auto-evade',options:[['on','On'],['off','Off']]},{key:'shotclock',label:'Shot clock',options:[['off','Off'],['15','15s'],['30','30s'],['60','60s']],when:()=>settings.mode==='turns'},{key:'autoReady',label:'Auto-ready',options:[['on','On'],['off','Off']],when:()=>settings.mode==='turns'}];
 const DEFAULT_TEMPO=3000,DEFAULT_BOARD=8,TEMPO_META={1800:{name:'fast',dots:3},2400:{name:'normal',dots:2},3000:{name:'slow',dots:1},3600:{name:'tactical',dots:1}};
-let CW=800,CH=760,cx=400,cy=380;   /* logical canvas -- WIDTH is fixed at 800 (sheets + tap math design to it) but HEIGHT adapts to the screen at boot: a portrait iPhone gets a TALL canvas so the board + camera use the whole screen instead of a letterboxed square (Ian: "why is the zoom not using the entire screen... really small on the iPhone") */
-(function(){const cvEl=document.getElementById('cv');if(!cvEl)return;const stW=window.innerWidth||800,stH=(window.innerHeight||760)-58,ar=stW/Math.max(1,stH);
-  if(ar<CW/CH){CH=Math.max(760,Math.min(1750,Math.round(CW/ar)));cy=Math.round(CH/2);cvEl.height=CH;
-    cvEl.style.width=`min(100vw, calc((100dvh - 58px - var(--sab) - var(--sat)) * ${CW} / ${CH}))`;}})();   /* landscape/desktop untouched; on rotation the boot shape sticks until next launch */
-const MOVERANGE=3,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=110,TRAVEL_FAST_MS=95,TRAVEL_PER_HEX_MS=340,AUTO_ENGAGE_R=3,/* BULLET TIME (Ian): rounds JOLT off the barrel -- the first two hexes fly fast (95ms/hex) -- then the shot starts FLOATING and coasts at 340ms/hex, slower than anything before it. Fast-then-float reads as a muzzle crack that hangs in the air; and since a shot only lands if the target is still on that hex at arrival, the float phase is a visible, walkable dodge window. Movement beats reflexes */SPOT_BASE_MS=320,SPOT_ANGLE_MS=1500,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=15,COMMAND_DRAG_THRESHOLD=22,FACE_TURN_RATE=Math.PI/640,REACT_DELAY_MS=350,EYE_TURN_MS=500;   // WALL_HP was tripled so ordinary walls take real sustained fire before breaking. FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
-let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:DEFAULT_BOARD,tempo:DEFAULT_TEMPO,walls:'plenty',explosions:'off',autoaim:'auto',autoEvade:'off',shotclock:'30',autoReady:'on',mode:'realtime',tbStyle:'seq',tbActivate:'4',moveReach:'3',seats:[false,true,true,true,true,true],customSquad:['sniper','rifle','rifle','shield','burst','shotgun']};
+let CW=800,CH=760,cx=400,cy=380;
+function adaptCanvasResolution(){
+  const cvEl=document.getElementById('cv');if(!cvEl)return;
+  const isLand = window.matchMedia('(orientation: landscape)').matches || window.innerWidth > window.innerHeight;
+  const dockSide = settings.dockSide || 'right';
+  document.body.classList.toggle('dock-left', isLand && dockSide==='left');
+  document.body.classList.toggle('dock-right', !isLand || dockSide==='right');
+  const dockW = isLand ? 168 : 0, dockH = isLand ? 0 : 64;
+  const stW = Math.max(300, window.innerWidth - dockW), stH = Math.max(300, window.innerHeight - dockH);
+  const ar = stW / Math.max(0.1, stH);
+  let newCW = CW, newCH = CH;
+  if(isLand){
+    newCH = 760;
+    newCW = Math.max(800, Math.min(2400, Math.round(newCH * ar)));
+    cvEl.style.width = '100%';
+    cvEl.style.height = '100%';
+  } else {
+    newCW = 800;
+    newCH = Math.max(760, Math.min(1800, Math.round(newCW / ar)));
+    cvEl.style.width = `min(100vw, calc((100dvh - 58px - var(--sab) - var(--sat)) * ${newCW} / ${newCH}))`;
+    cvEl.style.height = 'auto';
+  }
+  if(cvEl.width !== newCW || cvEl.height !== newCH){
+    CW = newCW; CH = newCH;
+    cx = Math.round(CW / 2); cy = Math.round(CH / 2);
+    cvEl.width = CW; cvEl.height = CH;
+    if(typeof layout === 'function' && typeof N !== 'undefined' && N){ layout(); }
+    if(typeof refreshReach === 'function' && typeof S !== 'undefined' && S){ refreshReach(); }
+    if(typeof draw === 'function'){ draw(); }
+  }
+}
+window.addEventListener('resize', adaptCanvasResolution);
+window.addEventListener('orientationchange', ()=>setTimeout(adaptCanvasResolution, 120));
+const MOVERANGE=3,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=110,TRAVEL_FAST_MS=95,TRAVEL_PER_HEX_MS=340,AUTO_ENGAGE_R=3,SPOT_BASE_MS=320,SPOT_ANGLE_MS=1500,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=15,COMMAND_DRAG_THRESHOLD=22,FACE_TURN_RATE=Math.PI/640,REACT_DELAY_MS=350,EYE_TURN_MS=500;   /* shared gameplay clocks and direction resolution; keep independent from responsive canvas sizing */
+let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:DEFAULT_BOARD,tempo:DEFAULT_TEMPO,walls:'plenty',explosions:'off',autoaim:'auto',autoEvade:'off',shotclock:'30',autoReady:'on',mode:'realtime',tbStyle:'seq',tbActivate:'4',moveReach:'3',seats:[false,true,true,true,true,true],customSquad:['sniper','rifle','rifle','shield','burst','shotgun'],dockSide:'right'};
+try{const _ds=localStorage.getItem('hsl_dockSide');if(_ds==='left'||_ds==='right')settings.dockSide=_ds;}catch(e){}
+function setDockSide(s){settings.dockSide=s;try{localStorage.setItem('hsl_dockSide',s);}catch(e){}adaptCanvasResolution();if(typeof renderTrooperDock==='function')renderTrooperDock();if(typeof draw==='function')draw();}
 try{const _cs=JSON.parse(localStorage.getItem('hsl_custom')||'null');if(Array.isArray(_cs)&&_cs.length===6&&_cs.every(t=>WEAP[t]&&t!=='zomboid'))settings.customSquad=_cs;}catch(e){}
 function saveCustomSquad(){try{localStorage.setItem('hsl_custom',JSON.stringify(settings.customSquad));}catch(e){}}   // tempo is the march pace in ms/hex. Player-issued moves sprint for the first two hexes at tempo/2, then settle into this march pace.
 /* ===================== EXPERIMENTS — default-OFF sandbox toggles (branch exp/triangle-beings) ===================== */
@@ -558,7 +599,7 @@ function shotLitM(s){const A0=centers[s.from],B=centers[s.to];if(!A0||!B)return 
   return litM;}   /* the being's BODY at 24-shard resolution: each occupied sub-triangle can be just its INNER piece (tucked at the hex heart -- a back-loaded rifle hides its hittable mass behind a wall), just its OUTER rim piece, or both. mir reflects across the fire line (rel r -> 11-r == offset o -> -o-1) */
 function beingSubs(type,a,mir){return beingPieces(type,a,mir).map(p=>p.t);}   /* legacy 12-res view: the sub-triangles with ANY piece present */
 function beingAim(type,a,mir){const sh=beingShape(type),f=sh.fire||0;return rimAngle(facingFacet(a)+(mir?((12-f)%12):f));}   /* real fire direction: out a rim facet (30 deg resolution). mir mirrors the fire bend to the other shoulder on FLIP -- same handedness rule muzzleOff uses, so the cone/laser stay aligned with the eye/port instead of splitting apart when you flip (Ian). */
-function aimAngleOf(u,facing){const raw=facing!=null?aimAngle(facing):(u.aimA!=null&&u.focusSource==='user'?u.aimA:(u.faceAngle??aimAngle(u.facing)));if(!EXP.triShapes)return raw;const f=beingShape(u.type).fire||0;return normAngle(raw+(u.hand==='L'?-1:1)*f*Math.PI/6);}   /* CONTINUOUS AIM / FREE AIM (Ian): analog facing -- the fire lane is continuous faceAngle/aimA plus the class barrel bend (mirrored on flip), avoiding discrete 30-deg jumps inside cones */
+function aimAngleOf(u,facing){if(facing!=null&&facing!==u.facing){const raw=aimAngle(facing);if(!EXP.triShapes)return raw;const f=beingShape(u.type).fire||0;return normAngle(raw+(u.hand==='L'?-1:1)*f*Math.PI/6);}if(u.aimA!=null&&(_draggingAim||EXP.freeAim)&&u.focusSource==='user')return u.aimA;const raw=u.faceAngle??aimAngle(u.facing);if(!EXP.triShapes)return raw;const f=beingShape(u.type).fire||0;return normAngle(raw+(u.hand==='L'?-1:1)*f*Math.PI/6);}   /* CONTINUOUS AIM / FREE AIM (Ian): analog facing -- direct user aim tracks finger exactly, while auto-aim includes class barrel bend */
 function renderExpPanel(){const host=document.getElementById('expBody');if(!host)return;host.innerHTML='';for(const[key,label,desc]of EXP_META){const row=document.createElement('button');row.type='button';row.className='btn ghost';row.style.cssText='display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;width:100%;margin:4px 0';row.innerHTML=`<span><b>${label}</b><br><span style="opacity:.6;font-size:12px">${desc}</span></span><span style="font-size:16px">${EXP[key]?'🟢':'⚪'}</span>`;row.addEventListener('click',()=>{EXP[key]=!EXP[key];saveExp();renderExpPanel();});host.appendChild(row);}
   const hd=document.createElement('div');hd.style.cssText='margin:12px 0 4px;font:700 11px ui-sans-serif;color:#8fdcc0;letter-spacing:.5px';hd.textContent='🎛 FEEL DIALS — live, saved on this device';host.appendChild(hd);
   for(const[key,label,min,max,step,desc]of TUNE_META){const row=document.createElement('div');row.style.cssText='margin:7px 0';
@@ -575,6 +616,10 @@ let simClock=0,reachMap=new Map(),hoverHex=-1,_selLaneSet=new Set(),pathDrag=fal
 let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false},_rehostT=0,_hostEpoch=0,eventLog=[],lastEventSeen='';   // _rehostT lives OUTSIDE mp: mpHostCode->mpLeave rebuilds the mp object, and a throttle stored on it got wiped every attempt -> 1/sec rehost hammering that collided with its own previous broker registration (perpetual unavailable-id)   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
 let wizStep=1,_dockSig='',cameraMode='team',_camNow=null;   // shell/dock render state; cameraMode defaults to squad focus, with a menu toggle for full-map reads. _camNow = the eased on-screen camera that glides toward viewCamera()'s target
 let overlapCache={key:'',hexes:[]};
+const HEX_COS=[0,0.8660254037844386,0.8660254037844387,0,-0.8660254037844386,-0.8660254037844387];
+const HEX_SIN=[-1,-0.5,0.5,1,0.5,-0.5];
+let _bgCanvas=null,_bgCtx=null,_bgDirty=true,_lastShrinkMemo=-1;
+let coreKillFx=[];
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const scoreboard=document.getElementById('scoreboard'),banner=document.getElementById('banner');
@@ -596,7 +641,7 @@ function layout(){coordsG=genCoords(N);coordIndex=new Map();coordsG.forEach((c,i
   HEXR=Math.min((CW-64)/(Math.sqrt(3)*(2*N+1)),(CH-118)/(1.5*2*N+2),42);
   const pts=coordsG.map(([q,r])=>({x:Math.sqrt(3)*HEXR*(q+r/2),y:1.5*HEXR*r}));
   let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;pts.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
-  const ox=cx-(mnx+mxx)/2,oy=cy-(mny+mxy)/2;centers=pts.map(p=>({x:p.x+ox,y:p.y+oy}));boardRad=Math.max(mxx-mnx,mxy-mny)/2+HEXR;}
+  const ox=cx-(mnx+mxx)/2,oy=cy-(mny+mxy)/2;centers=pts.map(p=>({x:p.x+ox,y:p.y+oy}));boardRad=Math.max(mxx-mnx,mxy-mny)/2+HEXR;_bgDirty=true;}
 function nearestHex(x,y){let bi=-1,bd=1e9;for(let i=0;i<centers.length;i++){const d=(centers[i].x-x)**2+(centers[i].y-y)**2;if(d<bd){bd=d;bi=i;}}return bi;}
 function nearestHexWithin(x,y,maxD){const i=nearestHex(x,y);return i>=0&&Math.hypot(centers[i].x-x,centers[i].y-y)<=maxD?i:-1;}
 function unitHexes(u){return [u.hex];}
@@ -719,10 +764,18 @@ function stepCamera(){const t=viewCamera();if(!_camNow){_camNow={z:t.z,x:t.x,y:t
   return _camNow;}
 function activeCamera(){return _camNow||viewCamera();}   // the camera currently on screen -- input hit-testing must invert THIS, not the target, so taps land right mid-glide
 let booms=[],_boomed=new Set(),hitFx=[],plateFx=[],_lastVis=null;
-function drawPlateFx(){if(!plateFx.length)return;const now=performance.now();plateFx=plateFx.filter(p=>now-p.t0<560);if(!plateFx.length)return;ctx.save();   /* ARMOR SHATTER (Ian: "make the shattering more apparent"): each broken plate flashes WHITE, then blows outward as a fading RED shard riding the trooper -- you see exactly WHICH piece just died */
-  for(const p of plateFx){const u=units[p.vi];if(!u)continue;const age=now-p.t0,c=unitRenderPos(u),f=facingFacet(u.faceAngle??aimAngle(u.facing)),oo=u.hand==='L'?(11-p.rel)%12:p.rel,t=((f+oo)%12+12)%12,R=HEXR*.95*(1+(age/560)*.55);
+function drawPlateFx(){if(!plateFx.length&&!coreKillFx.length)return;const now=performance.now();
+  plateFx=plateFx.filter(p=>now-p.t0<560);coreKillFx=coreKillFx.filter(p=>now-p.t0<700);
+  if(coreKillFx.length){ctx.save();
+    for(const p of coreKillFx){const age=now-p.t0,pr=age/700,inv=1-pr,ang=(p.facet*30)*Math.PI/180,rx=Math.cos(ang),ry=Math.sin(ang);
+      ctx.globalAlpha=inv;ctx.strokeStyle=p.cored?'#ffffff':p.col;ctx.lineWidth=p.cored?4.2*inv:2.5*inv;
+      ctx.beginPath();ctx.moveTo(p.x-rx*HEXR*.8,p.y-ry*HEXR*.8);ctx.lineTo(p.x+rx*HEXR*(p.cored?2.4:1.4)*pr,p.y+ry*HEXR*(p.cored?2.4:1.4)*pr);ctx.stroke();
+      if(p.cored){ctx.fillStyle='#00e5ff';ctx.shadowColor='#00e5ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+rx*HEXR*pr*1.8,p.y+ry*HEXR*pr*1.8,3*inv,0,7);ctx.fill();ctx.shadowBlur=0;}}
+    ctx.globalAlpha=1;ctx.restore();}
+  if(!plateFx.length)return;ctx.save();   /* ARMOR SHATTER (Ian: "make the shattering more apparent"): each broken plate flashes WHITE, then blows outward as a fading RED shard riding the trooper -- you see exactly WHICH piece just died */
+  for(const p of plateFx){const u=units[p.vi];if(!u)continue;const age=now-p.t0,c=unitRenderPos(u),f=facingFacet(u.faceAngle??aimAngle(u.facing)),oo=u.hand==='L'?(11-p.rel)%12:p.rel,t=((f+oo)%12+12)%12,pr=age/560,R=HEXR*.95*(1+pr*.75),scatterA=(t*30)*Math.PI/180,sx=c.x+Math.cos(scatterA)*HEXR*.45*pr,sy=c.y+Math.sin(scatterA)*HEXR*.45*pr;
     ctx.globalAlpha=age<120?.95:Math.max(0,.85*(1-(age-120)/440));ctx.fillStyle=age<120?'#ffffff':'#ff5060';ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.2;
-    ctx.beginPath();shardPieceInto(ctx,c,t,R,p.inner);ctx.fill();ctx.stroke();}
+    ctx.beginPath();shardPieceInto(ctx,{x:sx,y:sy},t,R,p.inner);ctx.fill();ctx.stroke();}
   ctx.globalAlpha=1;ctx.restore();}
 function boom(k){const c=centers[k];if(c)booms.push({x:c.x,y:c.y,t:performance.now(),seed:(k%7)+1});}
 function drawHitFx(){const now=performance.now();hitFx=hitFx.filter(m=>now-m.t<900);
@@ -750,8 +803,8 @@ function fallenRing(k){const ring=hexRing(k);if(ring>N-(rt.shrink||0))return tru
 function shrinkArmed(){return rt.phase==='combat'&&(WAVE_MS-rt.phaseMs)<SHRINK_WARN_MS&&N-(rt.shrink||0)>SHRINK_MIN_R&&!zomboidsOn()&&!raidOn();}
 function warnRing(k){return shrinkArmed()&&hexRing(k)===N-(rt.shrink||0);}
 function canStand(h,ui){return h>=0&&!cells[h].wall&&!fallenRing(h)&&!unitAt(h,ui);}
-function setWall(h,wtype=0,hard=false,dmg=0){const c=cells[h];if(!c)return false;c.wall=true;c.wtype=0;c.hard=false;c.dmg=dmg||0;return true;}   // walls are uniform now: one color (wtype 0), never anchored -- every wall is movable & breakable. wtype/hard args kept for call-site compatibility but ignored.
-function clearWall(h){const c=cells[h];if(!c)return;c.wall=false;c.wtype=0;c.dmg=0;c.hard=false;}
+function setWall(h,wtype=0,hard=false,dmg=0){const c=cells[h];if(!c)return false;c.wall=true;c.wtype=0;c.hard=false;c.dmg=dmg||0;_bgDirty=true;return true;}   // walls are uniform now: one color (wtype 0), never anchored -- every wall is movable & breakable. wtype/hard args kept for call-site compatibility but ignored.
+function clearWall(h){const c=cells[h];if(!c)return;c.wall=false;c.wtype=0;c.dmg=0;c.hard=false;_bgDirty=true;}
 function hardWallCount(){return cells.reduce((n,c)=>n+(c.wall&&c.hard?1:0),0);}
 function rtMoveRange(ui){const base=settings.moveReach==='4'?4:MOVERANGE;if(ui==null||!units[ui]||!units[ui].alive)return base;return rtInContact(ui)?Math.min(base,2):base;}   /* realtime command reach: 3 hexes default (2 felt like herding sheep -- Ian), optional 4 with a slower final leg. IN CONTACT: a KNOWN enemy within 3 hexes pins you back to 2-hex moves -- the long dash is for maneuvering, not for lunging into a gunfight. Unseen enemies don't pin (stealth still pays) */
 let _knowMemo={t:0,map:new Map()};
@@ -839,21 +892,22 @@ function isConnectedCluster(hexList){
 }
 function touchesForeignWall(group){return group.some(h=>adj[h].some(k=>cells[k].wall&&!group.includes(k)));}   // reject a placement that would fuse into an existing wall/bunker instead of reading as its own distinct feature
 function placeTeamBunker(t,occ,center){   /* U-shaped defensive spawn nook shielding team from center & flanking line of sight on wave 1 */
-  const hc=homes[t],cc=centers[hc],dx=cx-cc.x,dy=cy-cc.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
-  const teamUnits=units.filter(u=>u.team===t),teamHexes=new Set(teamUnits.map(u=>u.hex));
-  const tryPlace=(distTries,perpTries,sizes)=>{
-    for(const size of sizes)for(const dm of distTries)for(const pm of perpTries){
-      const sx=cc.x+dx/L*HEXR*dm+nx*HEXR*pm,sy=cc.y+dy/L*HEXR*dm+ny*HEXR*pm,seed=nearestHex(sx,sy);
-      if(seed<0||seed===center||occ(seed)||cells[seed].wall||adj[seed].some(occ)||teamHexes.has(seed))continue;
-      const cluster=growCluster(size,center,occ,seed);
-      if(!cluster||cluster.length<size||cluster.some(h=>adj[h].some(occ)||teamHexes.has(h))||touchesForeignWall(cluster))continue;
-      const wtype=Math.random()<.3?1:0,hard=Math.random()<.35;for(const h of cluster)setWall(h,wtype,hard);
-      return cluster.length;}
-    return 0;};
-  const main=tryPlace([1.6,1.4,1.8,2.0,1.2],[0,.6,-.6,1.2,-1.2],[5,4,3]);
-  const flankL=tryPlace([1.5,1.8,2.1],[1.8,2.4,1.3],[3,2,1]);
-  const flankR=tryPlace([1.5,1.8,2.1],[-1.8,-2.4,-1.3],[3,2,1]);
-  return main+flankL+flankR;
+  const hc=homes[t],teamUnits=units.filter(u=>u.team===t),teamHexes=new Set(teamUnits.map(u=>u.hex));
+  const fwd=dirBetween(hc,center),flL=(fwd+1)%6,flR=(fwd+5)%6,bkL=(fwd+2)%6,bkR=(fwd+4)%6;   /* bunker placement walks the 6-neighbor grid; dirToward returns a 12-step aim facet and intermittently indexed past DIRS during startup */
+  const hF1=hexShift(hc,fwd),hF2=hexShift(hF1,fwd);
+  const candidates=[
+    hexShift(hF1,flL),hexShift(hF2,flL),   // left flank wall + forward peek corner
+    hexShift(hF1,flR),hexShift(hF2,flR),   // right flank wall + forward peek corner
+    hexShift(hc,flL),hexShift(hc,flR),     // immediate side shielding around base
+    hexShift(hc,bkL),hexShift(hc,bkR)      // rear corner shielding
+  ];
+  let placed=0;
+  for(const h of candidates){
+    if(h>=0&&h!==center&&!cells[h].wall&&!occ(h)&&!teamHexes.has(h)){
+      setWall(h,Math.random()<.3?1:0,Math.random()<.35);placed++;
+    }
+  }
+  return placed;
 }
 function carveCorridor(center,occ){   // a short winding 1-wide hallway flanked by walls -- a little maze to crawl through
   const clear=h=>!cells[h].wall&&!adj[h].some(k=>cells[k].wall);   // stay a hex away from any existing wall so the corridor reads as its own feature, not an extension of a bunker
@@ -868,7 +922,7 @@ function carveCorridor(center,occ){   // a short winding 1-wide hallway flanked 
 }
 function newGame(){if(mp.active&&!mp.isHost){lastEvent='Only the host can start a new game.';renderStatus();return;}
   if(zomboidsOn()){settings.format='zomboids';settings.mode='realtime';}else if(settings.format==='zomboids')settings.format='1v1';   // ZOMBOIDS is its own 3-seat format (humans allied vs horde) and realtime-only; leaving the objective restores a sane format
-  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0,hard:false}));units=[];homes=[];flag=null;raid=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];downUnitIndex=-1;pivotPoint=null;tb=null;tbOwCache=new Map();tbThreat=new Set();tbThreatDirty=true;rtWatchPick=null;rtSuppressPick=null;fx=[];shotFx=[];_camNow=null;lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,combatMs:0,ready:new Set()};
+  settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;N=settings.board;layout();cells=coordsG.map(()=>({wall:false,wtype:0,hard:false}));_bgDirty=true;units=[];homes=[];flag=null;raid=null;pickups=[];reachMap=new Map();busy=false;pathDrag=false;dragPath=[];downUnitIndex=-1;pivotPoint=null;tb=null;tbOwCache=new Map();tbThreat=new Set();tbThreatDirty=true;rtWatchPick=null;rtSuppressPick=null;fx=[];shotFx=[];_camNow=null;lastEvent='Paused. Assign routes and coverage, then run the sim.';rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,combatMs:0,ready:new Set()};
   const center=hexAt(0,0),used=new Set(),slots=squadSlots(),spawnRot=Math.random()*Math.PI*2;   // per-game random rotation of the whole spawn ring -> teams don't always land in the same spot (cyan was hard-pinned to the bottom every match)
   for(let t=0;t<settings.players;t++){if(zomboidsOn()&&(t===Z_TEAM||(t===1&&settings.seats[1]!==false)))continue;   // ZOMBOIDS: the horde spawns per-wave from the edges, and squad 1 only exists when a co-op human holds that seat
     const ang=(settings.players===6?0:Math.PI/2)+spawnRot+2*Math.PI*t/settings.players,bx=cx+Math.cos(ang)*boardRad*(zomboidsOn()?.3:.78),by=cy+Math.sin(ang)*boardRad*(zomboidsOn()?.3:.78),perp=ang+Math.PI/2,fx=-Math.cos(ang),fy=-Math.sin(ang),px=Math.cos(perp),py=Math.sin(perp);
@@ -924,7 +978,7 @@ function showBanner(){renderScore();renderAP();renderStatus();   // results scre
   set('resKills',kills);set('resLost',lost);set('resTime',`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`);
   banner.classList.add('show');}
 
-function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex;v.maxHp=max;
+function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex,impact=kind=>{if(s.type!=='zomboid')playOutcomeSfx(kind);};v.maxHp=max;
   let eff=Math.max(1,dmg||1),shat=0;
   const _preAim=v.faceAngle??aimAngle(v.facing),_toSh=(centers[from]&&centers[v.hex])?Math.atan2(centers[from].y-centers[v.hex].y,centers[from].x-centers[v.hex].x):_preAim,_surprise=!v.horde&&angleDelta(_preAim,_toSh)>Math.PI*0.6;
   if(_surprise){v.stunMs=Math.max(v.stunMs||0,Math.min(2200,Math.max(REACT_DELAY_MS*3,((WEAP[s.type]&&WEAP[s.type].reload)||1700)*1.6)));v.shakeMs=Math.max(v.shakeMs||0,420);}   /* SURPRISE (Ian): a shot from outside your front arc catches you looking the wrong way -- a stun + shake that freezes you for ~2 of the attacker's shots before you can turn and fire back. Sneaking up pays. */
@@ -933,16 +987,17 @@ function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIn
     const ca=centers[v.hex],att=centers[from],inAng=(att&&ca)?Math.atan2(att.y-ca.y,att.x-ca.x):0,coreFacet=((facingFacet(inAng)%12)+12)%12,art=beingPieces(v.type,v.faceAngle??aimAngle(v.facing),v.hand==='L');
     let outerP=null,innerP=null;for(const p of art){if(((p.t%12+12)%12)!==coreFacet)continue;if(p.outer&&!(v.al&alBit(p.rel,false)))outerP=p;if(p.inner&&!(v.al&alBit(p.rel,true)))innerP=p;}   /* the intact shards guarding the exact facet the bolt enters through */
     const canCore=s.type!=='shotgun';   /* SHOTGUN = plate STRIPPER (Ian: "they're just supposed to be armor breakers"): it breaks shards but can't drill a single bare facet through to the core in a volley -- that's what let 3 pellets strip-plate/strip-body/core one side in a single pull and wreck everybody. It now kills ONLY by stripping a trooper fully naked (armorLeft<=0 below), never by coring one open side. */
-    if(!outerP&&!innerP){if(canCore){fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} threads the open facet and cores ${COLORS[v.team].n} ${WEAP[v.type].label}.`);return;}
-      v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} sprays a bare facet on ${COLORS[v.team].n} ${WEAP[v.type].label} — no plate to strip, no kill (shotgun can't core).`;renderStatus();draw();return;}   /* bare entry facet: a normal weapon cores; the shotgun can't -- it just batters an already-stripped side */
-    const hitP=outerP||innerP,hitInner=!outerP;v.al|=alBit(hitP.rel,hitInner);plateFx.push({vi:victimIndex,rel:hitP.rel,inner:hitInner,t0:performance.now()});   /* strike the outermost intact layer -- plate before body */
+    if(!outerP&&!innerP){if(canCore){impact('shatter');fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:true,t0:performance.now(),col:COLORS[s.team].c});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} threads the open facet and cores ${COLORS[v.team].n} ${WEAP[v.type].label}.`);return;}
+      impact('hit');v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} sprays a bare facet on ${COLORS[v.team].n} ${WEAP[v.type].label} — no plate to strip, no kill (shotgun can't core).`;renderStatus();draw();return;}   /* bare entry facet: a normal weapon cores; the shotgun can't -- it just batters an already-stripped side */
+    const hitP=outerP||innerP,hitInner=!outerP;v.al|=alBit(hitP.rel,hitInner);plateFx.push({vi:victimIndex,rel:hitP.rel,inner:hitInner,t0:performance.now()});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:false,t0:performance.now(),col:COLORS[s.team].c});   /* strike the outermost intact layer -- plate before body */
     if(plateFx.length>40)plateFx.splice(0,plateFx.length-40);
-    if(armorLeft(v)<=0){fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} strips the last shard off ${COLORS[v.team].n} ${WEAP[v.type].label} — core exposed, down.`);return;}   /* NO SHARDS = DEAD (Ian): the hit that breaks the final shard leaves nothing guarding the core */
-    v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[v.team].n} ${WEAP[v.type].label}'s ${hitInner?'body shard':'plate'} takes the hit — facet ${coreFacet}.`;renderStatus();draw();return;}
-  v.hp=Math.max(0,(v.hp??max)-eff);v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${eff}${EXP.shardArmor&&!v.horde?(shat?` + ${shat} plate${shat===1?'':'s'} shattered`:' — straight through the stripped armor'):''} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
+    if(armorLeft(v)<=0){impact('shatter');fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:true,t0:performance.now(),col:COLORS[s.team].c});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} strips the last shard off ${COLORS[v.team].n} ${WEAP[v.type].label} — core exposed, down.`);return;}   /* NO SHARDS = DEAD (Ian): the hit that breaks the final shard leaves nothing guarding the core */
+    impact('hit');v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[v.team].n} ${WEAP[v.type].label}'s ${hitInner?'body shard':'plate'} takes the hit — facet ${coreFacet}.`;renderStatus();draw();return;}
+  v.hp=Math.max(0,(v.hp??max)-eff);v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){impact('shatter');captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}impact('hit');lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${eff}${EXP.shardArmor&&!v.horde?(shat?` + ${shat} plate${shat===1?'':'s'} shattered`:' — straight through the stripped armor'):''} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
 function captureUnit(victimIndex,shooterIndex,msg){const v=units[victimIndex],s=units[shooterIndex];if(!v||!v.alive)return;v.alive=false;v.hp=0;if(s&&S&&S.kills)S.kills[s.team]=(S.kills[s.team]||0)+1;lastEvent=msg||`${COLORS[s.team].n} ${WEAP[s.type].label} captured ${COLORS[v.team].n} ${WEAP[v.type].label}.`;fx.push({hex:v.hex,t:performance.now(),col:s?COLORS[s.team].c:'#fff',big:true});if(flag&&flag.carrier===victimIndex){flag.carrier=null;flag.hex=v.hex;}if(s&&settings.explosions==='on')shockwave(v.hex,s.team);checkWipe();refreshReach();draw();}
 function shockwave(origin,team){for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||allyOf(u.team)===allyOf(team)||hexDistance(origin,u.hex)!==1)continue;const d=dirBetween(origin,u.hex),to=hexShift(u.hex,d);if(canStand(to,i)){u.hex=to;u.facing=(d*2)%AIM_STEPS;fx.push({hex:to,t:performance.now(),col:'#f5b53d'});if(flag&&flag.carrier===i)flag.hex=to;}}}
-function setFocusHex(ui,h,source='user',faceDir=null){const u=units[ui];if(!u||!u.alive||h<0||busy)return;setUnitFocus(u,h);u.focusSource=source;if(source==='user')u.watch=null;u.facing=faceDir!=null?((faceDir%12)+12)%12:dirToward(u.hex,h);lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} focus-locks hex ${h}; its cone will swivel while marching.`;refreshReach();draw();}
+let _draggingAim = false;
+function setFocusHex(ui,h,source='user',faceDir=null){const u=units[ui];if(!u||!u.alive||h<0||busy)return;setUnitFocus(u,h);u.focusSource=source;if(source==='user')u.watch=null;u.facing=faceDir!=null?((faceDir%12)+12)%12:dirToward(u.hex,h);if(!_draggingAim){lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} focus-locks hex ${h}; its cone will swivel while marching.`;refreshReach();}draw();}
 function pivotSelected(dir){const u=units[S.sel];if(!u||!u.alive||busy)return;const a=aimAngle(dir),range=WEAP[u.type]?.range||3,c=centers[u.hex],h=nearestHex(c.x+Math.cos(a)*HEXR*1.55*range,c.y+Math.sin(a)*HEXR*1.55*range);setFocusHex(S.sel,h,'user',dir);}
 
 function setMoveOrder(ui,path,user=true){const u=units[ui];if(!u||!u.alive||!Array.isArray(path)||path.length<2)return;endSuppress(u);const base=tempoMs();u.order=path.slice();u.orderLen0=path.length-1;u.userOrder=!!user;u.sprinting=!!(user&&u.orderLen0>0&&u.type!=='shield');u.moveStepMs=u.sprinting?Math.max(140,base*.72):base;u.state=user?(u.sprinting?'sprint':'ordered'):'maneuver';u.think=THINK_MS;if(user){const keepManual=settings.autoaim==='manual'&&u.focusSource==='user'&&u.focus!=null;if(!keepManual){u.focusSource='auto';if(!marchGaze(ui)){const fh=pathAheadFocus(u,path);if(fh!=null)setUnitFocus(u,fh);}}}if(user)lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} moves out (${path.length-1} hex${path.length===2?'':'es'}).`;refreshReach();}   // no pre-move delay: a ready trooper (moveCooldown 0) takes its first step on the next sim tick, THEN cools down -- the command feels instant instead of waiting a full step first   // EVERY player move bursts: the first 2 hexes sprint (u.sprinting stays true while <2 steps taken -- see stepUnit -- fast, silent, -45% to be hit), then it settles into a firing march. AI moves (user=false) never sprint. A new player move also auto-scans toward its destination (aiming is automated); tap the board to override the look. Shield never sprints at all -- no charging, always a steady march.
@@ -964,11 +1019,11 @@ function fireAt(si,ti,info,delay=0,mz=null,sp=0){const s=units[si],t=units[ti];i
     ti=gi;info={...info,dist:hexDistance(from,g.hex)};to=g.hex;}   // else the shield eats it: retarget the shot to the shield (chips its HP on a hit, or neutralized on a miss); the ally behind is safe
   if(mz==null)mz=muzzleOff(s);/* class muzzle port: the tracer + shard lane leave the barrel's rim point (burst passes its own per-round mz and keeps it) */
   const _c0=centers[from],_c2=centers[to];let _wcut=null;if(_c0&&_c2&&!WEAP[s.type]?.arc){const _pc=lineWallCut(_c0.x+(mz?mz.x:0),_c0.y+(mz?mz.y:0),_c2.x,_c2.y,from),_bc=mz?lineWallCut(_c0.x,_c0.y,_c2.x,_c2.y,from):_pc;_wcut=(_pc&&_bc)?_pc:null;}   /* SELF-BLOCK FIX (Ian): a side-port shot fired straight down a braced lane used to be eaten by the trooper's OWN flanking wall -- the flight collision walked only the offset port line. Now the round is blocked only when BOTH the port line AND the straight body line hit a wall (the same union coverageInfo already uses for aiming). Body line clear = the shot flies straight down the funnel; port line clear = the bent-barrel peek still works. */
-  const tt=units[ti],hit=Math.random()<=info.chance,travelMs=flightMs(info.dist||1),dmg=Number((weaponDamage(s.type,info.dist)*(info.overlapDamageMul||1)*(info.chargeDamageMul||1)).toFixed(2));shotFx.push({from,to,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[tt.team].c,t:performance.now(),sT:simClock,chance:info.chance,shooter:si,target:ti,weapon:s.type,travelMs,life:travelMs+900,dmg,delay,resolved:false,overlap:info.overlap||1,mz,sp,sup:!!s.suppressing,pr:Math.floor(Math.random()*12),wc:_wcut?_wcut.frac:1,wcH:_wcut?_wcut.hex:-1,arc:!!WEAP[s.type]?.arc,splash:WEAP[s.type]?.splash||0});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to} (${Math.round(info.chance*100)}%)${info.flanked?' FLANK':''}${info.charging?' CHARGING':''}${(info.overlapDamageMul||1)>1?` · ${(info.overlapDamageMul||1).toFixed(2)}x kill-zone`:''} - in flight`;renderStatus();draw();return true;}
+  const tt=units[ti],hit=Math.random()<=info.chance,travelMs=flightMs(info.dist||1),dmg=Number((weaponDamage(s.type,info.dist)*(info.overlapDamageMul||1)*(info.chargeDamageMul||1)).toFixed(2));/* MISS DEFLECTION: on a miss, choose a random lateral angle offset so the tracer visibly flies past/wide of the target instead of arriving at the same hex and being labeled miss */const missAng=hit?0:(Math.random()<.5?1:-1)*(Math.PI/180)*(10+Math.random()*18);/* FACET-TO-FACET TRAJECTORY (Ian 2026-07-14): each bullet travels from the shooter's muzzle-port facet (mz) to the specific surface point of the target hex that faces the shooter -- not center-to-center. The target entry facet is computed as targetCenter + HEXR*0.54 * unitVec(target->shooter). With 12 facets per hex at 30-deg steps, every pair of hexes produces a geometrically unique, physically continuous line. The aimA field is kept for multiplayer snapshot backwards compat but is superseded by toFacetOff for live shots. */const _fc=centers[from],_tc=centers[to];const _toShAng=(_fc&&_tc)?Math.atan2(_fc.y-_tc.y,_fc.x-_tc.x):0;const toFacetOff={x:Math.cos(_toShAng)*HEXR*.54,y:Math.sin(_toShAng)*HEXR*.54};shotFx.push({from,to,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[tt.team].c,t:performance.now(),sT:simClock,chance:info.chance,shooter:si,target:ti,weapon:s.type,travelMs,life:travelMs+900,dmg,delay,resolved:false,overlap:info.overlap||1,mz,sp,aimA:aimAngleOf(s),missAng,toFacetOff,sup:!!s.suppressing,pr:Math.floor(Math.random()*12),wc:_wcut?_wcut.frac:1,wcH:_wcut?_wcut.hex:-1,arc:!!WEAP[s.type]?.arc,splash:WEAP[s.type]?.splash||0});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to} (${Math.round(info.chance*100)}%)${info.flanked?' FLANK':''}${info.charging?' CHARGING':''}${(info.overlapDamageMul||1)>1?` · ${(info.overlapDamageMul||1).toFixed(2)}x kill-zone`:''} - in flight`;renderStatus();draw();return true;}
 function chipWallAlong(fromHex,toHex){const a=centers[fromHex],b=centers[toHex];if(!a||!b)return;   /* DESTRUCTIBLE BARRIERS: stray rounds strike the first wall along the flight line (plus a short overshoot past the target) -- WALL_HP hits and it crumbles to open ground */
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,end=L+HEXR*2.2,steps=Math.ceil(end/(HEXR*.38)),seen=new Set();
   for(let i=1;i<=steps;i++){const h=nearestHex(a.x+ux*end*i/steps,a.y+uy*end*i/steps);if(h<0||h===fromHex||seen.has(h))continue;seen.add(h);
-    if(cells[h].wall){if(cells[h].hard){fx.push({hex:h,t:performance.now(),col:cells[h].wtype?'#ffffff':'#94a3b8',big:true});return;}cells[h].dmg=(cells[h].dmg||0)+1;fx.push({hex:h,t:performance.now(),col:'#cfd8ef'});
+    if(cells[h].wall){if(cells[h].hard){fx.push({hex:h,t:performance.now(),col:cells[h].wtype?'#ffffff':'#94a3b8',big:true});return;}cells[h].dmg=(cells[h].dmg||0)+1;_bgDirty=true;fx.push({hex:h,t:performance.now(),col:'#cfd8ef'});
       if(cells[h].dmg>=WALL_HP){clearWall(h);fx.push({hex:h,t:performance.now(),col:'#ffffff',big:true});lastEvent='A barrier crumbles under sustained fire!';refreshReach();}
       return;}}}
 function knockBack(ti,fromHex){const u=units[ti];if(!u||!u.alive||fromHex==null||!centers[fromHex])return;let dest=-1,bd=hexDistance(u.hex,fromHex);for(const h of adj[u.hex]){if(!canStand(h,ti)||cells[h].wall||fallenRing(h))continue;const d=hexDistance(h,fromHex);if(d>bd){bd=d;dest=h;}}if(dest<0)return;/* push to the standable neighbor FARTHEST from the shooter -- the old dirToward/hexShift pair mixed 12-step aim dirs into a 6-dir table and silently no-opped on half the angles */u.lastHex=u.hex;u.animFrom=u.hex;u.hex=dest;u.animTo=dest;u.animT0=performance.now();u.animDur=200;u.moveCooldown=Math.max(u.moveCooldown||0,240);u.order=[];u.userOrder=false;fx.push({hex:dest,t:performance.now(),col:'#ffb26a'});}   // SUPPRESS pushback: shoved one hex directly away from the shooter
@@ -981,20 +1036,21 @@ function shardGraze(s){if(!EXP.shardFire||EXP.shardArmor)return;const sh=units[s
     if(v.horde){o=Object.keys(litM).length;}else{for(const pc of unitPieces(v)){if((litM[pc.t]|0)&((pc.outer?1:0)|(pc.inner?2:0)))o++;}}if(o<=0)continue;/* unitPieces: already-broken plates can't be clipped again under shard armor */
     const g=Math.min(3,Math.ceil(o/3),Math.max(1,weaponDamage(s.weapon,Math.max(1,hexDistance(s.from,h)))));v.grazeCd=450;   /* a graze can NEVER exceed the weapon's real damage at that range */lastEvent=`${COLORS[sh.team].n} ${WEAP[sh.type].label}'s beam clips ${COLORS[v.team].n} ${v.horde?'Zomboid':WEAP[v.type].label} — ${o} shard${o===1?'':'s'} lit.`;damageUnit(vi,s.shooter,g,{fromHex:s.from,toHex:h,litM:EXP.shardArmor?litM:null});}}}   /* SHARD GRAZE (Ian): standing where a beam paints the ground is not free -- every lit shard that overlaps a shard YOUR BODY occupies counts. Slim silhouettes thread between the stripes, a shield wall eats the wash; allies never clip; grazeCd keeps one volley = one graze. The beam walk (incl. the one-flank seam rule and wall shadow) lives in beamHexes */
 function resolveShotFx(now){for(const s of shotFx){const sAge=s.sT!=null?simClock-s.sT:now-s.t;if(s.resolved||sAge-(s.delay||0)<s.travelMs)continue;s.resolved=true;   /* SIM-TIME resolution: a bullet ages with the simulation, not the wall clock */const v=units[s.target],sh=units[s.shooter];if(!sh)continue;
-    if(s.arc){const tc=centers[s.to];if(tc){fx.push({hex:s.to,t:now,col:'#ff8822',big:true});hitFx.push({x:tc.x,y:tc.y,t:now,hit:true,col:'#ff6600',dmg:s.dmg});}for(let h=0;h<cells.length;h++){const d=hexDistance(s.to,h);if(d<=s.splash&&cells[h].wall&&!cells[h].hard){cells[h].dmg=(cells[h].dmg||0)+2;fx.push({hex:h,t:now,col:'#ffaa44'});if(cells[h].dmg>=WALL_HP){clearWall(h);fx.push({hex:h,t:now,col:'#ffffff',big:true});refreshReach();}}}for(let vi=0;vi<units.length;vi++){const u=units[vi];if(!u||!u.alive||allyOf(u.team)===allyOf(sh.team))continue;const d=hexDistance(s.to,u.hex);if(d<=s.splash){const sd=d===0?(s.hit?s.dmg:Math.max(1,Math.round(s.dmg*.75))):Math.max(1,Math.round(s.dmg*(1-d/(s.splash+1))));lastEvent=`${COLORS[sh.team].n} Mortar shell blasts ${COLORS[u.team].n} ${WEAP[u.type].label} (-${sd} HP).`;damageUnit(vi,s.shooter,sd,{fromHex:s.from,toHex:u.hex,flanked:false});if(d<=1&&units[vi]&&units[vi].alive)knockBack(vi,s.to);}}renderStatus();draw();continue;}
+    if(s.arc){const tc=centers[s.to];if(tc){fx.push({hex:s.to,t:now,col:'#ff8822',big:true});hitFx.push({x:tc.x,y:tc.y,t:now,hit:true,col:'#ff6600',dmg:s.dmg});}for(let h=0;h<cells.length;h++){const d=hexDistance(s.to,h);if(d<=s.splash&&cells[h].wall&&!cells[h].hard){cells[h].dmg=(cells[h].dmg||0)+2;_bgDirty=true;fx.push({hex:h,t:now,col:'#ffaa44'});if(cells[h].dmg>=WALL_HP){clearWall(h);fx.push({hex:h,t:now,col:'#ffffff',big:true});refreshReach();}}}for(let vi=0;vi<units.length;vi++){const u=units[vi];if(!u||!u.alive||allyOf(u.team)===allyOf(sh.team))continue;const d=hexDistance(s.to,u.hex);if(d<=s.splash){const sd=d===0?(s.hit?s.dmg:Math.max(1,Math.round(s.dmg*.75))):Math.max(1,Math.round(s.dmg*(1-d/(s.splash+1))));lastEvent=`${COLORS[sh.team].n} Mortar shell blasts ${COLORS[u.team].n} ${WEAP[u.type].label} (-${sd} HP).`;damageUnit(vi,s.shooter,sd,{fromHex:s.from,toHex:u.hex,flanked:false});if(d<=1&&units[vi]&&units[vi].alive)knockBack(vi,s.to);}}renderStatus();draw();continue;}
     shardGraze(s);
-    if(s.wc!=null&&s.wc<1&&s.wcH>=0&&cells[s.wcH]&&cells[s.wcH].wall){chipWallAlong(s.from,s.to);const wcC=centers[s.wcH];if(wcC)hitFx.push({x:wcC.x,y:wcC.y,t:now,hit:false,col:s.col,dmg:0});alertAreaFire(s.to,s.from,s.shooter);lastEvent=`${COLORS[sh.team].n} ${WEAP[sh.type].label}'s round slams into the barrier.`;continue;}   /* the flight line crosses a wall: the WALL takes the hit (chip damage), nobody behind it does -- a bullet is a physical thing, it does not sail over cover (Ian). If the wall broke while the round was in flight, it passes */
+    if(s.wc!=null&&s.wc<1&&s.wcH>=0&&cells[s.wcH]&&cells[s.wcH].wall){playOutcomeSfx('wall');chipWallAlong(s.from,s.to);const wcC=centers[s.wcH];if(wcC)hitFx.push({x:wcC.x,y:wcC.y,t:now,hit:false,col:s.col,dmg:0});alertAreaFire(s.to,s.from,s.shooter);lastEvent=`${COLORS[sh.team].n} ${WEAP[sh.type].label}'s round slams into the barrier.`;continue;}   /* the flight line crosses a wall: the WALL takes the hit (chip damage), nobody behind it does -- a bullet is a physical thing, it does not sail over cover (Ian). If the wall broke while the round was in flight, it passes */
     const onHex=v&&v.alive&&v.hex===s.to,dodged=(EXP.shardArmor?true:s.hit)&&!onHex,arrives=EXP.shardArmor?onHex:(s.hit&&onHex);   /* SHARD COMBAT: the shot resolves whenever it reaches the target hex -- the shard rotation, not a pre-rolled %, decides the wound (Ian). Base combat still gates on the hit roll. Either way, stepping off the hex before arrival dodges. */
     if(arrives){const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:s.hit,col:s.col,dmg:s.dmg});
       const vPre=units[s.target],adv=(()=>{if(!vPre||!vPre.alive||!isMoving(vPre)||vPre.animFrom==null)return false;const a=centers[vPre.animFrom],b=centers[vPre.animTo??vPre.hex],sh=centers[s.from];if(!a||!b||!sh)return false;return ((b.x-a.x)*(sh.x-b.x)+(b.y-a.y)*(sh.y-b.y))>0;})();   // was the victim MOVING TOWARD the shooter when the round arrived?
       damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked,chance:s.chance,litM:EXP.shardArmor?shotLitM(s):null});
       const v2=units[s.target];if(v2&&v2.alive&&((s.sup&&Math.random()<.5)||adv))knockBack(s.target,s.from);}   // REPEL: fire stops chargers -- every hit on an advancing target shoves them a hex back (soft pitter-patter, like swimming upstream). You cannot run into a working gun. Suppress keeps its 50% shove on anyone.
-    else{s.hit=false;const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:false,dodged});chipWallAlong(s.from,s.to);alertAreaFire(s.to,s.from,s.shooter);lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
+    else{s.hit=false;playOutcomeSfx('miss');const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:false,dodged});chipWallAlong(s.from,s.to);alertAreaFire(s.to,s.from,s.shooter);lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
 function alertWingmen(vi,si,fromH){const v=units[vi];if(!v||!v.alive)return;for(const wi of wingmen(v)){const w=units[wi];if(!w||!w.alive||w.horde)continue;w.underFireMs=3500;w.lastThreatHex=fromH;w.lastThreatShooter=si;if(si!=null&&(w.seen||(w.seen=new Set()))){w.seen.add(si);if(w.watch==null&&w.focusSource!=='user'){w.watch=si;setUnitFocus(w,fromH);w.facing=dirToward(w.hex,fromH);w.focusSource='auto';}}}}
 function alertAreaFire(toH,fromH,si){for(let i=0;i<units.length;i++){const u=units[i];if(!u||!u.alive||u.horde)continue;if(hexDistance(toH,u.hex)<=2||hexDistance(fromH,u.hex)<=1){u.underFireMs=3500;u.lastThreatHex=fromH;u.lastThreatShooter=si;if(si!=null&&units[si]&&allyOf(units[si].team)!==allyOf(u.team)){(u.seen||(u.seen=new Set())).add(si);}}}}
 function triggerFire(si){const s=units[si];if(!s||!s.alive||s.cooldown>0||(s.reactCd||0)>0||(s.aimSettle||0)>0||(s.stunMs||0)>0||s.sprinting)return false;   // full-sprint troopers can't fire -- the tradeoff for the big dodge bonus; stunned troopers can't fire either
   const targets=allTargetsFor(s).filter(c=>s.seen&&s.seen.has(c.i));if(!targets.length)return false;   /* can only fire at enemies this trooper has actually noticed */
   s.cooldown=(WEAP[s.type].reload||FIRE_MS)*((s.rapidMs||0)>0?0.5:1)*(isMoving(s)?MOVING_RELOAD_MUL:1)*(s.suppressing?0.5:1)*(s.type==='sniper'&&braced(s)?.72:1)*braceReloadMul(s);s.reacted=true;   /* PLANTED MARKSMAN: a sniper with its shoulder on a wall cycles ~28% faster -- the class that plants hardest gets the most from the wall-hug meta (sniper was 0% in the duel harness) */   // SUPPRESS: 2x fire rate
+  playTrooperSfx(s.type);   /* one report per trigger pull, not one per pellet -- shotgun/burst volleys keep their visual multi-round timing without stacking four full samples */
   const pellets=WEAP[s.type].pellets||1;
   if(pellets<=1){let best=targets.find(c=>c.i===s.watch);if(!best){best=targets[0];for(const c of targets)if(c.info.dist<best.info.dist)best=c;}fireAt(si,best.i,best.info);return true;}   /* single-shot weapons shoot the enemy being WATCHED, not whoever drifts nearest in the cone */
   const totalW=targets.reduce((sum,c)=>sum+c.info.chance,0)||1;   // multi-pellet: each round independently picks a target weighted by ease-of-hit -- one enemy in cone means all rounds go at them, several means it's a genuine spray
@@ -1076,7 +1132,7 @@ function losHex(u){if(!u||u.animTo==null||u.hex!==u.animTo||u.animFrom==null)ret
   const e=1-Math.pow(1-t,3);return e<0.5?u.animFrom:u.hex;}   /* combat perception: mid-step, a trooper is seen (and sees) from wherever its body visually is -- the logical hex commits at step START for occupancy, which let enemies shoot you at an exposed destination while you were still behind the corner */
 function unitRenderPos(u){if(u.animTo==null)return centers[u.hex];const t=Math.min(1,(performance.now()-u.animT0)/(u.animDur||1));if(t>=1)return centers[u.hex];const a=centers[u.animFrom],b=centers[u.animTo];if(!a||!b)return centers[u.hex];const e=1-Math.pow(1-t,3);return{x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e};}   // ease-out glide between hex centers over the move-cooldown window -- steps used to teleport, which read as choppy
 function eyeRenderPos(u){if(u.focus==null||!centers[u.focus])return null;const target=centers[u.focus];if(!u.eyeFrom||u.eyeT0==null)return target;const t=Math.min(1,(performance.now()-u.eyeT0)/EYE_TURN_MS);if(t>=1)return target;const e=1-Math.pow(1-t,3);return{x:u.eyeFrom.x+(target.x-u.eyeFrom.x)*e,y:u.eyeFrom.y+(target.y-u.eyeFrom.y)*e};}
-function setUnitFocus(u,h){if(!u||h==null||u.focus===h)return;u.eyeFrom=eyeRenderPos(u)||centers[u.focus]||centers[u.hex];u.eyeT0=performance.now();u.focus=h;}
+function setUnitFocus(u,h){if(!u||h==null||u.focus===h)return;if(!_draggingAim||!u.eyeT0)u.eyeT0=performance.now();u.eyeFrom=eyeRenderPos(u)||centers[u.focus]||centers[u.hex];u.focus=h;}
 function marchGaze(ui){const u=units[ui];if(!u||!u.alive)return false;const R=(WEAP[u.type].range||3)+1;let best=-1,bd=1e9;
   for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;const d=hexDistance(u.hex,e.hex);if(d>R||d>=bd)continue;if(!(e.horde||unitKnownToTeam(i,u.team)))continue;if(visibleFraction(u.hex,e.hex,ui)<=0)continue;bd=d;best=i;}
   if(best<0)return false;setUnitFocus(u,units[best].hex);u.focusSource='auto';return true;}   /* ENGAGED MARCH: a known, visible enemy inside weapon reach keeps the mover's eyes LOCKED on it hex after hex -- moving never breaks an active engagement (Ian) */
@@ -1172,7 +1228,49 @@ function orderFlip(ui){const u=units[ui];if(!u||!u.alive||u.horde)return;if(tbOn
 /* ===================== BOARD INPUT — original tap/drag gesture scheme =====================
    Tap a unit to select it; tap a glowing hex to march; drag across glowing hexes (or grab the trooper and
    drag it onto one) to sprint a hand-traced route; drag from / tap elsewhere to point line of sight. */
-function selectUnit(idx){if(!S||!units[idx])return;if(rtWatchPick!=null&&rtWatchPick!==idx)rtWatchPick=null;if(rtSuppressPick!=null&&rtSuppressPick!==idx)rtSuppressPick=null;S.sel=idx;S.current=units[idx].team;refreshReach();}   // used by the roster dock chips + the ⟩⟩ cycle button
+function selectUnit(idx, fromUserClick=false){
+  if(!S||!units[idx])return;
+  if(fromUserClick && S.sel === idx){
+    orderFlip(idx);
+    return;
+  }
+  if(rtWatchPick!=null&&rtWatchPick!==idx)rtWatchPick=null;
+  if(rtSuppressPick!=null&&rtSuppressPick!==idx)rtSuppressPick=null;
+  S.sel=idx;S.current=units[idx].team;refreshReach();
+}
+function toggleMultiSelect(idx){
+  if(!S || !units[idx] || !units[idx].alive) return;
+  if(!S.selGroup) S.selGroup = [];
+  if(S.selGroup.includes(idx)){
+    S.selGroup = S.selGroup.filter(id => id !== idx);
+    if(S.sel === idx && S.selGroup.length > 0) S.sel = S.selGroup[0];
+  } else {
+    if(S.sel != null && !S.selGroup.includes(S.sel)) S.selGroup.push(S.sel);
+    S.selGroup.push(idx);
+    S.sel = idx;
+  }
+  refreshReach();renderStatus();draw();
+}
+function selectAllSquad(){
+  if(!S) return;
+  const mine = [];
+  units.forEach((u, idx) => { if(u.alive && isMyTeam(u.team) && !u.horde) mine.push(idx); });
+  if(mine.length){
+    S.selGroup = mine.slice();
+    S.sel = mine[0];
+    S.current = units[mine[0]].team;
+    refreshReach();
+    lastEvent = `${mine.length} troopers selected — tap the board to move them together.`;
+    renderStatus();draw();
+  }
+}
+function deselectAll(){
+  if(!S) return;
+  S.selGroup = [];
+  rtWatchPick = null;
+  rtSuppressPick = null;
+  renderStatus();draw();
+}
 function cycleTrooper(dir=1){if(!S||S.over)return;
   if(tbOn()&&dir>0&&tbGuidedOn()){const ordered=tbOrderedUnits(tb.seat),spent=i=>!tbUnitCanAct(units[i]),cur=ordered.indexOf(S.sel);
     for(let k=1;k<=ordered.length;k++){const idx=ordered[(cur+k+ordered.length)%ordered.length];if(!spent(idx)){selectUnit(idx);return;}}   // ⟩⟩ hops to the next trooper that still has EITHER an action or a move left, wrapping -- skips anyone fully spent
@@ -1194,21 +1292,23 @@ function groupMove(th){if(!S||!S.selGroup)return;const g=S.selGroup.filter(i=>un
     else if(bestH>=0)used.add(bestH);}
   if(moved)lastEvent=boundId?`Squad bounding toward target (${moved} troopers).`:`Group moves out in formation (${moved}).`;refreshReach();}
 /* ===================== BOARD INPUT — DRAG a trooper = draw a short green-range move; TAP green = move; TAP outside green = aim look; TAP a trooper = select; TAP an adjacent wall = push. One gesture grammar for finger, Apple Pencil, and Mac trackpad/mouse (all pointer events). ===================== */
+let _downAlreadySel=false;
 cv.addEventListener('pointerdown',e=>{if(e.button===2)return;/* right button belongs to the contextmenu aim handler */
   if(EXP.shardSheet||EXP.shapeSheet){const rc=cv.getBoundingClientRect(),px=(e.clientX-rc.left)*CW/rc.width,py=(e.clientY-rc.top)*CH/rc.height;   /* taps inside an editor sheet edit patterns/shapes, never the battlefield */
     if(EXP.shardSheet&&py<SHEET_H){sheetTap(px,py);return;}
     if(EXP.shapeSheet&&py<(EXP.shardSheet?SHEET_H:0)+SHAPE_H){shapeTap(px,py);return;}}
-  if(!S||S.over||busy)return;down=xy(e);downUnit=false;downUnitIndex=-1;pathDrag=false;dragPath=[];pivotPoint=null;const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)&&(!tbOn()||(tb&&(u.team===tb.seat||(!tbSimul()&&isMyTeam(u.team)))))){downUnitIndex=units.indexOf(u);S.sel=downUnitIndex;S.selGroup=[];S.current=u.team;downUnit=true;dragPath=[u.hex];refreshReach();}cv.setPointerCapture(e.pointerId);});   /* tapping a single trooper drops any box-selected group */   // TB: your own troopers are always selectable (SEQ off-turn selection is for setting sight)
+  if(!S||S.over||busy)return;down=xy(e);downUnit=false;downUnitIndex=-1;pathDrag=false;dragPath=[];pivotPoint=null;_draggingAim=false;_downAlreadySel=false;const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)&&(!tbOn()||(tb&&(u.team===tb.seat||(!tbSimul()&&isMyTeam(u.team)))))){downUnitIndex=units.indexOf(u);if(S.sel===downUnitIndex)_downAlreadySel=true;S.sel=downUnitIndex;S.selGroup=[];S.current=u.team;downUnit=true;dragPath=[u.hex];refreshReach();}else if(S.sel!=null&&units[S.sel]&&units[S.sel].alive&&isMyTeam(units[S.sel].team)&&(h<0||!reachMap.has(h))){_draggingAim=true;orderLook(S.sel,down);draw();}cv.setPointerCapture(e.pointerId);});   /* tapping a single trooper drops any box-selected group */   // TB: your own troopers are always selectable (SEQ off-turn selection is for setting sight)
 cv.addEventListener('pointermove',e=>{if(!down)return;
   if(downUnit){const ui=downUnitIndex;if(ui<0||!units[ui])return;if(tbOn()&&(!tbCanCommand(units[ui])||!tbUnitCanAct(units[ui])))return;const p=xy(e);if(pathDrag||Math.hypot(p.x-down.x,p.y-down.y)>COMMAND_DRAG_THRESHOLD){pathDrag=true;extendPath(p,ui);}return;}   // a drag that STARTED on your trooper draws its route
   if(tbOn())return;const p=xy(e);
-  if(S&&S.sel!=null&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey){if(Math.hypot(p.x-down.x,p.y-down.y)>COMMAND_DRAG_THRESHOLD){orderLook(S.sel,p);if(!rt.running)draw();}}   /* 1-finger hold+drag to aim: holding down and moving on board smoothly sweeps aim (plus group fanned cover if multi-selected) */
+  if(S&&S.sel!=null&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey){_draggingAim=true;orderLook(S.sel,p);if(!rt.running)draw();}   /* 1-finger hold+drag to aim: holding down and moving on board smoothly sweeps aim (plus group fanned cover if multi-selected) */
   else if(boxSel||Math.hypot(p.x-down.x,p.y-down.y)>COMMAND_DRAG_THRESHOLD){boxSel=true;boxCur=p;draw();}});   // a drag on empty board with no unit selected (or multi/shift) draws a selection box
 let _freeAimT=0;
 cv.addEventListener('pointermove',e=>{if(down)return;const p=xy(e),h=nearestHexWithin(p.x,p.y,HEXR);if(h!==hoverHex){hoverHex=h;if(!rt.running)draw();}
   if(S&&!S.over&&!busy&&!tbOn()&&(!mp.active||mp.isHost)&&S.sel!=null&&units[S.sel]&&units[S.sel].alive&&isMyTeam(units[S.sel].team)&&(h<0||!reachMap.has(h))){const now=performance.now();if(now-_freeAimT>28){_freeAimT=now;const u=units[S.sel],c=centers[u.hex],rawA=Math.atan2(p.y-c.y,p.x-c.x),range=WEAP[u.type]?.range||3,fh=nearestHex(c.x+Math.cos(rawA)*HEXR*1.55*range,c.y+Math.sin(rawA)*HEXR*1.55*range);u.aimA=rawA;u.facing=aimDirFromVector(p.x-c.x,p.y-c.y);if(fh>=0){u.focus=fh;u.eyeT0=null;}u.focusSource='user';u.watch=null;draw();}}});   /* CONTINUOUS LIVE FOLLOW: sweep analog aim straight at cursor whenever cursor/finger moves outside movement reach */
 cv.addEventListener('pointerleave',()=>{if(hoverHex>=0){hoverHex=-1;if(!rt.running)draw();}});
-cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),wasDraw=pathDrag,path=dragPath.slice(),wasUnit=downUnit,gestureUnit=downUnitIndex,wasBox=boxSel,box0=down,boxE=boxCur;down=null;pathDrag=false;dragPath=[];downUnit=false;downUnitIndex=-1;boxSel=false;boxCur=null;if(!S||S.over||busy)return;
+cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),wasDraw=pathDrag,path=dragPath.slice(),wasUnit=downUnit,gestureUnit=downUnitIndex,wasBox=boxSel,box0=down,boxE=boxCur,wasAimDrag=_draggingAim;down=null;pathDrag=false;dragPath=[];downUnit=false;downUnitIndex=-1;boxSel=false;boxCur=null;_draggingAim=false;if(!S||S.over||busy)return;
+  if(wasAimDrag){const u=units[S.sel];if(u){lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} focus-locks direction; cone will swivel while marching.`;refreshReach();draw();}return;}
   if(wasBox&&box0&&boxE){selectBox(box0,boxE);renderStatus();draw();return;}   /* released a selection box -> multi-select the troopers inside */
   if(tbOn()){tbPointerUp(up,wasDraw,path,wasUnit,gestureUnit);return;}
   if(wasDraw&&path.length>1&&gestureUnit>=0&&units[gestureUnit]&&units[gestureUnit].alive&&isMyTeam(units[gestureUnit].team)){rtWatchPick=null;
@@ -1217,7 +1317,7 @@ cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),wasDraw=pathD
       const dest=path[path.length-1];gu.hex=dest;gu.lastHex=dest;gu.order=[];refreshReach();return;
     }
     orderMove(gestureUnit,path);return;}                 // DRAG from your trooper -> march the drawn route (first 2 hexes sprint, then settles)
-  if(wasUnit){rtWatchPick=null;renderStatus();return;}                      // TAP your own trooper -> just select it (handled on pointerdown); also cancels an armed ⊙ WATCH
+  if(wasUnit){rtWatchPick=null;if(_downAlreadySel&&!wasDraw&&!wasAimDrag)orderFlip(gestureUnit);renderStatus();return;}                      // TAP your own trooper -> just select it (or flip if already selected); also cancels an armed ⊙ WATCH
   const su=S.sel!=null?units[S.sel]:null;if(!su||!isMyTeam(su.team)){renderStatus();return;}
   if(rtWatchPick===S.sel){rtWatchPick=null;const gu=units[S.sel];if(gu)gu.suppressing=false;orderLook(S.sel,up);renderStatus();return;}   // armed GUARD: this tap pins the trooper's line of sight on the lane (normal fire), then disarms
   if(rtSuppressPick===S.sel){rtSuppressPick=null;const su=units[S.sel];if(su&&(su.supCoolMs||0)<=0){orderLook(S.sel,up);su.suppressing=true;su.supActiveMs=0;}else if(su)lastEvent='Suppress is recharging.';renderStatus();return;}   // armed SUPPRESS: pin the lane, go loud (2x fire / -40% acc / 50% pushback) for 10s -- blocked while recharging
@@ -1251,7 +1351,7 @@ window.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT
   if(/^[1-9]$/.test(key)){const mine=myOrderedUnits();if(mine&&mine[+key-1]!=null){selectUnit(mine[+key-1]);S.selGroup=[];draw();}e.preventDefault();return;}
   for(const a in KEYMAP){if(KEYMAP[a]===key&&KEY_ACTIONS[a]){KEY_ACTIONS[a]();e.preventDefault();return;}}});
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!S||S.over||busy)return;const p=xy(e);if(S.sel==null||!units[S.sel]||!units[S.sel].alive||!isMyTeam(units[S.sel].team))return;down=null;pathDrag=false;dragPath=[];orderLook(S.sel,p);renderStatus();draw();});   /* RIGHT-CLICK = AIM (desktop/Catalyst): point the selected trooper's eyes at the clicked spot without ever issuing a move */
-function orderLook(ui,pt){const u=units[ui];if(!u)return;if(S.selGroup&&S.selGroup.length>1&&S.selGroup.includes(ui)){fanGroupCover(S.selGroup,pt,ui);return;}const c=centers[u.hex],dir=aimDirFromVector(pt.x-c.x,pt.y-c.y),rawA=Math.atan2(pt.y-c.y,pt.x-c.x),a=EXP.freeAim?rawA:(EXP.triShapes?beingAim(u.type,aimAngle(dir),u.hand==='L'):aimAngle(dir)),range=WEAP[u.type]?.range||3,h=nearestHex(c.x+Math.cos(a)*HEXR*1.55*range,c.y+Math.sin(a)*HEXR*1.55*range);if(EXP.freeAim)u.aimA=rawA;/* free aim: hold the exact cursor angle so the turn eases to it, not to a snapped lane */orderFocus(ui,h>=0?h:nearestHex(pt.x,pt.y),dir);}   /* the TAPPED 12-step direction rides along explicitly -- deriving facing back from the snapped focus HEX collapsed whole 60-degree arcs onto side facings (Ian: "I can only look at six") */   // tap ANY hex: the aim snaps to the nearest of the 12 facets and the focus is projected along the REAL fire lane, so the laser lands exactly on the wedge line you meant   // look is DIRECTIONAL: aim toward the tapped point, projected out to weapon range, so tapping near your trooper still sets a clean facing instead of a useless point-blank focus. Automated scan-ahead is the default (setMoveOrder); this is the manual override, and it holds until the trooper notices a threat.
+function orderLook(ui,pt){const u=units[ui];if(!u)return;if(S.selGroup&&S.selGroup.length>1&&S.selGroup.includes(ui)){fanGroupCover(S.selGroup,pt,ui);return;}const c=centers[u.hex],dir=aimDirFromVector(pt.x-c.x,pt.y-c.y),rawA=Math.atan2(pt.y-c.y,pt.x-c.x),a=EXP.freeAim?rawA:(EXP.triShapes?beingAim(u.type,aimAngle(dir),u.hand==='L'):aimAngle(dir)),range=WEAP[u.type]?.range||3,h=nearestHex(c.x+Math.cos(a)*HEXR*1.55*range,c.y+Math.sin(a)*HEXR*1.55*range);if(EXP.freeAim)u.aimA=rawA;else u.aimA=null;/* free aim: hold the exact cursor angle so the turn eases to it, not to a snapped lane */orderFocus(ui,h>=0?h:nearestHex(pt.x,pt.y),dir);}   /* the TAPPED 12-step direction rides along explicitly -- deriving facing back from the snapped focus HEX collapsed whole 60-degree arcs onto side facings (Ian: "I can only look at six") */   // tap ANY hex: the aim snaps to the nearest of the 12 facets and the focus is projected along the REAL fire lane, so the laser lands exactly on the wedge line you meant   // look is DIRECTIONAL: aim toward the tapped point, projected out to weapon range, so tapping near your trooper still sets a clean facing instead of a useless point-blank focus. Automated scan-ahead is the default (setMoveOrder); this is the manual override, and it holds until the trooper notices a threat.
 function dirFromVector(vx,vy){return aimDirFromVector(vx,vy);}
 
 /* ===================== TURN-BASED MODE — discrete, XCOM-style (Mode: Turn-based in setup). Teams alternate; each trooper = one move (its own range) + one action (shoot / overwatch / hold). Overwatch seals up to WATCH_SECTORS lanes; movers crossing a sealed lane eat an instant reaction shot (splat-commander's resolveMove, ported to hexes). Unsealed lanes are the maneuver windows. ===================== */
@@ -1259,8 +1359,17 @@ const TB_REACT_MUL=.75,TB_AI_MIN_SHOT=.22;   // reaction snap-shots lose 25% acc
 const TB_SHOTCLOCK_MS=30000;   // default per-seat planning/turn clock -- on expiry the seat auto-ENDs (seq) / auto-READYs (sim) so a forgotten button never stalls the game
 function tbShotClockMs(){const v=settings.shotclock;return v==='off'?0:(parseInt(v,10)||30)*1000;}   // 0 = clock disabled in settings
 /* ---- notification tone: a short WebAudio chime when it becomes YOUR turn. iOS WKWebView needs the context resumed on a user gesture, so we lazily create + unlock it on first pointerdown ---- */
-let _actx=null,_toneOnCd=0;
-function unlockAudio(){try{if(!_actx&&(window.AudioContext||window.webkitAudioContext))_actx=new(window.AudioContext||window.webkitAudioContext)();if(_actx&&_actx.state==='suspended')_actx.resume();}catch(e){}}
+let _actx=null,_toneOnCd=0,_sfxLoad=null;
+const TROOPER_SFX={
+  rifle:['pistol-a.mp3','pistol-b.mp3'],shield:['pistol-lock-a.mp3','pistol-lock-b.mp3'],
+  burst:['plasma-stutter-a.mp3','plasma-stutter-b.mp3'],shotgun:['plasma-close-a.mp3','plasma-close-b.mp3'],
+  sniper:['plasma-heavy-a.mp3','plasma-heavy-b.mp3'],mortar:['mortar.mp3']
+},IMPACT_SFX={hit:['impact-hit-a.mp3','impact-hit-b.mp3'],shatter:['impact-shatter.mp3'],miss:['impact-miss.mp3'],wall:['impact-hit-b.mp3']},_sfxBuffers={};
+let _outcomeSfxAt=-1;
+function loadTrooperSfx(){if(!_actx)return Promise.resolve();if(_sfxLoad)return _sfxLoad;const names=[...new Set([...Object.values(TROOPER_SFX).flat(),...Object.values(IMPACT_SFX).flat()])];_sfxLoad=Promise.all(names.map(async name=>{try{const res=await fetch(`sfx/${name}`);if(!res.ok&&res.status!==0)throw new Error(`SFX HTTP ${res.status}`);_sfxBuffers[name]=await _actx.decodeAudioData(await res.arrayBuffer());}catch(e){console.warn(`Could not load ${name}: ${e&&e.name||'Error'} — ${e&&e.message||String(e)}`);}})).then(()=>console.info(`Trooper SFX ready: ${Object.keys(_sfxBuffers).length}/${names.length}`));return _sfxLoad;}   /* Capacitor's local capacitor:// scheme returns status 0 for bundled assets even when the body is valid; accept that native success case, while normal HTTP still requires ok */
+function playTrooperSfx(type){try{if(!_actx||_actx.state!=='running')return;const names=TROOPER_SFX[type]||TROOPER_SFX.rifle,ready=names.filter(n=>_sfxBuffers[n]);if(!ready.length)return;const src=_actx.createBufferSource(),gain=_actx.createGain();src.buffer=_sfxBuffers[ready[Math.floor(Math.random()*ready.length)]];gain.gain.value=type==='mortar'?.32:.24;src.connect(gain).connect(_actx.destination);src.start();}catch(e){}}
+function playOutcomeSfx(kind){try{if(!_actx||_actx.state!=='running')return;const now=_actx.currentTime;if(now-_outcomeSfxAt<.08)return;const names=IMPACT_SFX[kind]||IMPACT_SFX.hit,ready=names.filter(n=>_sfxBuffers[n]);if(!ready.length)return;_outcomeSfxAt=now;const src=_actx.createBufferSource(),gain=_actx.createGain();src.buffer=_sfxBuffers[ready[Math.floor(Math.random()*ready.length)]];gain.gain.value=kind==='shatter'?.28:kind==='miss'?.14:kind==='wall'?.12:.18;src.connect(gain).connect(_actx.destination);src.start();}catch(e){}}   /* keep volleys readable: one nearby outcome cue per 80ms, with misses/wall strikes quieter than armor breaks */
+function unlockAudio(){try{if(!_actx&&(window.AudioContext||window.webkitAudioContext))_actx=new(window.AudioContext||window.webkitAudioContext)();if(_actx&&_actx.state==='suspended')_actx.resume();loadTrooperSfx();}catch(e){}}
 function playTurnTone(){try{unlockAudio();if(!_actx)return;const now=_actx.currentTime;if(now<_toneOnCd)return;_toneOnCd=now+.5;   // debounce so overlapping triggers don't stack
   const g=_actx.createGain();g.connect(_actx.destination);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.14,now+.02);g.gain.exponentialRampToValueAtTime(.0001,now+.42);
   [660,990].forEach((f,i)=>{const o=_actx.createOscillator();o.type='sine';o.frequency.setValueAtTime(f,now+i*.12);o.connect(g);o.start(now+i*.12);o.stop(now+.42);});}catch(e){}}
@@ -1406,10 +1515,11 @@ function tbUpdateIntel(){if(!tb||!S)return;tbIntel={vis:new Map()};for(const g o
   tbThreatDirty=true;}
 function tbTargets(ui){const u=units[ui];if(!u||!u.alive)return[];const out=[];for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||allyOf(e.team)===allyOf(u.team))continue;if(tbOn()&&tbIntel){const gv=tbIntel.vis.get(allyOf(u.team));if(gv&&!gv.has(e.hex))continue;}const info=coverInfo(u,e.hex,dirToward(u.hex,e.hex));if(info)out.push({i,info});}out.sort((a,b)=>b.info.chance-a.info.chance);return out;}   // a deliberate shot turns to face its target first, so only range + a clear line gate it
 function tbShot(si,ti,info,reaction=false){const s=units[si];let t=units[ti];if(!s||!t||!s.alive||!t.alive)return{hit:false,hits:0};
+  playTrooperSfx(s.type);
   s.facing=dirToward(s.hex,t.hex);s.faceAngle=aimAngle(s.facing);setUnitFocus(s,t.hex);s.focusSource='auto';   // committed board-piece turn: discrete mode snaps facing (flanks = catching a COMMITTED facing pointed away)
   if(!reaction){const gi=shieldBlockerOn(s.hex,t.hex,s.team);   // SHIELD WALL: an enemy shield on the line eats the shot or reflects it
     if(gi>=0&&gi!==ti){const g=units[gi];
-      if(Math.random()<SHIELD_REFLECT){const rd=hexDistance(g.hex,s.hex),rhit=Math.random()<.45,rdmg=weaponDamage(s.type,rd);shotFx.push({from:g.hex,to:s.hex,hit:rhit,flanked:false,col:COLORS[g.team].c,targetCol:COLORS[s.team].c,t:performance.now(),chance:.45,shooter:gi,target:si,weapon:s.type,travelMs:200+rd*80,life:1500,dmg:rdmg,delay:120,resolved:true});if(rhit)damageUnit(si,gi,rdmg,{fromHex:g.hex,toHex:s.hex});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[g.team].n} Shield deflects it back!`;renderStatus();draw();return{hit:rhit,hits:rhit?1:0};}
+      if(Math.random()<SHIELD_REFLECT){const rd=hexDistance(g.hex,s.hex),rhit=Math.random()<.45,rdmg=weaponDamage(s.type,rd);shotFx.push({from:g.hex,to:s.hex,hit:rhit,flanked:false,col:COLORS[g.team].c,targetCol:COLORS[s.team].c,t:performance.now(),chance:.45,shooter:gi,target:si,weapon:s.type,travelMs:200+rd*80,life:1500,dmg:rdmg,delay:120,resolved:true});if(rhit)damageUnit(si,gi,rdmg,{fromHex:g.hex,toHex:s.hex});else playOutcomeSfx('miss');if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[g.team].n} Shield deflects it back!`;renderStatus();draw();return{hit:rhit,hits:rhit?1:0};}
       ti=gi;t=units[gi];info={...info,dist:hexDistance(s.hex,g.hex)};}}   // else the shield absorbs it -- retarget to the shield
   const pellets=reaction?1:(WEAP[s.type].pellets||1);let hits=0;
   const accMul=(reaction?(braced(s)?.9:TB_REACT_MUL):1)*((!reaction&&!s.tbMovedTurn)?1.08:1)*(t.tbMovedTurn?.8:1);   // steady shooter (hasn't moved this turn) +8%; a target in motion this turn is 20% harder to hit
@@ -1419,7 +1529,7 @@ function tbShot(si,ti,info,reaction=false){const s=units[si];let t=units[ti];if(
     shotFx.push({from:s.hex,to:t.hex,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[t.team].c,t:performance.now(),chance,shooter:si,target:ti,weapon:s.type,travelMs:200+(info.dist||1)*80,life:1500,dmg,delay:(s.type==='burst'?p*110:0),resolved:true,mz,pr});   // resolved:true = display-only tracer; damage is applied INSTANTLY below (discrete mode has no travel-time dodge)
     if(hit){hits++;damageUnit(ti,si,dmg,{fromHex:s.hex,toHex:t.hex,flanked:info.flanked,litM:EXP.shardArmor?shotLitM({from:s.hex,to:t.hex,weapon:s.type,shooter:si,mz,pr}):null});}else chipWallAlong(s.hex,t.hex);}
   if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);
-  if(!hits)lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} ${reaction?'reaction-fires':'fires'} ${s.hex} -> ${t.hex} (${Math.round(Math.max(.05,Math.min(1,info.chance*accMul))*100)}%) — miss.`;
+  if(!hits){playOutcomeSfx('miss');lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} ${reaction?'reaction-fires':'fires'} ${s.hex} -> ${t.hex} (${Math.round(Math.max(.05,Math.min(1,info.chance*accMul))*100)}%) — miss.`;}
   tbUpdateIntel();return{hit:hits>0,hits};}
 function tbOwInfo(w,hex){if(!w.ow||!w.ow.length)return null;let best=null;for(const dir of w.ow){const info=coverInfo(w,hex,dir);if(info&&(!best||info.chance>best.chance))best=info;}return best;}
 function tbResolveMove(ui,path){const u=units[ui];if(!u||!u.alive||!path||path.length<2)return;u.tbMovedTurn=true;   // in motion this turn -> harder to hit, and forfeits the steady-shooter bonus
@@ -1486,8 +1596,7 @@ function tbPointerUp(up,wasDraw,path,wasUnit,gestureUnit=-1){if(!tb)return;
   renderStatus();}
 
 
-/* ===================== SHELL — screen router, setup wizard, dock, menus (design handoff 1c "Dock") ===================== */
-function setScreen(name){document.body.dataset.screen=name;
+function setScreen(name){document.body.dataset.screen=name;if(typeof adaptCanvasResolution==='function')adaptCanvasResolution();
   if(name==='home'){if(S&&!S.over&&rt.phase==='combat'&&rt.running&&(!mp.active||mp.isHost))toggleRun(false);   // stepping out mid-battle pauses the sim (host/local only -- a peer's board keeps streaming from the host)
     const rc=document.getElementById('resumeChip');if(rc){const on=S&&!S.over&&rt.wave>0;rc.style.display=on?'':'none';if(on)rc.textContent=`RESUME BATTLE · WAVE ${rt.wave}`;}}}
 function startFlow(step){setScreen('battle');if(mp.active&&!mp.isHost)return;openSheet(step);}   // joiners never see the wizard -- their battle streams from the host
@@ -1613,25 +1722,41 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
   const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});
   const show=S&&!S.over&&mine.length>0;host.classList.toggle('show',!!show);
   if(!show){host.innerHTML='';_dockSig='';return;}
-  const sig=mine.join(',')+'|'+S.sel+'|'+(tb?tb.seat+':'+tb.round+':pick'+(tb.picking?tb.picking.unit+':'+(tb.picking.dirs||[]).join('-'):'-')+':'+units.map(u=>(u.tbAp||0)+''+(u.tbActivated?1:0)+(u.ow?u.ow.length:0)).join(''):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick)+(rtSuppressPick==null?'':'$'+rtSuppressPick)+units.map(u=>u.suppressing?'S':(u.supCoolMs>0?'c'+Math.ceil(u.supCoolMs/1000):'')).join(''));   // picking.dirs was missing from the signature, so tapping a lane changed the button's real state but never triggered a dock rebuild -- the "TAP LANE 0/2" text just sat there stale
-  if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';   // structure changed (roster or selection) -> rebuild; otherwise only the HP bars / detail line update in place below
-    for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,chip=document.createElement('div');
+  const sig=mine.join(',')+'|'+S.sel+'|'+(S.selGroup||[]).join(',')+'|'+(settings.dockSide||'right')+'|'+(tb?tb.seat+':'+tb.round+':pick'+(tb.picking?tb.picking.unit+':'+(tb.picking.dirs||[]).join('-'):'-')+':'+units.map(u=>(u.tbAp||0)+''+(u.tbActivated?1:0)+(u.ow?u.ow.length:0)).join(''):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick)+(rtSuppressPick==null?'':'$'+rtSuppressPick)+units.map(u=>u.suppressing?'S':(u.supCoolMs>0?'c'+Math.ceil(u.supCoolMs/1000):'')).join(''));
+  if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';
+    for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,isMulti=(S.selGroup&&S.selGroup.includes(i)),chip=document.createElement('div');
       chip.className='dchip'+(sel?' sel':'');chip.style.setProperty('--tc',col);chip.dataset.unit=i;
-      if(sel){chip.innerHTML=`<span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><span class="dinfo"><span class="ddetail">${dockDetail(u)}</span></span>`;if(tbOn()&&tbCanSetSight(u)){const ob=document.createElement('button');ob.type='button';const pick=tb&&tb.picking&&tb.picking.unit===i?tb.picking:null;ob.textContent=pick?(pick.dirs&&pick.dirs.length?`CONFIRM ${pick.dirs.length}/${pick.cap}`:`TAP LANE 0/${pick.cap}`):'SET SIGHT';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,'+(pick?'.9':'.4')+');background:rgba(255,213,106,'+(pick?'.28':'.12')+');color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);
+      const chk=document.createElement('span');chk.className='dmulti-chk';
+      chk.style.cssText='width:22px;height:22px;border-radius:6px;border:1px solid '+(isMulti?'var(--tc)':'rgba(255,255,255,.24)')+';background:'+(isMulti?'var(--tc)':'rgba(255,255,255,.05)')+';color:'+(isMulti?'#000':'rgba(255,255,255,.45)')+';display:flex;align-items:center;justify-content:center;font:800 13px ui-sans-serif;margin-right:4px;flex-shrink:0;cursor:pointer';
+      chk.innerHTML=isMulti?'✓':'+';chk.title='Add/remove from multi-select group';
+      chk.addEventListener('click',ev=>{ev.stopPropagation();toggleMultiSelect(i);});
+      chip.appendChild(chk);
+      if(sel){const infoBox=document.createElement('span');infoBox.className='dinfo';infoBox.style.cssText='display:flex;flex-direction:column;flex:1;min-width:0;cursor:pointer';
+        infoBox.innerHTML=`<span style="display:flex;align-items:center;gap:6px"><span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><b style="color:var(--tc);font-size:12px">${WEAP[u.type].label}</b></span><span class="ddetail" style="margin-top:2px">${dockDetail(u)}</span>`;
+        infoBox.addEventListener('click',ev=>{if(ev.target.tagName!=='BUTTON')selectUnit(i,true);});chip.appendChild(infoBox);
+        if(tbOn()&&tbCanSetSight(u)){const ob=document.createElement('button');ob.type='button';const pick=tb&&tb.picking&&tb.picking.unit===i?tb.picking:null;ob.textContent=pick?(pick.dirs&&pick.dirs.length?`CONFIRM ${pick.dirs.length}/${pick.cap}`:`TAP LANE 0/${pick.cap}`):'SET SIGHT';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,'+(pick?'.9':'.4')+');background:rgba(255,213,106,'+(pick?'.28':'.12')+');color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);
         const fb=document.createElement('button');fb.type='button';fb.textContent='⇄ '+(u.hand==='L'?'LEFT':'RIGHT');fb.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba(176,190,255,.4);background:rgba(176,190,255,.12);color:rgb(176,190,255);font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';fb.addEventListener('click',ev=>{ev.stopPropagation();orderFlip(i);renderStatus();});chip.appendChild(fb);}else if(!tbOn()&&isMyTeam(u.team)&&!S.over){const mkb=(txt,armed,c,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba('+c+(armed?',.9':',.4')+');background:rgba('+c+(armed?',.28':',.12')+');color:rgb('+c+');font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';b.addEventListener('click',ev=>{ev.stopPropagation();fn();renderStatus();});chip.appendChild(b);};
-    const gA=rtWatchPick===i,sA=rtSuppressPick===i;
-    mkb(gA?'⊙ TAP…':'⊙ GUARD',gA,'255,213,106',()=>{rtSuppressPick=null;rtWatchPick=rtWatchPick===i?null:i;});   // GUARD = pin lane(s), scan, normal reaction fire
-    const sCool=Math.ceil((u.supCoolMs||0)/1000),sTxt=sA?'▶ TAP…':u.suppressing?'▶ ON':(sCool>0?'▶ ⟳'+sCool+'s':'▶ SUPPRESS'),sCol=u.suppressing?'255,122,90':(sCool>0?'120,124,140':'255,122,90');
-    mkb(sTxt,sA||u.suppressing,sCol,()=>{if(u.suppressing){endSuppress(u);return;}if((u.supCoolMs||0)>0)return;rtWatchPick=null;rtSuppressPick=rtSuppressPick===i?null:i;});
-    mkb('⇄ '+(u.hand==='L'?'LEFT':'RIGHT'),false,'176,190,255',()=>orderFlip(i));}}   /* FLIP SIDES: swap the weapon shoulder -- silhouette, shard bite, muzzle port, laser and vision all mirror */   // SUPPRESS = pin a lane, go loud for 10s (2x fire / -40% acc / 50% pushback), then a 10s recharge; click while ON to cancel early
-      else{chip.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;chip.addEventListener('click',()=>selectUnit(i));}
+        const gA=rtWatchPick===i,sA=rtSuppressPick===i;
+        mkb(gA?'⊙ TAP…':'⊙ GUARD',gA,'255,213,106',()=>{rtSuppressPick=null;rtWatchPick=rtWatchPick===i?null:i;});
+        const sCool=Math.ceil((u.supCoolMs||0)/1000),sTxt=sA?'▶ TAP…':u.suppressing?'▶ ON':(sCool>0?'▶ ⟳'+sCool+'s':'▶ SUPPRESS'),sCol=u.suppressing?'255,122,90':(sCool>0?'120,124,140':'255,122,90');
+        mkb(sTxt,sA||u.suppressing,sCol,()=>{if(u.suppressing){endSuppress(u);return;}if((u.supCoolMs||0)>0)return;rtWatchPick=null;rtSuppressPick=rtSuppressPick===i?null:i;});
+        mkb('⇄ '+(u.hand==='L'?'LEFT':'RIGHT'),false,'176,190,255',()=>orderFlip(i));}}
+      else{const span=document.createElement('span');span.style.cssText='display:flex;align-items:center;gap:8px;flex:1;cursor:pointer';
+        span.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;span.addEventListener('click',()=>selectUnit(i,true));chip.appendChild(span);}
       host.appendChild(chip);}
-    const cyc=document.createElement('button');cyc.type='button';cyc.className='dcycle';cyc.textContent='⟩⟩';cyc.title='Next trooper';cyc.setAttribute('aria-label','Next trooper');cyc.addEventListener('click',()=>cycleTrooper(1));host.appendChild(cyc);if(tbOn()){const sim=tb&&tb.sim,iReadied=sim&&tb.ready&&tb.ready.has(tb.seat)&&isMyTeam(tb.seat),et=document.createElement('button');et.type='button';et.id='tbEndBtn';et.className='dcycle';
-    et.textContent=sim?(iReadied?'READY ✓':'READY'):'END';et.title=sim?(iReadied?'Locked in — waiting on the other commander':'Ready up — resolve when all sides are ready'):'End turn';
-    et.style.cssText='color:#8ef6b1;border-color:rgba(142,246,177,.4);font-weight:800;letter-spacing:.5px';
-    const myTurn=tb&&isHumanTeam(tb.seat)&&(!mp.active||isMyTeam(tb.seat))&&(!sim||tb.phase==='plan');et.disabled=!myTurn||iReadied;
-    if(iReadied){et.style.color='#7dd3fc';et.style.borderColor='rgba(125,211,252,.55)';et.style.background='rgba(125,211,252,.16)';}
-    et.addEventListener('click',()=>sim?tbSimReady():tbEndTurn());host.appendChild(et);}}
+    const mkAction=(txt,title,col,bg,bd,fn)=>{const b=document.createElement('button');b.type='button';b.className='dcycle';b.textContent=txt;b.title=title;b.style.cssText=`color:${col};background:${bg};border-color:${bd};font-weight:800;letter-spacing:.4px;min-height:36px;cursor:pointer`;b.addEventListener('click',fn);host.appendChild(b);return b;};
+    mkAction('⟩⟩ NEXT','Next trooper','#fff','rgba(255,255,255,.08)','rgba(255,255,255,.24)',()=>cycleTrooper(1));
+    mkAction('★ ALL SQUAD','Select all troopers in your squad','#ffd56a','rgba(255,213,106,.14)','rgba(255,213,106,.45)',()=>selectAllSquad());
+    if(S.sel!=null||(S.selGroup&&S.selGroup.length>0)){
+      mkAction('✕ DESELECT','Clear current selection','#ff7a5a','rgba(255,122,90,.14)','rgba(255,122,90,.45)',()=>deselectAll());
+    }
+    mkAction(`⇄ DOCK ${settings.dockSide==='left'?'RIGHT':'LEFT'}`,'Flip control panel side across screen','#b0beff','rgba(176,190,255,.14)','rgba(176,190,255,.4)',()=>setDockSide(settings.dockSide==='left'?'right':'left'));
+    if(tbOn()){const sim=tb&&tb.sim,iReadied=sim&&tb.ready&&tb.ready.has(tb.seat)&&isMyTeam(tb.seat),et=document.createElement('button');et.type='button';et.id='tbEndBtn';et.className='dcycle';
+      et.textContent=sim?(iReadied?'READY ✓':'READY'):'END';et.title=sim?(iReadied?'Locked in — waiting on the other commander':'Ready up — resolve when all sides are ready'):'End turn';
+      et.style.cssText='color:#8ef6b1;border-color:rgba(142,246,177,.4);font-weight:800;letter-spacing:.5px;min-height:36px';
+      const myTurn=tb&&isHumanTeam(tb.seat)&&(!mp.active||isMyTeam(tb.seat))&&(!sim||tb.phase==='plan');et.disabled=!myTurn||iReadied;
+      if(iReadied){et.style.color='#7dd3fc';et.style.borderColor='rgba(125,211,252,.55)';et.style.background='rgba(125,211,252,.16)';}
+      et.addEventListener('click',()=>sim?tbSimReady():tbEndTurn());host.appendChild(et);}}
   host.querySelectorAll('.dchip').forEach(chip=>{const u=units[+chip.dataset.unit];if(!u)return;
     const hpP=Math.max(0,Math.min(1,(u.hp??u.maxHp)/(u.maxHp||UNIT_HP[u.type]||4)));
     const bar=chip.querySelector('.dhp b');if(bar)bar.style.width=(hpP*100).toFixed(0)+'%';
@@ -1647,6 +1772,8 @@ function renderWaitState(){const veil=document.getElementById('waitVeil');if(!ve
   const sig=waiting+'|'+label+'|'+sub;if(sig===_waitSig)return;_waitSig=sig;   // toggle only on change -- called every frame from the loop
   veil.classList.toggle('show',waiting);
   if(waiting){const l=document.getElementById('waitLabel'),s=document.getElementById('waitSub');if(l)l.textContent=label;if(s)s.textContent=sub;}}
+
+function renderStaticBoard(){_bgDirty=false;}
 
 function hexPath(x,y,R){ctx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90),px=x+R*Math.cos(a),py=y+R*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
 function hexPerimeterAt(cx,cy,R,k){const a=(60*k-90)*Math.PI/180;return{x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)};}
@@ -1686,9 +1813,7 @@ function drawLane(u,facing,preview=false){const enemy=S&&!S.over&&allyOf(u.team)
   const key=units.indexOf(u)+'|'+u.hex+'|'+facing+'|'+Math.round((u.faceAngle??0)*40)+'|'+Math.floor(simClock/180)+'|'+(rt.shrink||0);   /* PERF: coverageHexes runs LOS rays over every board hex -- doing that EVERY FRAME for the selected trooper cost ~7ms; recompute only when aim/position/board move (or each 180ms sim bucket) */
   if(key!==_laneMemo.key){_laneMemo={key,cover:coverageHexes(u,facing)};}
   const cover=_laneMemo.cover;_selLaneSet=new Set(cover.map(c=>c.hex));if(!cover.length)return;
-  const sh0=losHex(u);for(const item of cover){const c=centers[item.hex],edgeFade=1-item.edge*.35;hexPath(c.x,c.y,HEXR-7);ctx.fillStyle=hexA(col,(preview?.16:.11)*edgeFade);ctx.fill();ctx.strokeStyle=hexA(tint,.38*edgeFade);ctx.lineWidth=1.6;ctx.stroke();
-    if(item.edge<0.42){hexPath(c.x,c.y,HEXR-13);ctx.fillStyle=hexA(tint,.18*edgeFade);ctx.fill();ctx.strokeStyle=hexA(tint,.65*edgeFade);ctx.lineWidth=1.4;ctx.stroke();}/* concentrated inner core band for direct line-of-sight crossfire */
-    const la=hexAngle(sh0,item.hex),ca=Math.cos(la),sa=Math.sin(la),tx2=c.x+ca*6,ty2=c.y+sa*6;ctx.strokeStyle=hexA(tint,.55*edgeFade);ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(tx2-ca*9-sa*6,ty2-sa*9+ca*6);ctx.lineTo(tx2,ty2);ctx.lineTo(tx2-ca*9+sa*6,ty2-sa*9-ca*6);ctx.stroke();}}
+  for(const item of cover){const c=centers[item.hex],edgeFade=1-item.edge*.35;hexPath(c.x,c.y,HEXR-4);ctx.fillStyle=hexA(col,(preview?.16:.11)*edgeFade);ctx.fill();ctx.strokeStyle=hexA(tint,.42*edgeFade);ctx.lineWidth=1.5;ctx.stroke();}}
 /* drawTriGrid (the 12-ray wedge etch + its offscreen cache) deleted 2026-07-12 -- the wedge-overlay experiment retired; the editor sheets draw their own spokes */
 function drawPotentialRange(){if(cameraMode==='full'||!S)return;for(const u of cameraUnits()){const c=unitRenderPos(u),reach=(WEAP[u.type]?.range||3)*HEXR*1.55;ctx.save();ctx.strokeStyle=hexA(COLORS[u.team].c,.16);ctx.setLineDash([4,5]);ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(c.x,c.y,reach,0,7);ctx.stroke();ctx.setLineDash([]);ctx.restore();}}   // makes the camera's actual framing basis visible -- a fixed dashed ring per tracked trooper (weapon range in every direction), so why the zoom sits where it does is legible, not just felt
 function triWedgePoints(c,R,k){const a0=(60*k-90)*Math.PI/180,a1=(60*((k+1)%6)-90)*Math.PI/180;return[{x:c.x,y:c.y},{x:c.x+R*Math.cos(a0),y:c.y+R*Math.sin(a0)},{x:c.x+R*Math.cos(a1),y:c.y+R*Math.sin(a1)}];}
@@ -1705,16 +1830,18 @@ function sightWedges(u,facing){const sHex=losHex(u),w=WEAP[u.type],a=centers[sHe
 function drawPeekEdges(u,facing){if(!u||!u.alive)return;const c=centers[u.hex];if(!c)return;const aimA=aimAngleOf(u,facing),aimN={x:Math.cos(aimA),y:Math.sin(aimA)},col=COLORS[u.team].c;
   ctx.save();for(const item of sightWedges(u,facing)){const wc=centers[item.hex],R=HEXR-3,alpha=.12+.11*(1-item.edge);ctx.fillStyle=hexA(col,alpha);ctx.strokeStyle=hexA(col,.42);ctx.lineWidth=1.15;
     for(const t of item.lit){const p=triWedgePoints(wc,R,t.k);ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);ctx.lineTo(p[1].x,p[1].y);ctx.lineTo(p[2].x,p[2].y);ctx.closePath();ctx.fill();ctx.stroke();}}
-  ctx.restore();
-  const wallNeighbors=(adj[u.hex]||[]).filter(k=>cells[k]&&cells[k].wall);if(!wallNeighbors.length)return;
+  const wallNeighbors=(adj[u.hex]||[]).filter(k=>cells[k]&&cells[k].wall);if(!wallNeighbors.length){ctx.restore();return;}
   for(const wh of wallNeighbors){const wc=centers[wh];if(!wc)continue;const toWall={x:wc.x-c.x,y:wc.y-c.y};if(aimN.x*toWall.x+aimN.y*toWall.y<=0)continue;   // only the wall on the side facing the current aim counts -- same test coverAt itself uses
     const R=HEXR-3,ranked=[];for(let k=0;k<6;k++){const a=triWedgeAngle(k);ranked.push({k,score:Math.cos(a)*aimN.x+Math.sin(a)*aimN.y,delta:angleDelta(a,aimA)});}
     let lit=ranked.filter(t=>t.score>0.001);if(lit.length!==3)lit=ranked.slice().sort((a,b)=>a.delta-b.delta).slice(0,3);
-    ctx.save();ctx.fillStyle='rgba(255,224,138,.24)';ctx.strokeStyle='rgba(255,224,138,.42)';ctx.lineWidth=1.4;
+    ctx.fillStyle='rgba(255,224,138,.24)';ctx.strokeStyle='rgba(255,224,138,.42)';ctx.lineWidth=1.4;
     for(const t of lit){const p=triWedgePoints(wc,R,t.k);ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);ctx.lineTo(p[1].x,p[1].y);ctx.lineTo(p[2].x,p[2].y);ctx.closePath();ctx.fill();ctx.stroke();}
     ctx.strokeStyle='#ffe08a';ctx.lineWidth=2.8;ctx.lineCap='round';ctx.shadowColor='rgba(255,224,138,.8)';ctx.shadowBlur=8;
     for(const t of lit){const p=triWedgePoints(wc,R,t.k);ctx.beginPath();ctx.moveTo(p[1].x,p[1].y);ctx.lineTo(p[2].x,p[2].y);ctx.stroke();}
-    ctx.restore();}}   // lights the actual triangle wedges of the wall hex that face the current line of sight, so angled peeks show a true 3-of-6 half instead of a snapped freeform patch
+    if(braced(u)||u.type==='sniper'||u.type==='rifle'){const mz=muzzleOff(u);if(mz){const mx=c.x+mz.x,my=c.y+mz.y,range=(WEAP[u.type]?.range||3)*HEXR*1.55;
+      ctx.strokeStyle='#00e5ff';ctx.lineWidth=2.2;ctx.shadowColor='#00e5ff';ctx.shadowBlur=10;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(aimA)*range,my+Math.sin(aimA)*range);ctx.stroke();ctx.setLineDash([]);}}}
+  ctx.restore();}   // lights the actual triangle wedges of the wall hex that face the current line of sight, so angled peeks show a true 3-of-6 half instead of a snapped freeform patch
 function drawTriBeing(col,type,a,dim,mir,al){const R=HEXR*.95,ps0=beingPieces(type,a,mir),dark='#07131f',o0={x:0,y:0};ctx.save();ctx.globalAlpha=dim?.42:1;ctx.lineJoin='round';   /* a being IS a set of 24-shard pieces of its own hex; WHICH pieces = its class silhouette (BEING_SHAPE default, BODYPAT once hand-edited on the shape sheet) */
   const ps=[],gh=[];for(const p of ps0){const o=p.outer&&!(al&&(al&alBit(p.rel,false))),i2=p.inner&&!(al&&(al&alBit(p.rel,true)));if(o||i2)ps.push({t:p.t,outer:o,inner:i2});
     const go=p.outer&&!o,gi=p.inner&&!i2;if(go||gi)gh.push({t:p.t,outer:go,inner:gi});}   /* SHARD ARMOR: broken plates become a pale GHOST of themselves (Ian: the original shape must stay readable -- no going back to the letters), surviving plates keep the team color on top */
@@ -1819,8 +1946,8 @@ function drawOrderAndFocus(u,sel){const c=unitRenderPos(u);
     const dest=centers[u.order[u.order.length-1]];ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(dest.x,dest.y,HEXR*.3,0,7);ctx.stroke();ctx.restore();
     drawUnit(dest.x,dest.y,COLORS[u.team].c,u.type,u.facing,true,null,false,false,u.hand==='L');}   // ghost trooper at the destination -- the whole squad's planned end formation is readable at a glance, not just the path lines. order path is fixed white, not team color -- team 0 is Cyan by default and a cyan path was blending into the cyan reachable-hex glow
   /* sight line = a hair-thin red LASER, gliding (eyeRenderPos) onto the snapped fire lane. With triangle shapes on it re-aims along the real muzzle direction. */
-  if(sel&&u.focus!=null&&centers[u.focus]){let f=eyeRenderPos(u);if(EXP.triShapes&&f){const aim=aimAngleOf(u),d=Math.hypot(f.x-c.x,f.y-c.y);f={x:c.x+Math.cos(aim)*d,y:c.y+Math.sin(aim)*d};}
-    const mo=muzzleOff(u),ox=c.x+(mo?mo.x:0),oy=c.y+(mo?mo.y:0);/* the LASER leaves the muzzle PORT (Ian's bent barrel) -- the beam visibly starts at the rim point the round actually exits, not the body's center */
+  if(sel&&u.focus!=null&&centers[u.focus]){let f=eyeRenderPos(u);const mo=muzzleOff(u),ox=c.x+(mo?mo.x:0),oy=c.y+(mo?mo.y:0);/* the LASER leaves the muzzle PORT (Ian's bent barrel) -- the beam visibly starts at the rim point the round actually exits, not the body's center */
+    if(f){const aim=aimAngleOf(u),d=Math.hypot(f.x-ox,f.y-oy);f={x:ox+Math.cos(aim)*d,y:oy+Math.sin(aim)*d};}
     ctx.save();ctx.strokeStyle='rgba(255,45,45,.9)';ctx.lineWidth=.8;ctx.lineCap='round';ctx.shadowColor='rgba(255,40,40,.8)';ctx.shadowBlur=5;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(f.x,f.y);ctx.stroke();
     ctx.fillStyle='rgba(255,70,60,.95)';ctx.beginPath();ctx.arc(f.x,f.y,1.8,0,7);ctx.fill();ctx.restore();}}
 function drawCohesionLinks(vis){if(!S)return;ctx.save();
@@ -1857,7 +1984,7 @@ function shardPatternPieces(weapon,aIn,aOut,k,d,mir,term){const m=x=>((x%12)+12)
   else idx=[sIn,sOut];
   const core=new Set([sOut,sIn]),seen=new Set(),out=[];for(const t of idx){if(seen.has(t))continue;seen.add(t);out.push({t,outer:true,inner:core.has(t)});}return out;}
 /* the jagged electric-lane renderer is DELETED (Ian: "lose the fucking lightning") -- bolts are the only shot visual; graze/armor rules never depended on the paint */
-function drawShotTracers(now){if(!shotFx.length)return;ctx.save();ctx.lineCap='round';for(const s of shotFx){const age=now-s.t-(s.delay||0),life=s.life||SHOT_TRACE_MS;if(age<0||age>life)continue;const c0=centers[s.from],c2b=centers[s.to];if(!c0||!c2b)continue;const c1=s.mz?{x:c0.x+s.mz.x,y:c0.y+s.mz.y}:c0;let c2=c2b;if(s.sp){const bx=c2b.x-c1.x,by=c2b.y-c1.y,bl=Math.hypot(bx,by)||1;c2={x:c2b.x-(by/bl)*s.sp,y:c2b.y+(bx/bl)*s.sp};}/* shotgun splatter: fan each pellet's landing point sideways */const dx=c2.x-c1.x,dy=c2.y-c1.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,ang=Math.atan2(dy,dx),pl=EXP.plasmaArt,scol=s.col,core=s.hit?(pl?'#f0fff8':'#fff4b8'):scol,/* plasma keeps its soft glow STYLE but every bolt flies in the shooter's team color */tm=s.travelMs||900,travel=Math.min(shotFrac(s,age),(s.wc!=null&&s.wcH>=0&&cells[s.wcH]&&cells[s.wcH].wall)?s.wc:1),fade=age<tm?1:Math.max(0,1-(age-tm)/(life-tm)),seg=Math.min(L*.3,HEXR*(TUNE.boltLen||1)),head=L*travel,tail=Math.max(0,head-seg),hx=c1.x+ux*head,hy=c1.y+uy*head,tx=c1.x+ux*tail,ty=c1.y+uy*tail,tk=Math.max(.5,(.5+(s.dmg||1)*.34)*(s.weapon==='burst'?.78:s.weapon==='shotgun'?.5:1));   // travel time scales with distance (speed, not damage). tk = bullet THICKNESS scaled purely by damage; burst rounds draw a touch thinner (light rapid rounds)
+function drawShotTracers(now){if(!shotFx.length)return;ctx.save();ctx.lineCap='round';for(const s of shotFx){const age=now-s.t-(s.delay||0),life=s.life||SHOT_TRACE_MS;if(age<0||age>life)continue;const c0=centers[s.from],c2b=centers[s.to];if(!c0||!c2b)continue;const c1=s.mz?{x:c0.x+s.mz.x,y:c0.y+s.mz.y}:c0;/* FACET-TO-FACET: endpoint is the specific surface facet of the target hex facing the shooter, giving a geometrically unique line per shot. Falls back to aimA-projected point for old multiplayer snapshots that predate toFacetOff. */let c2=s.toFacetOff?{x:c2b.x+s.toFacetOff.x,y:c2b.y+s.toFacetOff.y}:(s.aimA!=null&&!s.arc?(()=>{const bl=Math.hypot(c2b.x-c1.x,c2b.y-c1.y)||1;return{x:c1.x+Math.cos(s.aimA)*bl,y:c1.y+Math.sin(s.aimA)*bl};})():c2b);/* MISS VISUAL DEFLECTION: rotate the endpoint around c1 by missAng so the tracer visibly flies wide of the target hex on a miss */if(!s.hit&&s.missAng&&!s.arc){const bx=c2.x-c1.x,by=c2.y-c1.y,cosA=Math.cos(s.missAng),sinA=Math.sin(s.missAng);c2={x:c1.x+(bx*cosA-by*sinA)*1.18,y:c1.y+(bx*sinA+by*cosA)*1.18};}/* miss tracers fly 18% past nominal range + deflected so the round clearly overshoots */if(s.sp){const bx=c2.x-c1.x,by=c2.y-c1.y,bl=Math.hypot(bx,by)||1;c2={x:c2.x-(by/bl)*s.sp,y:c2.y+(bx/bl)*s.sp};}/* shotgun splatter: fan each pellet's landing point sideways */const dx=c2.x-c1.x,dy=c2.y-c1.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,ang=Math.atan2(dy,dx),pl=EXP.plasmaArt,scol=s.col,core=s.hit?(pl?'#f0fff8':'#fff4b8'):scol,/* plasma keeps its soft glow STYLE but every bolt flies in the shooter's team color */tm=s.travelMs||900,travel=Math.min(shotFrac(s,age),(s.wc!=null&&s.wcH>=0&&cells[s.wcH]&&cells[s.wcH].wall)?s.wc:1),fade=age<tm?1:Math.max(0,1-(age-tm)/(life-tm)),seg=Math.min(L*.3,HEXR*(TUNE.boltLen||1)),head=L*travel,tail=Math.max(0,head-seg),hx=c1.x+ux*head,hy=c1.y+uy*head,tx=c1.x+ux*tail,ty=c1.y+uy*tail,tk=Math.max(.5,(.5+(s.dmg||1)*.34)*(s.weapon==='burst'?.78:s.weapon==='shotgun'?.5:1));   // travel time scales with distance (speed, not damage). tk = bullet THICKNESS scaled purely by damage; burst rounds draw a touch thinner (light rapid rounds)
   let arcZ=0;if(s.arc){arcZ=Math.sin(travel*Math.PI)*L*0.38;}const ahx=hx,ahy=hy-arcZ,atx=tx,aty=ty-arcZ;const wakeStart=Math.max(0,head-seg*1.8),wx=c1.x+ux*wakeStart,wy=c1.y+uy*wakeStart-arcZ,grad=ctx.createLinearGradient(atx,aty,ahx,ahy);grad.addColorStop(0,hexA(scol,0));grad.addColorStop(.34,hexA(scol,.55*fade));grad.addColorStop(.78,s.hit?(pl?`rgba(180,255,230,${.9*fade})`:`rgba(255,244,184,${.88*fade})`):hexA(scol,.9*fade));grad.addColorStop(1,`rgba(255,255,255,${.95*fade})`);
   ctx.shadowColor=core;ctx.shadowBlur=(pl?24:18)*fade;ctx.strokeStyle=hexA(scol,.14*fade);ctx.lineWidth=(s.arc?4:2.6)*tk;ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(ahx,ahy);ctx.stroke();
   ctx.strokeStyle=grad;ctx.lineWidth=((pl?5.4:4.2)*fade+(s.arc?2.5:1.2))*tk;ctx.beginPath();ctx.moveTo(atx,aty);ctx.lineTo(ahx,ahy);ctx.stroke();
@@ -1872,17 +1999,17 @@ function draw(){ctx.clearRect(0,0,CW,CH);const g=ctx.createRadialGradient(cx,cy,
   const cam=stepCamera();ctx.save();ctx.translate(cam.sx,cam.sy);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
   try{drawWorld();drawPickups();drawBooms();drawHitFx();drawPlateFx();}finally{ctx.restore();}
   if(EXP.shardSheet)drawShardSheet();if(EXP.shapeSheet)drawShapeSheet();}
-function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set();   // rebuilt each frame by drawLane for the selected unit; hover reads it to label LOS hexes
-  const rimR=boardRad*(liveRadius()+0.5)/(N+0.5);ctx.lineWidth=7;ctx.strokeStyle='rgba(150,185,255,.18)';ctx.beginPath();for(let k=0;k<6;k++){const a=(60*k)*Math.PI/180,px=cx+rimR*.97*Math.cos(a),py=cy+rimR*.97*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
+function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set();
+
+  const rimR=boardRad*(liveRadius()+0.5)/(N+0.5);ctx.lineWidth=7;ctx.strokeStyle='rgba(150,185,255,.18)';ctx.beginPath();for(let k=0;k<6;k++){const px=cx+rimR*.97*HEX_COS[k],py=cy+rimR*.97*HEX_SIN[k];k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
   for(let i=0;i<cells.length;i++){const c=centers[i];
-    if(fallenRing(i)){hexPath(c.x,c.y,HEXR-6);ctx.fillStyle='rgba(2,4,9,.92)';ctx.fill();ctx.strokeStyle='rgba(120,150,210,.10)';ctx.lineWidth=1;ctx.stroke();continue;}   /* fallen ring: a dark chasm -- impassable but sight and shots cross it */
-    hexPath(c.x,c.y,HEXR-3);
-    if(cells[i].wall){const hard=!!cells[i].hard;ctx.fillStyle=hard?(cells[i].wtype?'#f8fafc':'#111827'):(cells[i].wtype?'#eef2f8':'#39414f');ctx.fill();ctx.strokeStyle=hard?(cells[i].wtype?'#ffffff':'#9ca3af'):(cells[i].wtype?'#9aa6ba':'#9099ad');ctx.lineWidth=hard?3.2:2.4;ctx.stroke();
-      if(hard){ctx.save();ctx.strokeStyle=cells[i].wtype?'rgba(15,23,42,.68)':'rgba(248,250,252,.74)';ctx.lineWidth=1.9;ctx.beginPath();ctx.moveTo(c.x-HEXR*.28,c.y);ctx.lineTo(c.x+HEXR*.28,c.y);ctx.moveTo(c.x-HEXR*.1,c.y-HEXR*.2);ctx.lineTo(c.x-HEXR*.1,c.y+HEXR*.2);ctx.moveTo(c.x+HEXR*.1,c.y-HEXR*.2);ctx.lineTo(c.x+HEXR*.1,c.y+HEXR*.2);ctx.stroke();ctx.restore();continue;}   /* anchored hard cover: black/white blocks cannot be broken or pushed */
-      const dm=cells[i].dmg||0;if(dm>0){ctx.strokeStyle=cells[i].wtype?'rgba(60,70,90,.65)':'rgba(10,14,24,.8)';ctx.lineWidth=1.6;const cracks=Math.min(dm,8);for(let d=0;d<cracks;d++){const aa=d*2.4+.7;ctx.beginPath();ctx.moveTo(c.x+Math.cos(aa)*HEXR*.14,c.y+Math.sin(aa)*HEXR*.14);ctx.lineTo(c.x+Math.cos(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)),c.y+Math.sin(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)));ctx.stroke();}}   /* cracks build up slowly; WALL_HP now needs sustained fire */
+    if(warnRing(i)){const wp=.35+.4*Math.abs(Math.sin(performance.now()/180));hexPath(c.x,c.y,HEXR-3);ctx.fillStyle=`rgba(255,140,60,${wp*.5})`;ctx.fill();ctx.strokeStyle=`rgba(255,160,80,${wp})`;ctx.lineWidth=2.2;ctx.stroke();continue;}
+    if(fallenRing(i)){hexPath(c.x,c.y,HEXR-6);ctx.fillStyle='rgba(2,4,9,.92)';ctx.fill();ctx.strokeStyle='rgba(120,150,210,.10)';ctx.lineWidth=1;ctx.stroke();continue;}
+    if(cells[i].wall){const hard=!!cells[i].hard,dm=cells[i].dmg||0;hexPath(c.x,c.y,HEXR-3);ctx.fillStyle=hard?(cells[i].wtype?'#f8fafc':'#111827'):(cells[i].wtype?'#eef2f8':'#39414f');ctx.fill();ctx.strokeStyle=hard?(cells[i].wtype?'#ffffff':'#9ca3af'):(cells[i].wtype?'#9aa6ba':'#9099ad');ctx.lineWidth=hard?3.2:2.4;ctx.stroke();
+      if(hard){ctx.save();ctx.strokeStyle=cells[i].wtype?'rgba(15,23,42,.68)':'rgba(248,250,252,.74)';ctx.lineWidth=1.9;ctx.beginPath();ctx.moveTo(c.x-HEXR*.28,c.y);ctx.lineTo(c.x+HEXR*.28,c.y);ctx.moveTo(c.x-HEXR*.1,c.y-HEXR*.2);ctx.lineTo(c.x-HEXR*.1,c.y+HEXR*.2);ctx.moveTo(c.x+HEXR*.1,c.y-HEXR*.2);ctx.lineTo(c.x+HEXR*.1,c.y+HEXR*.2);ctx.stroke();ctx.restore();}
+      else if(dm>0){ctx.strokeStyle=cells[i].wtype?'rgba(60,70,90,.65)':'rgba(10,14,24,.8)';ctx.lineWidth=1.6;const cracks=Math.min(dm,8);for(let d=0;d<cracks;d++){const aa=d*2.4+.7;ctx.beginPath();ctx.moveTo(c.x+Math.cos(aa)*HEXR*.14,c.y+Math.sin(aa)*HEXR*.14);ctx.lineTo(c.x+Math.cos(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)),c.y+Math.sin(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)));ctx.stroke();}}
       continue;}
-    if(warnRing(i)){const wp=.35+.4*Math.abs(Math.sin(performance.now()/180));ctx.fillStyle=`rgba(255,140,60,${wp*.5})`;ctx.fill();ctx.strokeStyle=`rgba(255,160,80,${wp})`;ctx.lineWidth=2.2;ctx.stroke();continue;}   /* doomed ring pulses amber through the last seconds of the wave */
-    ctx.fillStyle='#171030';ctx.fill();ctx.strokeStyle='rgba(178,140,255,.13)';ctx.lineWidth=1;ctx.stroke();}   /* tiles went REALLY dark purple (Ian) -- the board is the dark glass the neon shard-light pours onto; hairlines carry a faint violet charge */   // hairlines carry a faint accent tint -- the "charged" field reads neon even at rest. Tile fill + hairline lifted for iPad visibility (was #141d36 / .07)
+    hexPath(c.x,c.y,HEXR-3);ctx.fillStyle='#171030';ctx.fill();ctx.strokeStyle='rgba(178,140,255,.13)';ctx.lineWidth=1;ctx.stroke();}
   drawPotentialRange();
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x,pivotPoint.y-sc.y):su.facing,pick=tb&&tb.picking&&tb.picking.unit===S.sel?tb.picking:null;
     if(pick&&pick.dirs&&pick.dirs.length){for(const dir of pick.dirs)drawLane(su,dir,true);}else drawLane(su,pf,!!pivotPoint);drawSideStats(su);}   // only the selected trooper's coverage renders now -- every unit's cone wedge stacked up read as god-mode noise; the fog/vision system (team+selected tiers) already conveys general squad awareness
@@ -1891,7 +2018,7 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set(
     if(u.alive&&isMyTeam(u.team)){const sc=centers[u.hex],tc=COLORS[u.team].c;hexPath(sc.x,sc.y,HEXR-5);ctx.save();ctx.shadowColor=hexA(tc,.45);ctx.shadowBlur=16;ctx.fillStyle=hexA(tc,.16);ctx.fill();ctx.strokeStyle=hexA(tc,.5);ctx.lineWidth=1.6;ctx.stroke();ctx.restore();}}   // charged accent hex under the commanded trooper
   if(S&&!S.over&&S.sel!=null&&units[S.sel]){const u=units[S.sel],showRt=!tbOn()&&u.alive&&isMyTeam(u.team),showTb=tbOn()&&u.alive&&tbCanCommand(u)&&tbUnitCanAct(u);if((showRt||showTb)&&reachMap.size){const threat=showTb?tbThreatSet():new Set(),pulse=.55+.35*Math.abs(Math.sin(performance.now()/430));
     for(const[h]of reachMap){const c=centers[h],hot=showTb&&threat.has(h);if(hot){hexPath(c.x,c.y,HEXR-5);ctx.fillStyle=`rgba(255,90,90,${.15+.12*pulse})`;ctx.fill();ctx.strokeStyle=`rgba(255,90,90,${.9*pulse})`;ctx.lineWidth=2.6;ctx.stroke();}
-      else{hexPath(c.x,c.y,HEXR-5);ctx.fillStyle='rgba(3,5,12,.5)';ctx.fill();ctx.strokeStyle=`rgba(208,222,244,${.35+.25*pulse})`;ctx.lineWidth=2;ctx.stroke();hexPath(c.x,c.y,HEXR-11);ctx.setLineDash([4,4]);ctx.strokeStyle=`rgba(170,190,220,${.28*pulse+.12})`;ctx.lineWidth=1.2;ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=`rgba(208,222,244,${.45*pulse+.15})`;ctx.beginPath();ctx.arc(c.x,c.y,2.2,0,7);ctx.fill();}}
+      else{hexPath(c.x,c.y,HEXR-5);ctx.fillStyle='rgba(3,5,12,.5)';ctx.fill();ctx.strokeStyle=`rgba(208,222,244,${.25+.2*pulse})`;ctx.lineWidth=1.5;ctx.stroke();}}
     ctx.save();ctx.strokeStyle=`rgba(110,255,180,${.65+.3*pulse})`;ctx.lineWidth=2.8;ctx.shadowColor='rgba(80,255,160,.8)';ctx.shadowBlur=10;for(const[h]of reachMap){const c=centers[h];for(let d=0;d<6;d++){const n=hexShift(h,d);if(n<0||!reachMap.has(n)){const a0=(60*d-30)*Math.PI/180,a1=(60*(d+1)-30)*Math.PI/180;ctx.beginPath();ctx.moveTo(c.x+(HEXR-2)*Math.cos(a0),c.y+(HEXR-2)*Math.sin(a0));ctx.lineTo(c.x+(HEXR-2)*Math.cos(a1),c.y+(HEXR-2)*Math.sin(a1));ctx.stroke();}}}ctx.restore();}}   /* distinct perimeter outline enclosing the walkable movement boundary */
   if(hoverHex>=0&&S&&!S.over&&centers[hoverHex]&&vis.has(hoverHex)){const c=centers[hoverHex],isMove=reachMap.has(hoverHex),isLos=_selLaneSet.has(hoverHex);ctx.save();hexPath(c.x,c.y,HEXR-4);   // cursor hex feedback: green = a reachable move, amber = in the selected trooper's line of sight, white = neither
     if(isMove){ctx.fillStyle='rgba(120,255,170,.16)';ctx.strokeStyle='rgba(150,255,190,.98)';ctx.lineWidth=3;}else if(isLos){ctx.fillStyle='rgba(255,214,140,.16)';ctx.strokeStyle='rgba(255,224,150,.98)';ctx.lineWidth=3;}else{ctx.fillStyle='rgba(255,255,255,.05)';ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;}
@@ -1900,7 +2027,7 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set(
     if(S.sel!=null&&units[S.sel]){const su=units[S.sel];if(su.alive&&tbCanCommand(su)&&tbUnitCanAct(su)&&tbCanShoot(su))for(const t of tbTargets(S.sel)){const e=units[t.i],c=unitRenderPos(e);ctx.save();ctx.strokeStyle='rgba(255,120,120,.95)';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.8,0,7);ctx.stroke();ctx.setLineDash([]);const pct=Math.round(t.info.chance*100);ctx.font='bold 11px ui-sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(3,6,12,.9)';ctx.strokeText(pct+'%',c.x,c.y-HEXR*1.02);ctx.fillStyle='#ffd7d7';ctx.fillText(pct+'%',c.x,c.y-HEXR*1.02);ctx.textAlign='left';ctx.restore();}}}   // sealed lanes render as thin cone outlines (red = enemy) with a ⊙ over each watcher; shootable enemies ring up with live odds
   drawCohesionLinks(vis);
   if(S){for(let i=0;i<units.length;i++){const u=units[i];if(u.alive&&tbMineView(u))drawOrderAndFocus(u,i===S.sel);}}
-  if(S){for(let i=0;i<cells.length;i++){if(vis.has(i))continue;const c=centers[i];hexPath(c.x,c.y,HEXR-3);ctx.fillStyle='rgba(6,10,22,.62)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;ctx.stroke();}}   // fog overlay must match the base tile's own inset (HEXR-3) exactly -- it was HEXR-2, one pixel bigger than every cell it covers, so fog hexes tessellated with a slightly different geometry than lit ones and left small triangular gaps of raw background at seen/unseen boundaries
+  if(S){ctx.save();ctx.fillStyle='rgba(6,10,22,.62)';ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<cells.length;i++){if(vis.has(i))continue;const c=centers[i];for(let k=0;k<6;k++){const px=c.x+(HEXR-3)*HEX_COS[k],py=c.y+(HEXR-3)*HEX_SIN[k];k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}ctx.fill();ctx.stroke();ctx.restore();}   // fog overlay batched into a single draw path and exactly inset (HEXR-3)
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x, pivotPoint.y-sc.y):su.facing;drawPeekEdges(su,pf);}   // partial peek wedges render after fog, so angled line-of-sight can light half-hex pieces without turning the whole tile visible. The nearest hex is skipped by sightWedges, preserving corner sneak-ups.
   if(S){for(let i=0;i<units.length;i++){const e=units[i];if(!e.alive||isMyTeam(e.team)||!vis.has(e.hex))continue;drawPeekEdges(e);}}   // an enemy you've actually spotted shows their live coverage too, same visual language as your own -- gated strictly on current visibility (vis.has), never rendered for anyone you haven't spotted: no X-ray on what an unseen trooper can see
 
