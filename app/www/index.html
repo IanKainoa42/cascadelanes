@@ -852,7 +852,7 @@ function isConnectedCluster(hexList){
 function touchesForeignWall(group){return group.some(h=>adj[h].some(k=>cells[k].wall&&!group.includes(k)));}   // reject a placement that would fuse into an existing wall/bunker instead of reading as its own distinct feature
 function placeTeamBunker(t,occ,center){   /* U-shaped defensive spawn nook shielding team from center & flanking line of sight on wave 1 */
   const hc=homes[t],teamUnits=units.filter(u=>u.team===t),teamHexes=new Set(teamUnits.map(u=>u.hex));
-  const fwd=dirToward(hc,center),flL=(fwd+1)%6,flR=(fwd+5)%6,bkL=(fwd+2)%6,bkR=(fwd+4)%6;
+  const fwd=dirBetween(hc,center),flL=(fwd+1)%6,flR=(fwd+5)%6,bkL=(fwd+2)%6,bkR=(fwd+4)%6;   /* bunker placement walks the 6-neighbor grid; dirToward returns a 12-step aim facet and intermittently indexed past DIRS during startup */
   const hF1=hexShift(hc,fwd),hF2=hexShift(hF1,fwd);
   const candidates=[
     hexShift(hF1,flL),hexShift(hF2,flL),   // left flank wall + forward peek corner
@@ -1281,7 +1281,7 @@ const TROOPER_SFX={
   burst:['plasma-stutter-a.mp3','plasma-stutter-b.mp3'],shotgun:['plasma-close-a.mp3','plasma-close-b.mp3'],
   sniper:['plasma-heavy-a.mp3','plasma-heavy-b.mp3'],mortar:['mortar.mp3']
 },_sfxBuffers={};
-function loadTrooperSfx(){if(!_actx)return Promise.resolve();if(_sfxLoad)return _sfxLoad;const names=[...new Set(Object.values(TROOPER_SFX).flat())];_sfxLoad=Promise.all(names.map(async name=>{try{const res=await fetch(`sfx/${name}`);if(!res.ok)throw new Error(`SFX ${res.status}`);_sfxBuffers[name]=await _actx.decodeAudioData(await res.arrayBuffer());}catch(e){console.warn(`Could not load ${name}`,e);}}));return _sfxLoad;}
+function loadTrooperSfx(){if(!_actx)return Promise.resolve();if(_sfxLoad)return _sfxLoad;const names=[...new Set(Object.values(TROOPER_SFX).flat())];_sfxLoad=Promise.all(names.map(async name=>{try{const res=await fetch(`sfx/${name}`);if(!res.ok&&res.status!==0)throw new Error(`SFX HTTP ${res.status}`);_sfxBuffers[name]=await _actx.decodeAudioData(await res.arrayBuffer());}catch(e){console.warn(`Could not load ${name}: ${e&&e.name||'Error'} — ${e&&e.message||String(e)}`);}})).then(()=>console.info(`Trooper SFX ready: ${Object.keys(_sfxBuffers).length}/${names.length}`));return _sfxLoad;}   /* Capacitor's local capacitor:// scheme returns status 0 for bundled assets even when the body is valid; accept that native success case, while normal HTTP still requires ok */
 function playTrooperSfx(type){try{if(!_actx||_actx.state!=='running')return;const names=TROOPER_SFX[type]||TROOPER_SFX.rifle,ready=names.filter(n=>_sfxBuffers[n]);if(!ready.length)return;const src=_actx.createBufferSource(),gain=_actx.createGain();src.buffer=_sfxBuffers[ready[Math.floor(Math.random()*ready.length)]];gain.gain.value=type==='mortar'?.32:.24;src.connect(gain).connect(_actx.destination);src.start();}catch(e){}}
 function unlockAudio(){try{if(!_actx&&(window.AudioContext||window.webkitAudioContext))_actx=new(window.AudioContext||window.webkitAudioContext)();if(_actx&&_actx.state==='suspended')_actx.resume();loadTrooperSfx();}catch(e){}}
 function playTurnTone(){try{unlockAudio();if(!_actx)return;const now=_actx.currentTime;if(now<_toneOnCd)return;_toneOnCd=now+.5;   // debounce so overlapping triggers don't stack

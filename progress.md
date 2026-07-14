@@ -276,3 +276,5 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 ## 2026-07-14 — Trooper fire SFX
 - Added the supplied pistol, plasma, and cinematic shot samples to the packaged app and mapped randomized variants to all six trooper weapon classes.
 - Fire audio is decoded after the first user gesture for iOS compatibility and plays once per trigger pull in both real-time and turn-based combat, avoiding stacked full-length samples for burst and shotgun pellets.
+- Fixed an intermittent startup blank screen in the newly merged bunker generator: it passed a 12-step aiming direction into the 6-direction hex neighbor table. Bunker placement now derives a true adjacent-hex direction.
+- Fixed Capacitor-native SFX loading: bundled `capacitor://` responses report status `0` despite carrying valid audio data, so the loader now accepts that native success case. Physical-device console verification decoded all 11 samples.
