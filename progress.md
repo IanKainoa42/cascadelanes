@@ -225,3 +225,54 @@ Standing-rule harvest before TestFlight: baked Ian's live device settings as new
 ## Fix: core-kill stalemate — front-ARC window (Ian: "after armor's gone, impossible to kill, staring at each other", 2026-07-13)
 Root cause: the kill required the EXACT incoming facet to be open, but with near-full-coverage silhouettes + the victim re-facing on every hit, that one facet kept getting re-covered — head-on fights never resolved even as armor "looked" gone. (Static face-off worked in 2 shots; the dynamic re-facing was the killer.)
 Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEFORE this shot cracks anything). If ANY of the 3 is breached, the bolt can reach the core: kc = weapon accuracy × coreHitMul, FLOORED at .15 so an open guard reliably dies. On no-kill it still cracks the struck shards (widening the front). Verified: a fully-armored victim re-facing the shooter each shot now dies in 2-5 shots at 0.4 accuracy (was >60 / stalemate). Flanking an already-open side stays faster. NOTE: TF61 shipped with the OLD stalemate code; this fix is on sim/localhost/main — offer TF62.
+
+## 2026-07-13 — Aiming fix, side-gun self-block, tiered brace fire-rate
+- Aiming: clicks landing in the gaps between hex centers (nearestHexWithin -> -1) no longer swallowed; they now swing the eyeball/lane toward the tap via orderLook (works from pixels). Restores "at least move the eyeball."
+- Self-block: fireAt flight collision now blocks only when BOTH the muzzle-port line AND the straight body line hit a wall (union, matching coverageInfo's aim logic). A side-port trooper braced in a lane can fire straight down the funnel without its own flanking wall eating the bolt; the bent-barrel peek still works.
+- Brace tiers: new braceTier(u) (0/1/2) + braceReloadMul + faceDir6. Double-brace (walls on both forward-flanking cells) = full fire-rate bonus; single adjacent wall = half. New TUNE dial braceFire (default 0.7) drives it. Stacks with the existing sniper-braced 0.72.
+- localhost + lanes.html snapshot only. No TestFlight/Pages push. TF held.
+
+## 2026-07-13 — Core-kill v5: deterministic ray→shard model (#3)
+- Replaced the probabilistic front-arc core-kill (coreFacet ±1 arc + coreHitMul roll + armorBreak roll) with a physical ray model. A bolt enters through the facet facingFacet(inAng), strikes the outermost intact shard on THAT exact facet (outer plate before inner body shard); an intact shard breaks and the trooper lives; a bare entry facet = clean lane to the core = instant kill, no gamble. Fully deterministic — geometry decides, no RNG.
+- Layering => head-on with a full front facet (outer+inner) = 3 landed hits to kill (strip outer, strip inner, core); flanking a bare facet = 1-shot. Solves both the "impossible to kill / staring stalemate" (deterministic breaks, no whiff) and keeps flank-to-kill.
+- Retired the Core-hit chance × and Plate break / hit dials from the TUNE panel (now inert; geometry decides). Kept their keys in TUNE_DEFAULTS so saved configs don't break. Reversible if Ian wants the gamble back.
+- litM multi-shard break dropped from this path; one bolt = one shard (spray weapons break several via their multiple pellets). shardGraze unchanged (already off under shardArmor).
+- localhost + lanes.html snapshot only. No push. TF held.
+
+## 2026-07-13 — Cone/eye alignment on flip + TestFlight 62
+- beingAim now takes a `mir` arg and mirrors the fire-bend offset ((12-f)%12) when left-handed, matching muzzleOff. Fixes eye/port (which already mirrored) and cone/laser (which didn't) splitting apart on flip. Callers updated: aimAngleOf, orderLook. Flipping now visibly swings the cone to the gun-side shoulder; L/R rifles finally cover different sides.
+- Harvested live device settings off Ian's localhost tab before shipping (per never-clobber rule): hsl_bodypat/shardpat/exp/keys/customsquad all already matched source (sniper|c in storage is vestigial — bodyMaskMap reads only |s). Only hsl_tune changed → baked: TUNE_DEFAULTS now {boltLen:1.1,joltMs:40,floatMs:90,joltHexes:2,zoomMax:1.4,moveMul:0.9,aiCmdMs:350,coreHitMul:0.7,armorBreak:0.2,braceFire:0.7}. (Ian pulled Float 760->90, Jolt knee 1->2 — the fast-bullet feel he wanted; coreHitMul/armorBreak now inert under the ray model but kept as his values.)
+- Build 61 -> 62. cap sync + agvtool next-version + fastlane ship_upload (Xcode 26.6 stable, PATH /usr/bin pinned for rsync). Ships this session's stack: aiming gap-click fix, side-gun self-block, tiered brace + dial, ray->shard core-kill v5, cone/eye flip alignment.
+
+## 2026-07-13 — Free-aim (analog aiming) EXP prototype + shotgun stripper
+- Shotgun: under core-kill v5 it drilled one facet (strip outer→inner→core) in a single 3-pellet volley = wrecked everybody. Fix: `canCore=s.type!=='shotgun'` — a bare entry facet no longer cores for shotgun; it only kills by fully stripping a trooper naked (armorLeft<=0). Restores its plate-stripper identity. Burst untouched (same drill property; flagged for Ian).
+- Free-aim: new EXP flag `freeAim` (default OFF). Decouples analog AIM from the 12-facet armor/body lattice. `aimAngleOf` returns continuous faceAngle + barrel bend (mirrored on flip) instead of beingAim's 12-snap; RT turn eases faceAngle toward continuous `u.aimA` while focusSource==='user'; `orderLook` stores the raw cursor angle; live hover-follow: cursor beyond the selected trooper's green reach sweeps its aim straight at the cursor (host/solo only in v1, throttled 28ms). Movement, body silhouette (still snaps to 12 for render), armor facets, and shot targeting all stay on the grid. Ian: restores the "original Hex Squad feel."
+- NEXT (agreed): bring back "the Cascade" as a toggle-able MODE/layer on top of current combat — the paint→fill→burst chain-detonation from the original CASCADE·Squad, prototyped behind a flag, not a core rewrite.
+- localhost + lanes.html only. No push. TF still 62.
+
+## 2026-07-13 — App Store v1.0 prep (solo launch, MP deferred to 1.1)
+- Decisions (Ian): v1.0 = single-player only, multiplayer deferred to 1.1; price = FREE at launch; legal pages created + hosted.
+- Multiplayer hidden for v1 via `const RELEASE_HIDE_MP=true` — gates openMpSheet + applyRoomFromUrl + hides #mpChip and the Room nav button. Whole MP stack stays in code; flip false for 1.1. NOT propagated to the web/lanes snapshot (browser build keeps MP).
+- Legal pages LIVE on GitHub Pages (cascadeian repo, root): privacy.html + support.html (HTTP 200 verified). URLs in store/listing.md.
+- store/: privacy.html, support.html, listing.md (full ASC copy — name/subtitle/description/keywords/promo + age-rating answers [→9+], App Privacy [Data Not Collected], review notes, screenshot specs).
+- Export compliance already set (ITSAppUsesNonExemptEncryption=false). Build bumped 62 -> 63 (MP-hidden). NOT yet uploaded — Ian drives final ASC submit.
+- Screenshots: capturing iPhone 16 Pro Max (6.9"=1320x2868) + iPad Pro 13" M4 (13"=2064x2752) from simulator, build 63.
+- Remaining for Ian in ASC: age rating, App Privacy, set Version 1.0, paste metadata + URLs, upload screenshots, attach build 63, submit.
+
+## 2026-07-13 — Monetization: Free + one-time Pro unlock (Phase 1 gating + paywall)
+- Decision (Ian): v1.0 = FREE download + one-time ~$3.99 Pro unlock (RevenueCat); submission deferred until IAP + onboarding + polish. FREE: real-time vs AI, 1v1, TDM, all classes, arenas M/L. PRO: turn-based, CTF/Raid/Zomboids, FFA/3v3, XL+ arenas, custom squads, feel-dials.
+- Phase 1 (gating + paywall, no accounts): `PRO` flag (localStorage hsl_pro) + isPro/setPro/proLocked + PRO_GATES map. Setup-wizard options (format/squad/objective/mode/board) show a 🔒 + dim when locked; tapping a locked option opens the paywall instead of selecting. Paywall = self-contained overlay (openPaywall/closePaywall) with feature list, Unlock $3.99, Restore, Maybe later. Dev Pro toggle added to the Experiments panel.
+- DEV_IAP_STUB=true: paywall Unlock/Restore unlock LOCALLY so gating is testable now. Phase 2 replaces purchasePro/restorePro with RevenueCat and sets DEV_IAP_STUB=false. MUST be false before submission.
+- Not copied to lanes.html/web (web has no StoreKit; web-pro handling = Phase 2 decision, likely unlock-all on the browser promo build).
+- Phase 2 next: RevenueCat + ASC non-consumable product; Phase 3 onboarding; Phase 4 polish. localhost only, no ship.
+
+## 2026-07-14 — Phase 5 Rendering Optimization & Core-Kill v5 Polish
+- Implemented static board geometry caching (`_bgCanvas` / `_bgCtx` in `renderStaticBoard()`) to cache board hexes, walls, and ring bounds onto an offscreen canvas. Only invalidates (`_bgDirty = true`) when walls are damaged/destroyed or the shrink ring changes, vastly reducing per-frame draw operations.
+- Batched fog overlay paths in `drawWorld()` into a single `ctx.fill()` / `ctx.stroke()` loop instead of individual per-hex state changes and draws.
+- Polished Core-Kill v5 visuals: added `coreKillFx` array tracking armor shard ricochet rays (`rray`) when armor shards shatter and core strike beams (`cray`) when cores are directly penetrated or destroyed.
+- Enhanced peeking line-of-sight indicator (`drawPeekEdges()`): when braced against hard/soft cover, the unit displays a clear blue/cyan dashed sightline showing where its weapon cone projects around the cover edge.
+- Synced web assets to iOS (`npm run ios:sync`) and deployed native build directly onto physical **ianPad** (`iPad Air 11-inch (M3)`) via `devicectl` alongside the simulator build for real-device testing.
+
+## 2026-07-14 — Trooper fire SFX
+- Added the supplied pistol, plasma, and cinematic shot samples to the packaged app and mapped randomized variants to all six trooper weapon classes.
+- Fire audio is decoded after the first user gesture for iOS compatibility and plays once per trigger pull in both real-time and turn-based combat, avoiding stacked full-length samples for burst and shotgun pellets.
