@@ -195,25 +195,35 @@
   body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
   .btn,.seg button,.icon-btn,.wcard,.home-nav button,.dchip,.dcycle{touch-action:manipulation}
   #branchLink{display:none}
-  /* ============ phone landscape: side dock (game-boy layout) — board takes the height, controls ride the right flank ============ */
-  @media (orientation:landscape) and (max-height:520px){
-    #dock{left:auto;right:0;top:0;bottom:0;flex-direction:column;align-items:stretch;width:calc(144px + var(--sar));
+  /* ============ phone/iPad landscape: side dock right under thumb — board takes the height, controls ride the right flank (or left) ============ */
+  @media (orientation:landscape){
+    #dock{left:auto;right:0;top:0;bottom:0;flex-direction:column;align-items:stretch;width:calc(168px + var(--sar));
       padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) 8px;
-      border-top:none;border-left:1px solid rgba(255,255,255,.12);overflow-x:hidden;overflow-y:auto;gap:6px}
+      border-top:none;border-left:1px solid rgba(255,255,255,.12);border-right:none;overflow-x:hidden;overflow-y:auto;gap:6px}
+    body.dock-left #dock{left:0;right:auto;width:calc(168px + var(--sal));
+      padding:calc(8px + var(--sat)) 8px calc(8px + var(--sab)) calc(8px + var(--sal));
+      border-left:none;border-right:1px solid rgba(255,255,255,.12)}
     .dchip{min-height:38px}
     .dchip.sel{flex-wrap:wrap;row-gap:4px}
     .ddetail{white-space:normal;line-height:1.35}
-    #dock>button.dcycle{margin-left:0;width:100%;min-height:38px}
+    #dock>button.dcycle, #dock>button.dock-action{margin-left:0;width:100%;min-height:36px;flex-shrink:0}
     #dock>button.dcycle:first-of-type{margin-top:auto}
-    .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(144px + var(--sar))}
-    canvas{width:min(calc(100vw - 150px - var(--sar) - var(--sal)),calc((100dvh - 12px - var(--sab) - var(--sat)) * 800 / 760))}
-    #scorePod{right:calc(152px + var(--sar));top:calc(10px + var(--sat))}
-    .chat-panel,.chat-toast{right:calc(152px + var(--sar));top:calc(58px + var(--sat))}
-    #menuOverlay .menu-card{margin-top:calc(58px + var(--sat));margin-right:calc(152px + var(--sar))}
+    .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(168px + var(--sar));padding-left:calc(8px + var(--sal))}
+    body.dock-left .stage{padding-right:calc(8px + var(--sar));padding-left:calc(168px + var(--sal))}
+    canvas{width:100%;height:100%;max-width:none;max-height:none}
+    #scorePod{right:calc(176px + var(--sar));top:calc(10px + var(--sat))}
+    body.dock-left #scorePod{right:calc(12px + var(--sar));left:auto;top:calc(10px + var(--sat))}
+    .chat-panel,.chat-toast{right:calc(176px + var(--sar));top:calc(58px + var(--sat))}
+    body.dock-left .chat-panel, body.dock-left .chat-toast{right:calc(12px + var(--sar));left:auto;top:calc(58px + var(--sat))}
+    #menuOverlay .menu-card{margin-top:calc(58px + var(--sat));margin-right:calc(176px + var(--sar))}
+    body.dock-left #menuOverlay .menu-card{margin-right:calc(12px + var(--sar));margin-left:calc(176px + var(--sal))}
     .event-feed{bottom:calc(8px + var(--sab));width:min(44vw,360px)}
-    #keyBtn{right:calc(152px + var(--sar));bottom:calc(8px + var(--sab))}
-    #keyCard{right:calc(152px + var(--sar));bottom:calc(46px + var(--sab))}
-    #setupBanner{top:calc(64px + var(--sat));bottom:auto;left:calc(10px + var(--sal));right:calc(152px + var(--sar));transform:none;max-width:none}
+    #keyBtn{right:calc(176px + var(--sar));bottom:calc(8px + var(--sab))}
+    body.dock-left #keyBtn{right:calc(12px + var(--sar));left:auto}
+    #keyCard{right:calc(176px + var(--sar));bottom:calc(46px + var(--sab))}
+    body.dock-left #keyCard{right:calc(12px + var(--sar));left:auto}
+    #setupBanner{top:calc(64px + var(--sat));bottom:auto;left:calc(10px + var(--sal));right:calc(176px + var(--sar));transform:none;max-width:none}
+    body.dock-left #setupBanner{left:calc(176px + var(--sal));right:calc(10px + var(--sar))}
   }
 </style>
 <script src="peerjs.min.js"></script>
@@ -430,12 +440,43 @@ const CONTROL_GROUPS=[
 ];
 const ADVANCED_GROUPS=[{key:'explosions',label:'Blast knockback',options:[['off','Off'],['on','On']]},{key:'autoaim',label:'Aiming',options:[['auto','Auto'],['manual','Manual']]},{key:'autoEvade',label:'Auto-evade',options:[['on','On'],['off','Off']]},{key:'shotclock',label:'Shot clock',options:[['off','Off'],['15','15s'],['30','30s'],['60','60s']],when:()=>settings.mode==='turns'},{key:'autoReady',label:'Auto-ready',options:[['on','On'],['off','Off']],when:()=>settings.mode==='turns'}];
 const DEFAULT_TEMPO=3000,DEFAULT_BOARD=8,TEMPO_META={1800:{name:'fast',dots:3},2400:{name:'normal',dots:2},3000:{name:'slow',dots:1},3600:{name:'tactical',dots:1}};
-let CW=800,CH=760,cx=400,cy=380;   /* logical canvas -- WIDTH is fixed at 800 (sheets + tap math design to it) but HEIGHT adapts to the screen at boot: a portrait iPhone gets a TALL canvas so the board + camera use the whole screen instead of a letterboxed square (Ian: "why is the zoom not using the entire screen... really small on the iPhone") */
-(function(){const cvEl=document.getElementById('cv');if(!cvEl)return;const stW=window.innerWidth||800,stH=(window.innerHeight||760)-58,ar=stW/Math.max(1,stH);
-  if(ar<CW/CH){CH=Math.max(760,Math.min(1750,Math.round(CW/ar)));cy=Math.round(CH/2);cvEl.height=CH;
-    cvEl.style.width=`min(100vw, calc((100dvh - 58px - var(--sab) - var(--sat)) * ${CW} / ${CH}))`;}})();   /* landscape/desktop untouched; on rotation the boot shape sticks until next launch */
-const MOVERANGE=3,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=110,TRAVEL_FAST_MS=95,TRAVEL_PER_HEX_MS=340,AUTO_ENGAGE_R=3,/* BULLET TIME (Ian): rounds JOLT off the barrel -- the first two hexes fly fast (95ms/hex) -- then the shot starts FLOATING and coasts at 340ms/hex, slower than anything before it. Fast-then-float reads as a muzzle crack that hangs in the air; and since a shot only lands if the target is still on that hex at arrival, the float phase is a visible, walkable dodge window. Movement beats reflexes */SPOT_BASE_MS=320,SPOT_ANGLE_MS=1500,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=15,COMMAND_DRAG_THRESHOLD=22,FACE_TURN_RATE=Math.PI/640,REACT_DELAY_MS=350,EYE_TURN_MS=500;   // WALL_HP was tripled so ordinary walls take real sustained fire before breaking. FACE_TURN_RATE: full 360deg turn takes ~1s -- a real body-turn, not a snap. REACT_DELAY_MS: brief flinch before auto-defense can fire back after being hit. EYE_TURN_MS: the focus eye-mark glides to a new target instead of snapping there
-let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:DEFAULT_BOARD,tempo:DEFAULT_TEMPO,walls:'plenty',explosions:'off',autoaim:'auto',autoEvade:'off',shotclock:'30',autoReady:'on',mode:'realtime',tbStyle:'seq',tbActivate:'4',moveReach:'3',seats:[false,true,true,true,true,true],customSquad:['sniper','rifle','rifle','shield','burst','shotgun']};
+let CW=800,CH=760,cx=400,cy=380;
+function adaptCanvasResolution(){
+  const cvEl=document.getElementById('cv');if(!cvEl)return;
+  const isLand = window.matchMedia('(orientation: landscape)').matches || window.innerWidth > window.innerHeight;
+  const dockSide = settings.dockSide || 'right';
+  document.body.classList.toggle('dock-left', isLand && dockSide==='left');
+  document.body.classList.toggle('dock-right', !isLand || dockSide==='right');
+  const dockW = isLand ? 168 : 0, dockH = isLand ? 0 : 64;
+  const stW = Math.max(300, window.innerWidth - dockW), stH = Math.max(300, window.innerHeight - dockH);
+  const ar = stW / Math.max(0.1, stH);
+  let newCW = CW, newCH = CH;
+  if(isLand){
+    newCH = 760;
+    newCW = Math.max(800, Math.min(2400, Math.round(newCH * ar)));
+    cvEl.style.width = '100%';
+    cvEl.style.height = '100%';
+  } else {
+    newCW = 800;
+    newCH = Math.max(760, Math.min(1800, Math.round(newCW / ar)));
+    cvEl.style.width = `min(100vw, calc((100dvh - 58px - var(--sab) - var(--sat)) * ${newCW} / ${newCH}))`;
+    cvEl.style.height = 'auto';
+  }
+  if(cvEl.width !== newCW || cvEl.height !== newCH){
+    CW = newCW; CH = newCH;
+    cx = Math.round(CW / 2); cy = Math.round(CH / 2);
+    cvEl.width = CW; cvEl.height = CH;
+    if(typeof layout === 'function' && typeof N !== 'undefined' && N){ layout(); }
+    if(typeof refreshReach === 'function' && typeof S !== 'undefined' && S){ refreshReach(); }
+    if(typeof draw === 'function'){ draw(); }
+  }
+}
+window.addEventListener('resize', adaptCanvasResolution);
+window.addEventListener('orientationchange', ()=>setTimeout(adaptCanvasResolution, 120));
+const MOVERANGE=3,FIRE_MS=1700,THINK_MS=1800,VISION_RADIUS=2,AIM_STEPS=12,SHOT_TRACE_MS=2300,WAVE_MS=60000,REGROUP_MS=15000,MOVING_CONE_MUL=.82,TRAVEL_BASE_MS=110,TRAVEL_FAST_MS=95,TRAVEL_PER_HEX_MS=340,AUTO_ENGAGE_R=3,SPOT_BASE_MS=320,SPOT_ANGLE_MS=1500,AIM_SETTLE_MS=280,SHRINK_WARN_MS=15000,SHRINK_MIN_R=3,WALL_HP=15,COMMAND_DRAG_THRESHOLD=22,FACE_TURN_RATE=Math.PI/640,REACT_DELAY_MS=350,EYE_TURN_MS=500;   /* shared gameplay clocks and direction resolution; keep independent from responsive canvas sizing */
+let settings={branch:'lanes',format:'1v1',squad:'trio',objective:'tdm',players:2,board:DEFAULT_BOARD,tempo:DEFAULT_TEMPO,walls:'plenty',explosions:'off',autoaim:'auto',autoEvade:'off',shotclock:'30',autoReady:'on',mode:'realtime',tbStyle:'seq',tbActivate:'4',moveReach:'3',seats:[false,true,true,true,true,true],customSquad:['sniper','rifle','rifle','shield','burst','shotgun'],dockSide:'right'};
+try{const _ds=localStorage.getItem('hsl_dockSide');if(_ds==='left'||_ds==='right')settings.dockSide=_ds;}catch(e){}
+function setDockSide(s){settings.dockSide=s;try{localStorage.setItem('hsl_dockSide',s);}catch(e){}adaptCanvasResolution();if(typeof renderTrooperDock==='function')renderTrooperDock();if(typeof draw==='function')draw();}
 try{const _cs=JSON.parse(localStorage.getItem('hsl_custom')||'null');if(Array.isArray(_cs)&&_cs.length===6&&_cs.every(t=>WEAP[t]&&t!=='zomboid'))settings.customSquad=_cs;}catch(e){}
 function saveCustomSquad(){try{localStorage.setItem('hsl_custom',JSON.stringify(settings.customSquad));}catch(e){}}   // tempo is the march pace in ms/hex. Player-issued moves sprint for the first two hexes at tempo/2, then settle into this march pace.
 /* ===================== EXPERIMENTS — default-OFF sandbox toggles (branch exp/triangle-beings) ===================== */
@@ -937,7 +978,7 @@ function showBanner(){renderScore();renderAP();renderStatus();   // results scre
   set('resKills',kills);set('resLost',lost);set('resTime',`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`);
   banner.classList.add('show');}
 
-function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex;v.maxHp=max;
+function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIndex],s=units[shooterIndex];if(!v||!s||!v.alive||!s.alive)return;const max=v.maxHp||UNIT_HP[v.type]||4,from=info.fromHex??s.hex,to=info.toHex??v.hex,impact=kind=>{if(s.type!=='zomboid')playOutcomeSfx(kind);};v.maxHp=max;
   let eff=Math.max(1,dmg||1),shat=0;
   const _preAim=v.faceAngle??aimAngle(v.facing),_toSh=(centers[from]&&centers[v.hex])?Math.atan2(centers[from].y-centers[v.hex].y,centers[from].x-centers[v.hex].x):_preAim,_surprise=!v.horde&&angleDelta(_preAim,_toSh)>Math.PI*0.6;
   if(_surprise){v.stunMs=Math.max(v.stunMs||0,Math.min(2200,Math.max(REACT_DELAY_MS*3,((WEAP[s.type]&&WEAP[s.type].reload)||1700)*1.6)));v.shakeMs=Math.max(v.shakeMs||0,420);}   /* SURPRISE (Ian): a shot from outside your front arc catches you looking the wrong way -- a stun + shake that freezes you for ~2 of the attacker's shots before you can turn and fire back. Sneaking up pays. */
@@ -946,13 +987,13 @@ function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIn
     const ca=centers[v.hex],att=centers[from],inAng=(att&&ca)?Math.atan2(att.y-ca.y,att.x-ca.x):0,coreFacet=((facingFacet(inAng)%12)+12)%12,art=beingPieces(v.type,v.faceAngle??aimAngle(v.facing),v.hand==='L');
     let outerP=null,innerP=null;for(const p of art){if(((p.t%12+12)%12)!==coreFacet)continue;if(p.outer&&!(v.al&alBit(p.rel,false)))outerP=p;if(p.inner&&!(v.al&alBit(p.rel,true)))innerP=p;}   /* the intact shards guarding the exact facet the bolt enters through */
     const canCore=s.type!=='shotgun';   /* SHOTGUN = plate STRIPPER (Ian: "they're just supposed to be armor breakers"): it breaks shards but can't drill a single bare facet through to the core in a volley -- that's what let 3 pellets strip-plate/strip-body/core one side in a single pull and wreck everybody. It now kills ONLY by stripping a trooper fully naked (armorLeft<=0 below), never by coring one open side. */
-    if(!outerP&&!innerP){if(canCore){fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:true,t0:performance.now(),col:COLORS[s.team].c});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} threads the open facet and cores ${COLORS[v.team].n} ${WEAP[v.type].label}.`);return;}
-      v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} sprays a bare facet on ${COLORS[v.team].n} ${WEAP[v.type].label} — no plate to strip, no kill (shotgun can't core).`;renderStatus();draw();return;}   /* bare entry facet: a normal weapon cores; the shotgun can't -- it just batters an already-stripped side */
+    if(!outerP&&!innerP){if(canCore){impact('shatter');fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:true,t0:performance.now(),col:COLORS[s.team].c});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} threads the open facet and cores ${COLORS[v.team].n} ${WEAP[v.type].label}.`);return;}
+      impact('hit');v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} sprays a bare facet on ${COLORS[v.team].n} ${WEAP[v.type].label} — no plate to strip, no kill (shotgun can't core).`;renderStatus();draw();return;}   /* bare entry facet: a normal weapon cores; the shotgun can't -- it just batters an already-stripped side */
     const hitP=outerP||innerP,hitInner=!outerP;v.al|=alBit(hitP.rel,hitInner);plateFx.push({vi:victimIndex,rel:hitP.rel,inner:hitInner,t0:performance.now()});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:false,t0:performance.now(),col:COLORS[s.team].c});   /* strike the outermost intact layer -- plate before body */
     if(plateFx.length>40)plateFx.splice(0,plateFx.length-40);
-    if(armorLeft(v)<=0){fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:true,t0:performance.now(),col:COLORS[s.team].c});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} strips the last shard off ${COLORS[v.team].n} ${WEAP[v.type].label} — core exposed, down.`);return;}   /* NO SHARDS = DEAD (Ian): the hit that breaks the final shard leaves nothing guarding the core */
-    v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[v.team].n} ${WEAP[v.type].label}'s ${hitInner?'body shard':'plate'} takes the hit — facet ${coreFacet}.`;renderStatus();draw();return;}
-  v.hp=Math.max(0,(v.hp??max)-eff);v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${eff}${EXP.shardArmor&&!v.horde?(shat?` + ${shat} plate${shat===1?'':'s'} shattered`:' — straight through the stripped armor'):''} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
+    if(armorLeft(v)<=0){impact('shatter');fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:true,t0:performance.now(),col:COLORS[s.team].c});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} strips the last shard off ${COLORS[v.team].n} ${WEAP[v.type].label} — core exposed, down.`);return;}   /* NO SHARDS = DEAD (Ian): the hit that breaks the final shard leaves nothing guarding the core */
+    impact('hit');v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c});lastEvent=`${COLORS[v.team].n} ${WEAP[v.type].label}'s ${hitInner?'body shard':'plate'} takes the hit — facet ${coreFacet}.`;renderStatus();draw();return;}
+  v.hp=Math.max(0,(v.hp??max)-eff);v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);/* shot from anywhere (incl. behind): snap attention to the shooter and start the body-turn */fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:v.hp<=0});if(v.hp<=0){impact('shatter');captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; ${COLORS[v.team].n} ${WEAP[v.type].label} drops to 0 HP.`);return;}impact('hit');lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} fires ${from} -> ${to}; hit ${COLORS[v.team].n} ${WEAP[v.type].label} for ${eff}${EXP.shardArmor&&!v.horde?(shat?` + ${shat} plate${shat===1?'':'s'} shattered`:' — straight through the stripped armor'):''} (${v.hp}/${max} HP).`;renderStatus();draw();}   // getting hit costs a beat (REACT_DELAY_MS) before you can fire back -- surprise should count
 function captureUnit(victimIndex,shooterIndex,msg){const v=units[victimIndex],s=units[shooterIndex];if(!v||!v.alive)return;v.alive=false;v.hp=0;if(s&&S&&S.kills)S.kills[s.team]=(S.kills[s.team]||0)+1;lastEvent=msg||`${COLORS[s.team].n} ${WEAP[s.type].label} captured ${COLORS[v.team].n} ${WEAP[v.type].label}.`;fx.push({hex:v.hex,t:performance.now(),col:s?COLORS[s.team].c:'#fff',big:true});if(flag&&flag.carrier===victimIndex){flag.carrier=null;flag.hex=v.hex;}if(s&&settings.explosions==='on')shockwave(v.hex,s.team);checkWipe();refreshReach();draw();}
 function shockwave(origin,team){for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||allyOf(u.team)===allyOf(team)||hexDistance(origin,u.hex)!==1)continue;const d=dirBetween(origin,u.hex),to=hexShift(u.hex,d);if(canStand(to,i)){u.hex=to;u.facing=(d*2)%AIM_STEPS;fx.push({hex:to,t:performance.now(),col:'#f5b53d'});if(flag&&flag.carrier===i)flag.hex=to;}}}
 let _draggingAim = false;
@@ -997,13 +1038,13 @@ function shardGraze(s){if(!EXP.shardFire||EXP.shardArmor)return;const sh=units[s
 function resolveShotFx(now){for(const s of shotFx){const sAge=s.sT!=null?simClock-s.sT:now-s.t;if(s.resolved||sAge-(s.delay||0)<s.travelMs)continue;s.resolved=true;   /* SIM-TIME resolution: a bullet ages with the simulation, not the wall clock */const v=units[s.target],sh=units[s.shooter];if(!sh)continue;
     if(s.arc){const tc=centers[s.to];if(tc){fx.push({hex:s.to,t:now,col:'#ff8822',big:true});hitFx.push({x:tc.x,y:tc.y,t:now,hit:true,col:'#ff6600',dmg:s.dmg});}for(let h=0;h<cells.length;h++){const d=hexDistance(s.to,h);if(d<=s.splash&&cells[h].wall&&!cells[h].hard){cells[h].dmg=(cells[h].dmg||0)+2;_bgDirty=true;fx.push({hex:h,t:now,col:'#ffaa44'});if(cells[h].dmg>=WALL_HP){clearWall(h);fx.push({hex:h,t:now,col:'#ffffff',big:true});refreshReach();}}}for(let vi=0;vi<units.length;vi++){const u=units[vi];if(!u||!u.alive||allyOf(u.team)===allyOf(sh.team))continue;const d=hexDistance(s.to,u.hex);if(d<=s.splash){const sd=d===0?(s.hit?s.dmg:Math.max(1,Math.round(s.dmg*.75))):Math.max(1,Math.round(s.dmg*(1-d/(s.splash+1))));lastEvent=`${COLORS[sh.team].n} Mortar shell blasts ${COLORS[u.team].n} ${WEAP[u.type].label} (-${sd} HP).`;damageUnit(vi,s.shooter,sd,{fromHex:s.from,toHex:u.hex,flanked:false});if(d<=1&&units[vi]&&units[vi].alive)knockBack(vi,s.to);}}renderStatus();draw();continue;}
     shardGraze(s);
-    if(s.wc!=null&&s.wc<1&&s.wcH>=0&&cells[s.wcH]&&cells[s.wcH].wall){chipWallAlong(s.from,s.to);const wcC=centers[s.wcH];if(wcC)hitFx.push({x:wcC.x,y:wcC.y,t:now,hit:false,col:s.col,dmg:0});alertAreaFire(s.to,s.from,s.shooter);lastEvent=`${COLORS[sh.team].n} ${WEAP[sh.type].label}'s round slams into the barrier.`;continue;}   /* the flight line crosses a wall: the WALL takes the hit (chip damage), nobody behind it does -- a bullet is a physical thing, it does not sail over cover (Ian). If the wall broke while the round was in flight, it passes */
+    if(s.wc!=null&&s.wc<1&&s.wcH>=0&&cells[s.wcH]&&cells[s.wcH].wall){playOutcomeSfx('wall');chipWallAlong(s.from,s.to);const wcC=centers[s.wcH];if(wcC)hitFx.push({x:wcC.x,y:wcC.y,t:now,hit:false,col:s.col,dmg:0});alertAreaFire(s.to,s.from,s.shooter);lastEvent=`${COLORS[sh.team].n} ${WEAP[sh.type].label}'s round slams into the barrier.`;continue;}   /* the flight line crosses a wall: the WALL takes the hit (chip damage), nobody behind it does -- a bullet is a physical thing, it does not sail over cover (Ian). If the wall broke while the round was in flight, it passes */
     const onHex=v&&v.alive&&v.hex===s.to,dodged=(EXP.shardArmor?true:s.hit)&&!onHex,arrives=EXP.shardArmor?onHex:(s.hit&&onHex);   /* SHARD COMBAT: the shot resolves whenever it reaches the target hex -- the shard rotation, not a pre-rolled %, decides the wound (Ian). Base combat still gates on the hit roll. Either way, stepping off the hex before arrival dodges. */
     if(arrives){const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:s.hit,col:s.col,dmg:s.dmg});
       const vPre=units[s.target],adv=(()=>{if(!vPre||!vPre.alive||!isMoving(vPre)||vPre.animFrom==null)return false;const a=centers[vPre.animFrom],b=centers[vPre.animTo??vPre.hex],sh=centers[s.from];if(!a||!b||!sh)return false;return ((b.x-a.x)*(sh.x-b.x)+(b.y-a.y)*(sh.y-b.y))>0;})();   // was the victim MOVING TOWARD the shooter when the round arrived?
       damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked,chance:s.chance,litM:EXP.shardArmor?shotLitM(s):null});
       const v2=units[s.target];if(v2&&v2.alive&&((s.sup&&Math.random()<.5)||adv))knockBack(s.target,s.from);}   // REPEL: fire stops chargers -- every hit on an advancing target shoves them a hex back (soft pitter-patter, like swimming upstream). You cannot run into a working gun. Suppress keeps its 50% shove on anyone.
-    else{s.hit=false;const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:false,dodged});chipWallAlong(s.from,s.to);alertAreaFire(s.to,s.from,s.shooter);lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
+    else{s.hit=false;playOutcomeSfx('miss');const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:false,dodged});chipWallAlong(s.from,s.to);alertAreaFire(s.to,s.from,s.shooter);lastEvent=dodged?`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to}; shot arrives late — target's already gone.`:`${COLORS[sh.team].n} ${WEAP[sh.type].label} fires ${s.from} -> ${s.to} - miss.`;renderStatus();draw();}}}   // damage lands only when the travel-time bullet actually arrives, and only if the target is still standing on the hex it was aimed at -- moving off that hex before impact is a real dodge, not just a visual gap
 function alertWingmen(vi,si,fromH){const v=units[vi];if(!v||!v.alive)return;for(const wi of wingmen(v)){const w=units[wi];if(!w||!w.alive||w.horde)continue;w.underFireMs=3500;w.lastThreatHex=fromH;w.lastThreatShooter=si;if(si!=null&&(w.seen||(w.seen=new Set()))){w.seen.add(si);if(w.watch==null&&w.focusSource!=='user'){w.watch=si;setUnitFocus(w,fromH);w.facing=dirToward(w.hex,fromH);w.focusSource='auto';}}}}
 function alertAreaFire(toH,fromH,si){for(let i=0;i<units.length;i++){const u=units[i];if(!u||!u.alive||u.horde)continue;if(hexDistance(toH,u.hex)<=2||hexDistance(fromH,u.hex)<=1){u.underFireMs=3500;u.lastThreatHex=fromH;u.lastThreatShooter=si;if(si!=null&&units[si]&&allyOf(units[si].team)!==allyOf(u.team)){(u.seen||(u.seen=new Set())).add(si);}}}}
 function triggerFire(si){const s=units[si];if(!s||!s.alive||s.cooldown>0||(s.reactCd||0)>0||(s.aimSettle||0)>0||(s.stunMs||0)>0||s.sprinting)return false;   // full-sprint troopers can't fire -- the tradeoff for the big dodge bonus; stunned troopers can't fire either
@@ -1187,7 +1228,49 @@ function orderFlip(ui){const u=units[ui];if(!u||!u.alive||u.horde)return;if(tbOn
 /* ===================== BOARD INPUT — original tap/drag gesture scheme =====================
    Tap a unit to select it; tap a glowing hex to march; drag across glowing hexes (or grab the trooper and
    drag it onto one) to sprint a hand-traced route; drag from / tap elsewhere to point line of sight. */
-function selectUnit(idx){if(!S||!units[idx])return;if(rtWatchPick!=null&&rtWatchPick!==idx)rtWatchPick=null;if(rtSuppressPick!=null&&rtSuppressPick!==idx)rtSuppressPick=null;S.sel=idx;S.current=units[idx].team;refreshReach();}   // used by the roster dock chips + the ⟩⟩ cycle button
+function selectUnit(idx, fromUserClick=false){
+  if(!S||!units[idx])return;
+  if(fromUserClick && S.sel === idx){
+    orderFlip(idx);
+    return;
+  }
+  if(rtWatchPick!=null&&rtWatchPick!==idx)rtWatchPick=null;
+  if(rtSuppressPick!=null&&rtSuppressPick!==idx)rtSuppressPick=null;
+  S.sel=idx;S.current=units[idx].team;refreshReach();
+}
+function toggleMultiSelect(idx){
+  if(!S || !units[idx] || !units[idx].alive) return;
+  if(!S.selGroup) S.selGroup = [];
+  if(S.selGroup.includes(idx)){
+    S.selGroup = S.selGroup.filter(id => id !== idx);
+    if(S.sel === idx && S.selGroup.length > 0) S.sel = S.selGroup[0];
+  } else {
+    if(S.sel != null && !S.selGroup.includes(S.sel)) S.selGroup.push(S.sel);
+    S.selGroup.push(idx);
+    S.sel = idx;
+  }
+  refreshReach();renderStatus();draw();
+}
+function selectAllSquad(){
+  if(!S) return;
+  const mine = [];
+  units.forEach((u, idx) => { if(u.alive && isMyTeam(u.team) && !u.horde) mine.push(idx); });
+  if(mine.length){
+    S.selGroup = mine.slice();
+    S.sel = mine[0];
+    S.current = units[mine[0]].team;
+    refreshReach();
+    lastEvent = `${mine.length} troopers selected — tap the board to move them together.`;
+    renderStatus();draw();
+  }
+}
+function deselectAll(){
+  if(!S) return;
+  S.selGroup = [];
+  rtWatchPick = null;
+  rtSuppressPick = null;
+  renderStatus();draw();
+}
 function cycleTrooper(dir=1){if(!S||S.over)return;
   if(tbOn()&&dir>0&&tbGuidedOn()){const ordered=tbOrderedUnits(tb.seat),spent=i=>!tbUnitCanAct(units[i]),cur=ordered.indexOf(S.sel);
     for(let k=1;k<=ordered.length;k++){const idx=ordered[(cur+k+ordered.length)%ordered.length];if(!spent(idx)){selectUnit(idx);return;}}   // ⟩⟩ hops to the next trooper that still has EITHER an action or a move left, wrapping -- skips anyone fully spent
@@ -1209,11 +1292,12 @@ function groupMove(th){if(!S||!S.selGroup)return;const g=S.selGroup.filter(i=>un
     else if(bestH>=0)used.add(bestH);}
   if(moved)lastEvent=boundId?`Squad bounding toward target (${moved} troopers).`:`Group moves out in formation (${moved}).`;refreshReach();}
 /* ===================== BOARD INPUT — DRAG a trooper = draw a short green-range move; TAP green = move; TAP outside green = aim look; TAP a trooper = select; TAP an adjacent wall = push. One gesture grammar for finger, Apple Pencil, and Mac trackpad/mouse (all pointer events). ===================== */
+let _downAlreadySel=false;
 cv.addEventListener('pointerdown',e=>{if(e.button===2)return;/* right button belongs to the contextmenu aim handler */
   if(EXP.shardSheet||EXP.shapeSheet){const rc=cv.getBoundingClientRect(),px=(e.clientX-rc.left)*CW/rc.width,py=(e.clientY-rc.top)*CH/rc.height;   /* taps inside an editor sheet edit patterns/shapes, never the battlefield */
     if(EXP.shardSheet&&py<SHEET_H){sheetTap(px,py);return;}
     if(EXP.shapeSheet&&py<(EXP.shardSheet?SHEET_H:0)+SHAPE_H){shapeTap(px,py);return;}}
-  if(!S||S.over||busy)return;down=xy(e);downUnit=false;downUnitIndex=-1;pathDrag=false;dragPath=[];pivotPoint=null;_draggingAim=false;const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)&&(!tbOn()||(tb&&(u.team===tb.seat||(!tbSimul()&&isMyTeam(u.team)))))){downUnitIndex=units.indexOf(u);S.sel=downUnitIndex;S.selGroup=[];S.current=u.team;downUnit=true;dragPath=[u.hex];refreshReach();}else if(S.sel!=null&&units[S.sel]&&units[S.sel].alive&&isMyTeam(units[S.sel].team)&&(h<0||!reachMap.has(h))){_draggingAim=true;orderLook(S.sel,down);draw();}cv.setPointerCapture(e.pointerId);});   /* tapping a single trooper drops any box-selected group */   // TB: your own troopers are always selectable (SEQ off-turn selection is for setting sight)
+  if(!S||S.over||busy)return;down=xy(e);downUnit=false;downUnitIndex=-1;pathDrag=false;dragPath=[];pivotPoint=null;_draggingAim=false;_downAlreadySel=false;const h=nearestHexWithin(down.x,down.y,HEXR),u=h>=0?unitAt(h):-1;if(u&&isMyTeam(u.team)&&(!tbOn()||(tb&&(u.team===tb.seat||(!tbSimul()&&isMyTeam(u.team)))))){downUnitIndex=units.indexOf(u);if(S.sel===downUnitIndex)_downAlreadySel=true;S.sel=downUnitIndex;S.selGroup=[];S.current=u.team;downUnit=true;dragPath=[u.hex];refreshReach();}else if(S.sel!=null&&units[S.sel]&&units[S.sel].alive&&isMyTeam(units[S.sel].team)&&(h<0||!reachMap.has(h))){_draggingAim=true;orderLook(S.sel,down);draw();}cv.setPointerCapture(e.pointerId);});   /* tapping a single trooper drops any box-selected group */   // TB: your own troopers are always selectable (SEQ off-turn selection is for setting sight)
 cv.addEventListener('pointermove',e=>{if(!down)return;
   if(downUnit){const ui=downUnitIndex;if(ui<0||!units[ui])return;if(tbOn()&&(!tbCanCommand(units[ui])||!tbUnitCanAct(units[ui])))return;const p=xy(e);if(pathDrag||Math.hypot(p.x-down.x,p.y-down.y)>COMMAND_DRAG_THRESHOLD){pathDrag=true;extendPath(p,ui);}return;}   // a drag that STARTED on your trooper draws its route
   if(tbOn())return;const p=xy(e);
@@ -1233,7 +1317,7 @@ cv.addEventListener('pointerup',e=>{if(!down)return;const up=xy(e),wasDraw=pathD
       const dest=path[path.length-1];gu.hex=dest;gu.lastHex=dest;gu.order=[];refreshReach();return;
     }
     orderMove(gestureUnit,path);return;}                 // DRAG from your trooper -> march the drawn route (first 2 hexes sprint, then settles)
-  if(wasUnit){rtWatchPick=null;renderStatus();return;}                      // TAP your own trooper -> just select it (handled on pointerdown); also cancels an armed ⊙ WATCH
+  if(wasUnit){rtWatchPick=null;if(_downAlreadySel&&!wasDraw&&!wasAimDrag)orderFlip(gestureUnit);renderStatus();return;}                      // TAP your own trooper -> just select it (or flip if already selected); also cancels an armed ⊙ WATCH
   const su=S.sel!=null?units[S.sel]:null;if(!su||!isMyTeam(su.team)){renderStatus();return;}
   if(rtWatchPick===S.sel){rtWatchPick=null;const gu=units[S.sel];if(gu)gu.suppressing=false;orderLook(S.sel,up);renderStatus();return;}   // armed GUARD: this tap pins the trooper's line of sight on the lane (normal fire), then disarms
   if(rtSuppressPick===S.sel){rtSuppressPick=null;const su=units[S.sel];if(su&&(su.supCoolMs||0)<=0){orderLook(S.sel,up);su.suppressing=true;su.supActiveMs=0;}else if(su)lastEvent='Suppress is recharging.';renderStatus();return;}   // armed SUPPRESS: pin the lane, go loud (2x fire / -40% acc / 50% pushback) for 10s -- blocked while recharging
@@ -1280,9 +1364,11 @@ const TROOPER_SFX={
   rifle:['pistol-a.mp3','pistol-b.mp3'],shield:['pistol-lock-a.mp3','pistol-lock-b.mp3'],
   burst:['plasma-stutter-a.mp3','plasma-stutter-b.mp3'],shotgun:['plasma-close-a.mp3','plasma-close-b.mp3'],
   sniper:['plasma-heavy-a.mp3','plasma-heavy-b.mp3'],mortar:['mortar.mp3']
-},_sfxBuffers={};
-function loadTrooperSfx(){if(!_actx)return Promise.resolve();if(_sfxLoad)return _sfxLoad;const names=[...new Set(Object.values(TROOPER_SFX).flat())];_sfxLoad=Promise.all(names.map(async name=>{try{const res=await fetch(`sfx/${name}`);if(!res.ok&&res.status!==0)throw new Error(`SFX HTTP ${res.status}`);_sfxBuffers[name]=await _actx.decodeAudioData(await res.arrayBuffer());}catch(e){console.warn(`Could not load ${name}: ${e&&e.name||'Error'} — ${e&&e.message||String(e)}`);}})).then(()=>console.info(`Trooper SFX ready: ${Object.keys(_sfxBuffers).length}/${names.length}`));return _sfxLoad;}   /* Capacitor's local capacitor:// scheme returns status 0 for bundled assets even when the body is valid; accept that native success case, while normal HTTP still requires ok */
+},IMPACT_SFX={hit:['impact-hit-a.mp3','impact-hit-b.mp3'],shatter:['impact-shatter.mp3'],miss:['impact-miss.mp3'],wall:['impact-hit-b.mp3']},_sfxBuffers={};
+let _outcomeSfxAt=-1;
+function loadTrooperSfx(){if(!_actx)return Promise.resolve();if(_sfxLoad)return _sfxLoad;const names=[...new Set([...Object.values(TROOPER_SFX).flat(),...Object.values(IMPACT_SFX).flat()])];_sfxLoad=Promise.all(names.map(async name=>{try{const res=await fetch(`sfx/${name}`);if(!res.ok&&res.status!==0)throw new Error(`SFX HTTP ${res.status}`);_sfxBuffers[name]=await _actx.decodeAudioData(await res.arrayBuffer());}catch(e){console.warn(`Could not load ${name}: ${e&&e.name||'Error'} — ${e&&e.message||String(e)}`);}})).then(()=>console.info(`Trooper SFX ready: ${Object.keys(_sfxBuffers).length}/${names.length}`));return _sfxLoad;}   /* Capacitor's local capacitor:// scheme returns status 0 for bundled assets even when the body is valid; accept that native success case, while normal HTTP still requires ok */
 function playTrooperSfx(type){try{if(!_actx||_actx.state!=='running')return;const names=TROOPER_SFX[type]||TROOPER_SFX.rifle,ready=names.filter(n=>_sfxBuffers[n]);if(!ready.length)return;const src=_actx.createBufferSource(),gain=_actx.createGain();src.buffer=_sfxBuffers[ready[Math.floor(Math.random()*ready.length)]];gain.gain.value=type==='mortar'?.32:.24;src.connect(gain).connect(_actx.destination);src.start();}catch(e){}}
+function playOutcomeSfx(kind){try{if(!_actx||_actx.state!=='running')return;const now=_actx.currentTime;if(now-_outcomeSfxAt<.08)return;const names=IMPACT_SFX[kind]||IMPACT_SFX.hit,ready=names.filter(n=>_sfxBuffers[n]);if(!ready.length)return;_outcomeSfxAt=now;const src=_actx.createBufferSource(),gain=_actx.createGain();src.buffer=_sfxBuffers[ready[Math.floor(Math.random()*ready.length)]];gain.gain.value=kind==='shatter'?.28:kind==='miss'?.14:kind==='wall'?.12:.18;src.connect(gain).connect(_actx.destination);src.start();}catch(e){}}   /* keep volleys readable: one nearby outcome cue per 80ms, with misses/wall strikes quieter than armor breaks */
 function unlockAudio(){try{if(!_actx&&(window.AudioContext||window.webkitAudioContext))_actx=new(window.AudioContext||window.webkitAudioContext)();if(_actx&&_actx.state==='suspended')_actx.resume();loadTrooperSfx();}catch(e){}}
 function playTurnTone(){try{unlockAudio();if(!_actx)return;const now=_actx.currentTime;if(now<_toneOnCd)return;_toneOnCd=now+.5;   // debounce so overlapping triggers don't stack
   const g=_actx.createGain();g.connect(_actx.destination);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.14,now+.02);g.gain.exponentialRampToValueAtTime(.0001,now+.42);
@@ -1433,7 +1519,7 @@ function tbShot(si,ti,info,reaction=false){const s=units[si];let t=units[ti];if(
   s.facing=dirToward(s.hex,t.hex);s.faceAngle=aimAngle(s.facing);setUnitFocus(s,t.hex);s.focusSource='auto';   // committed board-piece turn: discrete mode snaps facing (flanks = catching a COMMITTED facing pointed away)
   if(!reaction){const gi=shieldBlockerOn(s.hex,t.hex,s.team);   // SHIELD WALL: an enemy shield on the line eats the shot or reflects it
     if(gi>=0&&gi!==ti){const g=units[gi];
-      if(Math.random()<SHIELD_REFLECT){const rd=hexDistance(g.hex,s.hex),rhit=Math.random()<.45,rdmg=weaponDamage(s.type,rd);shotFx.push({from:g.hex,to:s.hex,hit:rhit,flanked:false,col:COLORS[g.team].c,targetCol:COLORS[s.team].c,t:performance.now(),chance:.45,shooter:gi,target:si,weapon:s.type,travelMs:200+rd*80,life:1500,dmg:rdmg,delay:120,resolved:true});if(rhit)damageUnit(si,gi,rdmg,{fromHex:g.hex,toHex:s.hex});if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[g.team].n} Shield deflects it back!`;renderStatus();draw();return{hit:rhit,hits:rhit?1:0};}
+      if(Math.random()<SHIELD_REFLECT){const rd=hexDistance(g.hex,s.hex),rhit=Math.random()<.45,rdmg=weaponDamage(s.type,rd);shotFx.push({from:g.hex,to:s.hex,hit:rhit,flanked:false,col:COLORS[g.team].c,targetCol:COLORS[s.team].c,t:performance.now(),chance:.45,shooter:gi,target:si,weapon:s.type,travelMs:200+rd*80,life:1500,dmg:rdmg,delay:120,resolved:true});if(rhit)damageUnit(si,gi,rdmg,{fromHex:g.hex,toHex:s.hex});else playOutcomeSfx('miss');if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);lastEvent=`${COLORS[g.team].n} Shield deflects it back!`;renderStatus();draw();return{hit:rhit,hits:rhit?1:0};}
       ti=gi;t=units[gi];info={...info,dist:hexDistance(s.hex,g.hex)};}}   // else the shield absorbs it -- retarget to the shield
   const pellets=reaction?1:(WEAP[s.type].pellets||1);let hits=0;
   const accMul=(reaction?(braced(s)?.9:TB_REACT_MUL):1)*((!reaction&&!s.tbMovedTurn)?1.08:1)*(t.tbMovedTurn?.8:1);   // steady shooter (hasn't moved this turn) +8%; a target in motion this turn is 20% harder to hit
@@ -1443,7 +1529,7 @@ function tbShot(si,ti,info,reaction=false){const s=units[si];let t=units[ti];if(
     shotFx.push({from:s.hex,to:t.hex,hit,flanked:!!info.flanked,col:COLORS[s.team].c,targetCol:COLORS[t.team].c,t:performance.now(),chance,shooter:si,target:ti,weapon:s.type,travelMs:200+(info.dist||1)*80,life:1500,dmg,delay:(s.type==='burst'?p*110:0),resolved:true,mz,pr});   // resolved:true = display-only tracer; damage is applied INSTANTLY below (discrete mode has no travel-time dodge)
     if(hit){hits++;damageUnit(ti,si,dmg,{fromHex:s.hex,toHex:t.hex,flanked:info.flanked,litM:EXP.shardArmor?shotLitM({from:s.hex,to:t.hex,weapon:s.type,shooter:si,mz,pr}):null});}else chipWallAlong(s.hex,t.hex);}
   if(shotFx.length>24)shotFx.splice(0,shotFx.length-24);
-  if(!hits)lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} ${reaction?'reaction-fires':'fires'} ${s.hex} -> ${t.hex} (${Math.round(Math.max(.05,Math.min(1,info.chance*accMul))*100)}%) — miss.`;
+  if(!hits){playOutcomeSfx('miss');lastEvent=`${COLORS[s.team].n} ${WEAP[s.type].label} ${reaction?'reaction-fires':'fires'} ${s.hex} -> ${t.hex} (${Math.round(Math.max(.05,Math.min(1,info.chance*accMul))*100)}%) — miss.`;}
   tbUpdateIntel();return{hit:hits>0,hits};}
 function tbOwInfo(w,hex){if(!w.ow||!w.ow.length)return null;let best=null;for(const dir of w.ow){const info=coverInfo(w,hex,dir);if(info&&(!best||info.chance>best.chance))best=info;}return best;}
 function tbResolveMove(ui,path){const u=units[ui];if(!u||!u.alive||!path||path.length<2)return;u.tbMovedTurn=true;   // in motion this turn -> harder to hit, and forfeits the steady-shooter bonus
@@ -1510,8 +1596,7 @@ function tbPointerUp(up,wasDraw,path,wasUnit,gestureUnit=-1){if(!tb)return;
   renderStatus();}
 
 
-/* ===================== SHELL — screen router, setup wizard, dock, menus (design handoff 1c "Dock") ===================== */
-function setScreen(name){document.body.dataset.screen=name;
+function setScreen(name){document.body.dataset.screen=name;if(typeof adaptCanvasResolution==='function')adaptCanvasResolution();
   if(name==='home'){if(S&&!S.over&&rt.phase==='combat'&&rt.running&&(!mp.active||mp.isHost))toggleRun(false);   // stepping out mid-battle pauses the sim (host/local only -- a peer's board keeps streaming from the host)
     const rc=document.getElementById('resumeChip');if(rc){const on=S&&!S.over&&rt.wave>0;rc.style.display=on?'':'none';if(on)rc.textContent=`RESUME BATTLE · WAVE ${rt.wave}`;}}}
 function startFlow(step){setScreen('battle');if(mp.active&&!mp.isHost)return;openSheet(step);}   // joiners never see the wizard -- their battle streams from the host
@@ -1637,25 +1722,41 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
   const mine=[];units.forEach((u,i)=>{if(u.alive&&isMyTeam(u.team))mine.push(i);});
   const show=S&&!S.over&&mine.length>0;host.classList.toggle('show',!!show);
   if(!show){host.innerHTML='';_dockSig='';return;}
-  const sig=mine.join(',')+'|'+S.sel+'|'+(tb?tb.seat+':'+tb.round+':pick'+(tb.picking?tb.picking.unit+':'+(tb.picking.dirs||[]).join('-'):'-')+':'+units.map(u=>(u.tbAp||0)+''+(u.tbActivated?1:0)+(u.ow?u.ow.length:0)).join(''):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick)+(rtSuppressPick==null?'':'$'+rtSuppressPick)+units.map(u=>u.suppressing?'S':(u.supCoolMs>0?'c'+Math.ceil(u.supCoolMs/1000):'')).join(''));   // picking.dirs was missing from the signature, so tapping a lane changed the button's real state but never triggered a dock rebuild -- the "TAP LANE 0/2" text just sat there stale
-  if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';   // structure changed (roster or selection) -> rebuild; otherwise only the HP bars / detail line update in place below
-    for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,chip=document.createElement('div');
+  const sig=mine.join(',')+'|'+S.sel+'|'+(S.selGroup||[]).join(',')+'|'+(settings.dockSide||'right')+'|'+(tb?tb.seat+':'+tb.round+':pick'+(tb.picking?tb.picking.unit+':'+(tb.picking.dirs||[]).join('-'):'-')+':'+units.map(u=>(u.tbAp||0)+''+(u.tbActivated?1:0)+(u.ow?u.ow.length:0)).join(''):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick)+(rtSuppressPick==null?'':'$'+rtSuppressPick)+units.map(u=>u.suppressing?'S':(u.supCoolMs>0?'c'+Math.ceil(u.supCoolMs/1000):'')).join(''));
+  if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';
+    for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,isMulti=(S.selGroup&&S.selGroup.includes(i)),chip=document.createElement('div');
       chip.className='dchip'+(sel?' sel':'');chip.style.setProperty('--tc',col);chip.dataset.unit=i;
-      if(sel){chip.innerHTML=`<span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><span class="dinfo"><span class="ddetail">${dockDetail(u)}</span></span>`;if(tbOn()&&tbCanSetSight(u)){const ob=document.createElement('button');ob.type='button';const pick=tb&&tb.picking&&tb.picking.unit===i?tb.picking:null;ob.textContent=pick?(pick.dirs&&pick.dirs.length?`CONFIRM ${pick.dirs.length}/${pick.cap}`:`TAP LANE 0/${pick.cap}`):'SET SIGHT';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,'+(pick?'.9':'.4')+');background:rgba(255,213,106,'+(pick?'.28':'.12')+');color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);
+      const chk=document.createElement('span');chk.className='dmulti-chk';
+      chk.style.cssText='width:22px;height:22px;border-radius:6px;border:1px solid '+(isMulti?'var(--tc)':'rgba(255,255,255,.24)')+';background:'+(isMulti?'var(--tc)':'rgba(255,255,255,.05)')+';color:'+(isMulti?'#000':'rgba(255,255,255,.45)')+';display:flex;align-items:center;justify-content:center;font:800 13px ui-sans-serif;margin-right:4px;flex-shrink:0;cursor:pointer';
+      chk.innerHTML=isMulti?'✓':'+';chk.title='Add/remove from multi-select group';
+      chk.addEventListener('click',ev=>{ev.stopPropagation();toggleMultiSelect(i);});
+      chip.appendChild(chk);
+      if(sel){const infoBox=document.createElement('span');infoBox.className='dinfo';infoBox.style.cssText='display:flex;flex-direction:column;flex:1;min-width:0;cursor:pointer';
+        infoBox.innerHTML=`<span style="display:flex;align-items:center;gap:6px"><span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><b style="color:var(--tc);font-size:12px">${WEAP[u.type].label}</b></span><span class="ddetail" style="margin-top:2px">${dockDetail(u)}</span>`;
+        infoBox.addEventListener('click',ev=>{if(ev.target.tagName!=='BUTTON')selectUnit(i,true);});chip.appendChild(infoBox);
+        if(tbOn()&&tbCanSetSight(u)){const ob=document.createElement('button');ob.type='button';const pick=tb&&tb.picking&&tb.picking.unit===i?tb.picking:null;ob.textContent=pick?(pick.dirs&&pick.dirs.length?`CONFIRM ${pick.dirs.length}/${pick.cap}`:`TAP LANE 0/${pick.cap}`):'SET SIGHT';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,'+(pick?'.9':'.4')+');background:rgba(255,213,106,'+(pick?'.28':'.12')+');color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);
         const fb=document.createElement('button');fb.type='button';fb.textContent='⇄ '+(u.hand==='L'?'LEFT':'RIGHT');fb.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba(176,190,255,.4);background:rgba(176,190,255,.12);color:rgb(176,190,255);font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';fb.addEventListener('click',ev=>{ev.stopPropagation();orderFlip(i);renderStatus();});chip.appendChild(fb);}else if(!tbOn()&&isMyTeam(u.team)&&!S.over){const mkb=(txt,armed,c,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba('+c+(armed?',.9':',.4')+');background:rgba('+c+(armed?',.28':',.12')+');color:rgb('+c+');font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';b.addEventListener('click',ev=>{ev.stopPropagation();fn();renderStatus();});chip.appendChild(b);};
-    const gA=rtWatchPick===i,sA=rtSuppressPick===i;
-    mkb(gA?'⊙ TAP…':'⊙ GUARD',gA,'255,213,106',()=>{rtSuppressPick=null;rtWatchPick=rtWatchPick===i?null:i;});   // GUARD = pin lane(s), scan, normal reaction fire
-    const sCool=Math.ceil((u.supCoolMs||0)/1000),sTxt=sA?'▶ TAP…':u.suppressing?'▶ ON':(sCool>0?'▶ ⟳'+sCool+'s':'▶ SUPPRESS'),sCol=u.suppressing?'255,122,90':(sCool>0?'120,124,140':'255,122,90');
-    mkb(sTxt,sA||u.suppressing,sCol,()=>{if(u.suppressing){endSuppress(u);return;}if((u.supCoolMs||0)>0)return;rtWatchPick=null;rtSuppressPick=rtSuppressPick===i?null:i;});
-    mkb('⇄ '+(u.hand==='L'?'LEFT':'RIGHT'),false,'176,190,255',()=>orderFlip(i));}}   /* FLIP SIDES: swap the weapon shoulder -- silhouette, shard bite, muzzle port, laser and vision all mirror */   // SUPPRESS = pin a lane, go loud for 10s (2x fire / -40% acc / 50% pushback), then a 10s recharge; click while ON to cancel early
-      else{chip.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;chip.addEventListener('click',()=>selectUnit(i));}
+        const gA=rtWatchPick===i,sA=rtSuppressPick===i;
+        mkb(gA?'⊙ TAP…':'⊙ GUARD',gA,'255,213,106',()=>{rtSuppressPick=null;rtWatchPick=rtWatchPick===i?null:i;});
+        const sCool=Math.ceil((u.supCoolMs||0)/1000),sTxt=sA?'▶ TAP…':u.suppressing?'▶ ON':(sCool>0?'▶ ⟳'+sCool+'s':'▶ SUPPRESS'),sCol=u.suppressing?'255,122,90':(sCool>0?'120,124,140':'255,122,90');
+        mkb(sTxt,sA||u.suppressing,sCol,()=>{if(u.suppressing){endSuppress(u);return;}if((u.supCoolMs||0)>0)return;rtWatchPick=null;rtSuppressPick=rtSuppressPick===i?null:i;});
+        mkb('⇄ '+(u.hand==='L'?'LEFT':'RIGHT'),false,'176,190,255',()=>orderFlip(i));}}
+      else{const span=document.createElement('span');span.style.cssText='display:flex;align-items:center;gap:8px;flex:1;cursor:pointer';
+        span.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;span.addEventListener('click',()=>selectUnit(i,true));chip.appendChild(span);}
       host.appendChild(chip);}
-    const cyc=document.createElement('button');cyc.type='button';cyc.className='dcycle';cyc.textContent='⟩⟩';cyc.title='Next trooper';cyc.setAttribute('aria-label','Next trooper');cyc.addEventListener('click',()=>cycleTrooper(1));host.appendChild(cyc);if(tbOn()){const sim=tb&&tb.sim,iReadied=sim&&tb.ready&&tb.ready.has(tb.seat)&&isMyTeam(tb.seat),et=document.createElement('button');et.type='button';et.id='tbEndBtn';et.className='dcycle';
-    et.textContent=sim?(iReadied?'READY ✓':'READY'):'END';et.title=sim?(iReadied?'Locked in — waiting on the other commander':'Ready up — resolve when all sides are ready'):'End turn';
-    et.style.cssText='color:#8ef6b1;border-color:rgba(142,246,177,.4);font-weight:800;letter-spacing:.5px';
-    const myTurn=tb&&isHumanTeam(tb.seat)&&(!mp.active||isMyTeam(tb.seat))&&(!sim||tb.phase==='plan');et.disabled=!myTurn||iReadied;
-    if(iReadied){et.style.color='#7dd3fc';et.style.borderColor='rgba(125,211,252,.55)';et.style.background='rgba(125,211,252,.16)';}
-    et.addEventListener('click',()=>sim?tbSimReady():tbEndTurn());host.appendChild(et);}}
+    const mkAction=(txt,title,col,bg,bd,fn)=>{const b=document.createElement('button');b.type='button';b.className='dcycle';b.textContent=txt;b.title=title;b.style.cssText=`color:${col};background:${bg};border-color:${bd};font-weight:800;letter-spacing:.4px;min-height:36px;cursor:pointer`;b.addEventListener('click',fn);host.appendChild(b);return b;};
+    mkAction('⟩⟩ NEXT','Next trooper','#fff','rgba(255,255,255,.08)','rgba(255,255,255,.24)',()=>cycleTrooper(1));
+    mkAction('★ ALL SQUAD','Select all troopers in your squad','#ffd56a','rgba(255,213,106,.14)','rgba(255,213,106,.45)',()=>selectAllSquad());
+    if(S.sel!=null||(S.selGroup&&S.selGroup.length>0)){
+      mkAction('✕ DESELECT','Clear current selection','#ff7a5a','rgba(255,122,90,.14)','rgba(255,122,90,.45)',()=>deselectAll());
+    }
+    mkAction(`⇄ DOCK ${settings.dockSide==='left'?'RIGHT':'LEFT'}`,'Flip control panel side across screen','#b0beff','rgba(176,190,255,.14)','rgba(176,190,255,.4)',()=>setDockSide(settings.dockSide==='left'?'right':'left'));
+    if(tbOn()){const sim=tb&&tb.sim,iReadied=sim&&tb.ready&&tb.ready.has(tb.seat)&&isMyTeam(tb.seat),et=document.createElement('button');et.type='button';et.id='tbEndBtn';et.className='dcycle';
+      et.textContent=sim?(iReadied?'READY ✓':'READY'):'END';et.title=sim?(iReadied?'Locked in — waiting on the other commander':'Ready up — resolve when all sides are ready'):'End turn';
+      et.style.cssText='color:#8ef6b1;border-color:rgba(142,246,177,.4);font-weight:800;letter-spacing:.5px;min-height:36px';
+      const myTurn=tb&&isHumanTeam(tb.seat)&&(!mp.active||isMyTeam(tb.seat))&&(!sim||tb.phase==='plan');et.disabled=!myTurn||iReadied;
+      if(iReadied){et.style.color='#7dd3fc';et.style.borderColor='rgba(125,211,252,.55)';et.style.background='rgba(125,211,252,.16)';}
+      et.addEventListener('click',()=>sim?tbSimReady():tbEndTurn());host.appendChild(et);}}
   host.querySelectorAll('.dchip').forEach(chip=>{const u=units[+chip.dataset.unit];if(!u)return;
     const hpP=Math.max(0,Math.min(1,(u.hp??u.maxHp)/(u.maxHp||UNIT_HP[u.type]||4)));
     const bar=chip.querySelector('.dhp b');if(bar)bar.style.width=(hpP*100).toFixed(0)+'%';
@@ -1672,23 +1773,7 @@ function renderWaitState(){const veil=document.getElementById('waitVeil');if(!ve
   veil.classList.toggle('show',waiting);
   if(waiting){const l=document.getElementById('waitLabel'),s=document.getElementById('waitSub');if(l)l.textContent=label;if(s)s.textContent=sub;}}
 
-function renderStaticBoard(){
-  if(!_bgCanvas){_bgCanvas=document.createElement('canvas');_bgCtx=_bgCanvas.getContext('2d');}
-  if(_bgCanvas.width!==CW||_bgCanvas.height!==CH){_bgCanvas.width=CW;_bgCanvas.height=CH;}
-  _bgCtx.clearRect(0,0,CW,CH);
-  _bgCtx.save();
-  const cam=stepCamera();_bgCtx.translate(cam.sx,cam.sy);_bgCtx.scale(cam.z,cam.z);_bgCtx.translate(-cam.x,-cam.y);
-  const rimR=boardRad*(liveRadius()+0.5)/(N+0.5);_bgCtx.lineWidth=7;_bgCtx.strokeStyle='rgba(150,185,255,.18)';_bgCtx.beginPath();for(let k=0;k<6;k++){const px=cx+rimR*.97*HEX_COS[k],py=cy+rimR*.97*HEX_SIN[k];k?_bgCtx.lineTo(px,py):_bgCtx.moveTo(px,py);}_bgCtx.closePath();_bgCtx.stroke();
-  for(let i=0;i<cells.length;i++){const c=centers[i];
-    if(warnRing(i)||(cells[i].wall&&(cells[i].dmg||0)>0))continue;
-    if(fallenRing(i)){_bgCtx.beginPath();for(let k=0;k<6;k++){const px=c.x+(HEXR-6)*HEX_COS[k],py=c.y+(HEXR-6)*HEX_SIN[k];k?_bgCtx.lineTo(px,py):_bgCtx.moveTo(px,py);}_bgCtx.closePath();_bgCtx.fillStyle='rgba(2,4,9,.92)';_bgCtx.fill();_bgCtx.strokeStyle='rgba(120,150,210,.10)';_bgCtx.lineWidth=1;_bgCtx.stroke();continue;}
-    _bgCtx.beginPath();for(let k=0;k<6;k++){const px=c.x+(HEXR-3)*HEX_COS[k],py=c.y+(HEXR-3)*HEX_SIN[k];k?_bgCtx.lineTo(px,py):_bgCtx.moveTo(px,py);}_bgCtx.closePath();
-    if(cells[i].wall){const hard=!!cells[i].hard;_bgCtx.fillStyle=hard?(cells[i].wtype?'#f8fafc':'#111827'):(cells[i].wtype?'#eef2f8':'#39414f');_bgCtx.fill();_bgCtx.strokeStyle=hard?(cells[i].wtype?'#ffffff':'#9ca3af'):(cells[i].wtype?'#9aa6ba':'#9099ad');_bgCtx.lineWidth=hard?3.2:2.4;_bgCtx.stroke();
-      if(hard){_bgCtx.save();_bgCtx.strokeStyle=cells[i].wtype?'rgba(15,23,42,.68)':'rgba(248,250,252,.74)';_bgCtx.lineWidth=1.9;_bgCtx.beginPath();_bgCtx.moveTo(c.x-HEXR*.28,c.y);_bgCtx.lineTo(c.x+HEXR*.28,c.y);_bgCtx.moveTo(c.x-HEXR*.1,c.y-HEXR*.2);_bgCtx.lineTo(c.x-HEXR*.1,c.y+HEXR*.2);_bgCtx.moveTo(c.x+HEXR*.1,c.y-HEXR*.2);_bgCtx.lineTo(c.x+HEXR*.1,c.y+HEXR*.2);_bgCtx.stroke();_bgCtx.restore();}
-      continue;}
-    _bgCtx.fillStyle='#171030';_bgCtx.fill();_bgCtx.strokeStyle='rgba(178,140,255,.13)';_bgCtx.lineWidth=1;_bgCtx.stroke();}
-  _bgCtx.restore();
-  _bgDirty=false;}
+function renderStaticBoard(){_bgDirty=false;}
 
 function hexPath(x,y,R){ctx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90),px=x+R*Math.cos(a),py=y+R*Math.sin(a);k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
 function hexPerimeterAt(cx,cy,R,k){const a=(60*k-90)*Math.PI/180;return{x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)};}
@@ -1914,13 +1999,17 @@ function draw(){ctx.clearRect(0,0,CW,CH);const g=ctx.createRadialGradient(cx,cy,
   const cam=stepCamera();ctx.save();ctx.translate(cam.sx,cam.sy);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
   try{drawWorld();drawPickups();drawBooms();drawHitFx();drawPlateFx();}finally{ctx.restore();}
   if(EXP.shardSheet)drawShardSheet();if(EXP.shapeSheet)drawShapeSheet();}
-function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set();   // rebuilt each frame by drawLane for the selected unit; hover reads it to label LOS hexes
-  if(_lastShrinkMemo!==rt.shrink){_bgDirty=true;_lastShrinkMemo=rt.shrink;}
-  if(_bgDirty||!_bgCanvas||_bgCanvas.width!==CW||_bgCanvas.height!==CH)renderStaticBoard();
-  ctx.drawImage(_bgCanvas,0,0);
+function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set();
+
+  const rimR=boardRad*(liveRadius()+0.5)/(N+0.5);ctx.lineWidth=7;ctx.strokeStyle='rgba(150,185,255,.18)';ctx.beginPath();for(let k=0;k<6;k++){const px=cx+rimR*.97*HEX_COS[k],py=cy+rimR*.97*HEX_SIN[k];k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
   for(let i=0;i<cells.length;i++){const c=centers[i];
     if(warnRing(i)){const wp=.35+.4*Math.abs(Math.sin(performance.now()/180));hexPath(c.x,c.y,HEXR-3);ctx.fillStyle=`rgba(255,140,60,${wp*.5})`;ctx.fill();ctx.strokeStyle=`rgba(255,160,80,${wp})`;ctx.lineWidth=2.2;ctx.stroke();continue;}
-    if(cells[i].wall){const dm=cells[i].dmg||0;if(dm>0){hexPath(c.x,c.y,HEXR-3);const hard=!!cells[i].hard;ctx.fillStyle=hard?(cells[i].wtype?'#f8fafc':'#111827'):(cells[i].wtype?'#eef2f8':'#39414f');ctx.fill();ctx.strokeStyle=hard?(cells[i].wtype?'#ffffff':'#9ca3af'):(cells[i].wtype?'#9aa6ba':'#9099ad');ctx.lineWidth=hard?3.2:2.4;ctx.stroke();ctx.strokeStyle=cells[i].wtype?'rgba(60,70,90,.65)':'rgba(10,14,24,.8)';ctx.lineWidth=1.6;const cracks=Math.min(dm,8);for(let d=0;d<cracks;d++){const aa=d*2.4+.7;ctx.beginPath();ctx.moveTo(c.x+Math.cos(aa)*HEXR*.14,c.y+Math.sin(aa)*HEXR*.14);ctx.lineTo(c.x+Math.cos(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)),c.y+Math.sin(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)));ctx.stroke();}}}}
+    if(fallenRing(i)){hexPath(c.x,c.y,HEXR-6);ctx.fillStyle='rgba(2,4,9,.92)';ctx.fill();ctx.strokeStyle='rgba(120,150,210,.10)';ctx.lineWidth=1;ctx.stroke();continue;}
+    if(cells[i].wall){const hard=!!cells[i].hard,dm=cells[i].dmg||0;hexPath(c.x,c.y,HEXR-3);ctx.fillStyle=hard?(cells[i].wtype?'#f8fafc':'#111827'):(cells[i].wtype?'#eef2f8':'#39414f');ctx.fill();ctx.strokeStyle=hard?(cells[i].wtype?'#ffffff':'#9ca3af'):(cells[i].wtype?'#9aa6ba':'#9099ad');ctx.lineWidth=hard?3.2:2.4;ctx.stroke();
+      if(hard){ctx.save();ctx.strokeStyle=cells[i].wtype?'rgba(15,23,42,.68)':'rgba(248,250,252,.74)';ctx.lineWidth=1.9;ctx.beginPath();ctx.moveTo(c.x-HEXR*.28,c.y);ctx.lineTo(c.x+HEXR*.28,c.y);ctx.moveTo(c.x-HEXR*.1,c.y-HEXR*.2);ctx.lineTo(c.x-HEXR*.1,c.y+HEXR*.2);ctx.moveTo(c.x+HEXR*.1,c.y-HEXR*.2);ctx.lineTo(c.x+HEXR*.1,c.y+HEXR*.2);ctx.stroke();ctx.restore();}
+      else if(dm>0){ctx.strokeStyle=cells[i].wtype?'rgba(60,70,90,.65)':'rgba(10,14,24,.8)';ctx.lineWidth=1.6;const cracks=Math.min(dm,8);for(let d=0;d<cracks;d++){const aa=d*2.4+.7;ctx.beginPath();ctx.moveTo(c.x+Math.cos(aa)*HEXR*.14,c.y+Math.sin(aa)*HEXR*.14);ctx.lineTo(c.x+Math.cos(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)),c.y+Math.sin(aa)*HEXR*(.36+.26*Math.min(1,dm/WALL_HP)));ctx.stroke();}}
+      continue;}
+    hexPath(c.x,c.y,HEXR-3);ctx.fillStyle='#171030';ctx.fill();ctx.strokeStyle='rgba(178,140,255,.13)';ctx.lineWidth=1;ctx.stroke();}
   drawPotentialRange();
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x,pivotPoint.y-sc.y):su.facing,pick=tb&&tb.picking&&tb.picking.unit===S.sel?tb.picking:null;
     if(pick&&pick.dirs&&pick.dirs.length){for(const dir of pick.dirs)drawLane(su,dir,true);}else drawLane(su,pf,!!pivotPoint);drawSideStats(su);}   // only the selected trooper's coverage renders now -- every unit's cone wedge stacked up read as god-mode noise; the fog/vision system (team+selected tiers) already conveys general squad awareness
