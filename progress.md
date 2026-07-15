@@ -293,3 +293,11 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Fixed aim/laser disconnect ("blue line and laser do not relate"): unified `aimAngleOf` so both the blue peek line and red laser use the exact same angle during live user aiming (`u.aimA`), and projected the red laser from `muzzleOff(u)` so both lines start at the muzzle and travel along identical rays. Also cleared stale drag angles when settling onto discrete lanes.
 - Added full-screen landscape dock layout (`#dock` flanked on right or left thumb with persistent dock-side toggle, select-squad/multi-select buttons, deselect button, and quick-flip on tapped selected unit).
 - TestFlight build 66 uploaded and processed as `VALID` / `APP_STORE_ELIGIBLE`, carrying the synchronized aiming, landscape controls, trajectory updates, miss-damage and wall-push fixes, and all 15 bundled SFX.
+
+## 2026-07-14 — Main defaults and first gameplay-polish pass
+- Changed the fresh-install arena from Pro-locked XL to free L, so a new player no longer begins setup on a selected option they cannot deploy.
+- Reworked the phone setup banner into a compact horizontal action card and made the selected dock card fit/reveal itself automatically. Guard, Suppress, and Flip now remain reachable without a blind horizontal scroll.
+- Fixed far-field Guard and Suppress taps being consumed by the generic aim-drag release path; both armed lane commands now apply and disarm correctly anywhere on the battlefield.
+- Added an overflow-aware setup-wizard scroll hint, cleared the stale setup/pause event when Wave 1 starts, and fixed the bounding-role comparison that made every squad member take the advancing role.
+- Kept manual aim authoritative during auto-evade, reduced redundant auto-fire scans to once per simulation step, made teleport taps aim while drags warp, tightened passive 360-degree awareness, and hid opponent-only cyan peek guides.
+- Verified fresh defaults, wizard overflow, phone setup/dock geometry, Guard/Suppress, realtime move + pause/resume, regroup/ready into Wave 2, alternating bounding roles, turn-based move/AP/turn advance, teleport tap-to-aim + drag-to-warp, syntax, standard web-game client state, desktop/mobile screenshots, and zero browser errors.
