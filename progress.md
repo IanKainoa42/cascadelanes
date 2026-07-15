@@ -256,6 +256,11 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Added a distinct cyan/magenta warp-tunnel effect, departure/arrival gates, magenta cooldown ring, help/rule-summary copy, multiplayer snapshot fields, and structured test-state reporting.
 - Verified the actual pointer drag chain end-to-end (3-hex drag relocated instantly, 4.05s cooldown at the baked pace, repeat blocked, reach hidden), 1-vs-3-hex cooldown scaling (2.16s vs 4.05s), cooldown expiry, Real-time march regression, Turn-based mode isolation, multiplayer serialization shape, syntax in all three HTML targets, standard web-game client output, screenshots, and zero browser errors.
 
+## 2026-07-14 — Viewer-owned teleport and laser effects
+- Opponent teleport tunnels and projectile lasers are no longer rendered on a player device. Only effects emitted by a squad controlled on that device draw; AI-vs-AI spectators with no owned seat still see everything. Damage, shot resolution, hit feedback, and synced movement are unchanged.
+- Replaced the shared 24-shot hard eviction with pressure trimming at 96 effects that discards resolved enemy display history first and never removes unresolved rounds. Enemy volume can no longer evict a player's still-flying laser or silently cancel its pending damage.
+- Verified controlled own/enemy/both render passes: own shot 3 strokes, enemy shot 0, combined 3; own warp 10 strokes, enemy warp 0, combined 10. A 100-round unresolved queue stayed intact; mixed pressure retained all 90 owned unresolved rounds. Screenshot review showed only the cyan owned laser/effect, standard web-game client passed, and browser console stayed clean.
+
 ## 2026-07-13 — App Store v1.0 prep (solo launch, MP deferred to 1.1)
 - Decisions (Ian): v1.0 = single-player only, multiplayer deferred to 1.1; price = FREE at launch; legal pages created + hosted.
 - Multiplayer hidden for v1 via `const RELEASE_HIDE_MP=true` — gates openMpSheet + applyRoomFromUrl + hides #mpChip and the Room nav button. Whole MP stack stays in code; flip false for 1.1. NOT propagated to the web/lanes snapshot (browser build keeps MP).
