@@ -250,6 +250,12 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - NEXT (agreed): bring back "the Cascade" as a toggle-able MODE/layer on top of current combat — the paint→fill→burst chain-detonation from the original CASCADE·Squad, prototyped behind a flag, not a core rewrite.
 - localhost + lanes.html only. No push. TF still 62.
 
+## 2026-07-14 — Teleport movement mode
+- Added Teleport as a third match mode beside Real-time and Turn-based. It replaces marching with instantaneous, range-limited warps for both human and AI movement while leaving the other two modes unchanged.
+- Warp recharge scales with distance: cooldown = selected pace × (0.45 + 0.35 × hexes). The reachable overlay disappears during recharge and returns when ready; recharge does not count as continuous movement or grant a dodge bonus.
+- Added a distinct cyan/magenta warp-tunnel effect, departure/arrival gates, magenta cooldown ring, help/rule-summary copy, multiplayer snapshot fields, and structured test-state reporting.
+- Verified the actual pointer drag chain end-to-end (3-hex drag relocated instantly, 4.05s cooldown at the baked pace, repeat blocked, reach hidden), 1-vs-3-hex cooldown scaling (2.16s vs 4.05s), cooldown expiry, Real-time march regression, Turn-based mode isolation, multiplayer serialization shape, syntax in all three HTML targets, standard web-game client output, screenshots, and zero browser errors.
+
 ## 2026-07-13 — App Store v1.0 prep (solo launch, MP deferred to 1.1)
 - Decisions (Ian): v1.0 = single-player only, multiplayer deferred to 1.1; price = FREE at launch; legal pages created + hosted.
 - Multiplayer hidden for v1 via `const RELEASE_HIDE_MP=true` — gates openMpSheet + applyRoomFromUrl + hides #mpChip and the Room nav button. Whole MP stack stays in code; flip false for 1.1. NOT propagated to the web/lanes snapshot (browser build keeps MP).
