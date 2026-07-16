@@ -834,7 +834,7 @@ function viewCamera(){const full={z:viewZoom(),x:cx,y:cy,sx:cx,sy:cy,mode:'full'
   return{z,x:(mnx+mxx)/2,y:(mny+mxy)/2,sx,sy,mode:'team'};}   // centered on the reach-box itself, not the tight squad-position box -- with mixed weapon ranges the two centers drift apart slightly, and only the reach-box center is guaranteed (by construction of zR/w/h above) to keep the whole box on screen at every zoom this function can return
 function stepCamera(){const t=viewCamera();if(!_camNow){_camNow={z:t.z,x:t.x,y:t.y,sx:t.sx,sy:t.sy,mode:t.mode};return _camNow;}   // ease the on-screen camera toward the target so turn/phase changes glide instead of snapping
   const k=.16,near=(a,b,e)=>Math.abs(a-b)<e;_camNow.z+=(t.z-_camNow.z)*k;_camNow.x+=(t.x-_camNow.x)*k;_camNow.y+=(t.y-_camNow.y)*k;_camNow.sx+=(t.sx-_camNow.sx)*k;_camNow.sy+=(t.sy-_camNow.sy)*k;_camNow.mode=t.mode;
-  if(near(_camNow.x,t.x,.3)&&near(_camNow.y,t.y,.3)&&near(_camNow.z,t.z,.002)){_camNow.x=t.x;_camNow.y=t.y;_camNow.z=t.z;_camNow.sx=t.sx;_camNow.sy=t.sy;}   // snap the last hair so it settles exactly
+  if(near(_camNow.x,t.x,.3)&&near(_camNow.y,t.y,.3)&&near(_camNow.z,t.z,.002)){_camNow.x=t.x;_camNow.y=t.y;_camNow.z=t.z;_camNow.sx=t.sx;_camNow.sy=t.sy;_camEasing=false;}else _camEasing=true;   // snap the last hair so it settles exactly; _camEasing keeps the idle-throttled loop drawing until the camera glide finishes
   return _camNow;}
 function activeCamera(){return _camNow||viewCamera();}   // the camera currently on screen -- input hit-testing must invert THIS, not the target, so taps land right mid-glide
 let booms=[],_boomed=new Set(),hitFx=[],plateFx=[],_lastVis=null;
@@ -2223,7 +2223,14 @@ function tickShotClock(dt){if(!S||S.over||rt.phase!=='turns'||!tb||!tbGuidedOn()
   tb.clockMs=(tb.clockMs||0)+dt;
   const sec=Math.ceil((clk-tb.clockMs)/1000);if(sec!==tb._clockSec){tb._clockSec=sec;updatePhaseUI();}   // repaint the pod once per second so the countdown visibly ticks even when idle
   if(tb.clockMs>=clk){tb.clockMs=0;lastEvent=`${COLORS[tb.seat].n} ran out the ${clk/1000}s clock — ${tbSimul()?'auto-ready':'turn auto-ends'}.`;if(tbSimul())tbSimReady();else tbEndTurn();}}   // forgot the button -> the game fires it for you so play never stalls
-function loop(ts=0){const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;updateSim(dt);tickShotClock(dt);renderWaitState();draw();
+let _lastDrawT=0,_forceDraw=false,_camEasing=false;const FRAME_MS=1000/40;   /* THERMAL (Ian: "phone is hot after a while"): the old loop ran a full updateSim + draw EVERY frame (60/120fps) even on the home screen and while paused/idle. Now: cap active play at ~40fps (imperceptible for a slow tactical game, ~1/3 less GPU/CPU + fewer costly re-composites of the blurred overlays), skip everything on the home screen (the battle canvas is hidden), and drop to ~10fps when nothing is actually animating. */
+function loop(ts=0){requestAnimationFrame(loop);if(ts-(rt._frameT||0)<FRAME_MS-1)return;   // frame-rate cap: bail (next rAF already queued) until the target interval elapses
+  const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;rt._frameT=ts;
+  const onHome=document.body.dataset.screen==='home';
+  if(!onHome){updateSim(dt);tickShotClock(dt);renderWaitState();
+    let active=rt.running||(rt.countdownMs||0)>0||cascadeActive()||_camEasing||shotFx.length||warpFx.length||fx.length||hitFx.length||plateFx.length||coreKillFx.length||booms.length||_forceDraw;
+    if(!active&&units)for(const u of units){if(u.alive&&(u.animTo!=null||u.glidePath||(u.moveCooldown||0)>0||u.eyeT0!=null||(u.stunMs||0)>0||(u.shakeMs||0)>0)){active=true;break;}}
+    if(active||ts-_lastDrawT>=100){draw();_lastDrawT=ts;_forceDraw=false;}}   // full rate while anything moves; otherwise ~10fps so a static/paused board stops cooking the GPU
   if(mp.active&&mp.isHost){mp.syncMs=(mp.syncMs||0)+dt;if(mp.syncMs>=90){mp.syncMs=0;mpSync();}}   // host broadcasts a fresh snapshot ~11x/sec regardless of sim phase, so regroup/setup state stays live too
   if(mp.active){const nowL=performance.now();if(nowL-(mp._liveT||0)>=1000){mp._liveT=nowL;   // LIVENESS on WALL CLOCK (never frame-dt: a throttled tab or dropped-frame device must not starve its own pings and get reaped while healthy)
     if(mp.isHost){for(const c of mp.conns.slice())if(nowL-(c._lastRecv||nowL)>MP_HOST_STALE){try{c.close();}catch(e){}mpDrop(c);}
