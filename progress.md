@@ -330,3 +330,7 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Turn-based stun now costs the affected character exactly one turn: reaction-fire stun ends their current turn, while an off-turn stun locks their next one. Stunned troopers have no move/fire/sight commands, retain the team's shared action pool, show stun stars plus a `STUNNED · turn lost` dock state, and recover on their following turn. The state is preserved by undo/planning snapshots and multiplayer sync.
 - Moved the phone ledger below the ESPN row and shifted the phase/wave pod, ledger, and ESPN scoreboard clear of the left landscape control rail.
 - Browser QA at 390×844 verified a tap on a Rose Burst fired immediately and changed the ledger from 4/4 to 3/4 with no console errors. Landscape geometry at 844×390 showed zero dock overlap for the phase pod, ledger, or ESPN bar.
+
+## 2026-07-16 — Stun-lock and knockback-toggle correction
+- Prevented turn-based stun from stacking or refreshing while a character's one lost turn is pending or being served, so repeated hits during that window cannot create a permanent stun loop. Recovery also clears the paused turn-based shake effect so the character no longer looks stunned afterward.
+- Made `Blast knockback: Off` authoritative for every forced-shot movement path, including mortar bursts, suppressive fire, and charging-hit repel; death shockwaves were already gated.
