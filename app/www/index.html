@@ -179,7 +179,7 @@
   .res-btns{display:flex;gap:10px;margin-top:4px}
   .res-btns .btn{padding:12px 24px;font-size:14px;border-radius:12px}
   /* ============ bottom sheets (setup wizard + multiplayer) ============ */
-  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(105%);transition:transform .28s ease;background:#101728;border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:10px 16px calc(14px + var(--sab));max-height:80dvh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(105%);transition:transform .28s ease;background:#101728;border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:8px 16px calc(12px + var(--sab));max-height:88dvh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
   .sheet.show{transform:translateY(0)}
   body.sheet-open .event-feed,body.mp-open .event-feed,body.sheet-open #keyBtn,body.mp-open #keyBtn,body.mp-open #dock{display:none}   /* the paused-status feed was bleeding through the sheets */
   .wstep{display:flex;gap:4px;align-items:center}
@@ -200,23 +200,23 @@
   .sheet-head h3{margin:0;font-size:14px;flex:0 1 auto;min-width:0;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wstep{color:var(--muted);font-size:11px;flex:1 0 100%;order:9;justify-content:flex-start}   /* the section tabs live in .wstep; give them their own full-width row so they can't squeeze the title into "Match for…" (Ian) */
   .sheet-x,#wizBack{appearance:none;border:1px solid var(--line);background:var(--panel2);color:#cfe0ff;border-radius:9px;width:34px;height:31px;cursor:pointer;font-size:14px;line-height:1;flex:0 0 auto}
-  #wizBody,#mpBody{overflow-y:auto;padding:12px 2px 4px;display:flex;flex-direction:column;gap:13px}
+  #wizBody,#mpBody{overflow-y:auto;padding:10px 2px 2px;display:flex;flex-direction:column;gap:8px}
   .scroll-hint{display:none;align-self:center;margin-top:3px;color:#8eddeb;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
   .scroll-hint.show{display:block}
-  .wcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
-  .wcard{appearance:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:13px 8px;display:flex;flex-direction:column;gap:3px;align-items:center}
+  .wcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+  .wcard{appearance:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:11px;color:var(--ink);padding:9px 7px;display:flex;flex-direction:column;gap:2px;align-items:center}
   .wcard b{font-size:14px}.wcard span{font-size:10px;color:var(--muted)}
   .wcard.active{border-color:var(--acc);background:rgba(34,211,238,.1);box-shadow:0 0 14px -6px var(--acc)}
-  .wrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .wrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .wrow>label{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;min-width:70px}
   .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
-  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:9px 13px;font:inherit;font-size:12.5px;cursor:pointer}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
   .seg button+button{border-left:1px solid var(--line)}.seg button.active{background:linear-gradient(180deg,#243152,#1a2440);color:#fff;font-weight:700}
   .wrow.disabled>label{color:#5f6a84}.seg.disabled{opacity:.48;filter:saturate(.4)}.seg.disabled button{cursor:not-allowed}.seg.disabled button.active{background:rgba(255,255,255,.04);color:var(--muted);font-weight:600}
   .seat-row{display:flex;gap:6px;flex-wrap:wrap}
-  .rule-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:#dce6fb;font-size:12px;margin-top:10px}
-  .rule-card b{color:#fff}.rule-card .meta{display:block;color:var(--muted);font-size:11px;margin-top:2px}
-  #wizNext{width:100%;margin-top:10px;padding:13px;font-size:15px;border-radius:12px;box-shadow:0 0 22px -6px rgba(34,211,238,.65);flex:0 0 auto}
+  .rule-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:#dce6fb;font-size:11px;margin-top:6px}
+  .rule-card b{color:#fff}.rule-card .meta{display:block;color:var(--muted);font-size:10px;margin-top:1px;line-height:1.35}
+  #wizNext{width:100%;margin-top:7px;padding:11px;font-size:14px;border-radius:12px;box-shadow:0 0 22px -6px rgba(34,211,238,.65);flex:0 0 auto}
   .mp-status{color:var(--muted);font-size:12.5px}.mp-status b{color:var(--ink)}
   .mp-actions{display:flex;gap:8px;flex-wrap:wrap}
   #mpCode,#mpChatInput{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 9px}
@@ -503,7 +503,7 @@ const CONTROL_GROUPS=[
   {key:'squad',label:'Squad',options:[['standard','Standard'],['trio','Trio'],['fireteam','Fireteam'],['artillery','Artillery'],['breach','Breach'],['custom','Custom']]},
   {key:'objective',label:'Objective',options:[['tdm','WRECK'],['ctf','CTF'],['raid','RAID'],['zomboids','ZOMBOIDS'],['redrover','RED ROVER']]},   /* 'tdm' key kept for save-compat; label is "Wreck"/"Team Wreckmatch" (Ian: not Death -- treat these as robots/Hexbox) */
   {key:'mode',label:'Mode',options:[/*['realtime','Real-time'],*/['turns','Turn-based'],['teleport','Teleport']]},   // Real-time retired as a pickable mode (Ian, 2026-07-15: "teleport should be the default now, and real time is a goner") -- left commented, not deleted, for reference; all the marching/setMoveOrder code underneath still runs fine if 'realtime' is ever set directly (e.g. old saved settings)
-  {key:'tbStyle',label:'Turn style',options:[['seq','Sequential'],['sim','Simultaneous']],disabled:()=>settings.mode!=='turns'},
+  {key:'tbStyle',label:'Turn style',options:[['seq','Sequential'],['sim','Simultaneous']],when:()=>settings.mode==='turns'},   /* only meaningful in turn-based -- hide entirely otherwise (was shown greyed, wasting a row + forcing the setup sheet to scroll on phones -- Ian: "i dont want anything to scroll") */
   {key:'tbActivate',label:'Actions / turn',options:[['2','2'],['4','4'],['6','6'],['all','All']],when:()=>settings.mode==='turns'},   // team action pool spent across any troopers (each still max 2)
   {key:'board',label:'Board',options:[[6,'M'],[7,'L'],[8,'XL'],[9,'XXL'],[11,'3XL']]},
   {key:'tempo',label:'Tempo',options:[[1800,'Fast'],[2400,'Normal'],[3000,'Slow'],[3600,'Tactical']]},
