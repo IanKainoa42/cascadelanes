@@ -323,3 +323,10 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - **Camera / canvas.** Canvas now scales UP to fill the viewport (was stuck at native res, tiny on desktop). Desktop/web crop-to-fill + camera clamp so the arena fills the frame with no off-board void (gated to fine-pointer + wide AR; phones unchanged).
 - **Objectives / end card.** Raid respawns now at mid-map (not on your token). Walls 3× sturdier (`WALL_HP` 15→45). TDM winner = most kills (fixes mutual-wipe). End card + live ESPN scoreboard now name the game mode; the card reveals the winner + kill scoreline.
 - Build 79 via `fastlane ios ship_upload` (ASC real max was 78; MP still enabled for phone-to-phone TestFlight testing — `RELEASE_HIDE_MP` MUST flip to true before App Store review).
+
+## 2026-07-16 — Turn action ledger, coaching, and dock-left HUD clearance
+- Added a top-left turn ledger that shows the live team action pool and records moves, shots, wall pushes, and free sight-setting in both sequential and simultaneous turn styles. Undo restores the ledger alongside the board and refunded action.
+- Extended the compact coach with turn-specific guidance for the first action, free sight lanes, remaining actions, spent troopers, Next, and End.
+- Turn-based stun now costs the affected character exactly one turn: reaction-fire stun ends their current turn, while an off-turn stun locks their next one. Stunned troopers have no move/fire/sight commands, retain the team's shared action pool, show stun stars plus a `STUNNED · turn lost` dock state, and recover on their following turn. The state is preserved by undo/planning snapshots and multiplayer sync.
+- Moved the phone ledger below the ESPN row and shifted the phase/wave pod, ledger, and ESPN scoreboard clear of the left landscape control rail.
+- Browser QA at 390×844 verified a tap on a Rose Burst fired immediately and changed the ledger from 4/4 to 3/4 with no console errors. Landscape geometry at 844×390 showed zero dock overlap for the phase pod, ledger, or ESPN bar.
