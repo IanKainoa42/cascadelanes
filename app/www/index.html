@@ -123,6 +123,8 @@
   .davatar{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:11px;color:#06121f;flex:0 0 auto}
   .dinfo{display:flex;flex-direction:column;gap:3px}
   .ddetail{font-size:9.5px;color:var(--muted);white-space:nowrap}
+  #dock>button.dock-action{appearance:none;flex:0 0 auto;padding:7px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.2);min-height:36px;font-weight:800;font-size:11px;font-family:ui-sans-serif;letter-spacing:.3px;white-space:nowrap;cursor:pointer}   /* dock's global actions (NEXT/ALL SQUAD/DESELECT/DOCK/END) -- their OWN class so they stop inheriting the wizard .dcycle's fixed width:46px + margin-left:auto, which squeezed the labels into an overlapping pile (Ian: iPad-portrait cram). Natural width, no shrink, so the bottom dock scrolls (overflow-x:auto) instead of overlapping. */
+  #dock .dchip.sel .dact{flex:0 0 auto}   /* GUARD/SUPPRESS/RIGHT etc. inside the selected chip -- shared class so the landscape rail can stack them full-width */
   .dcycle{appearance:none;flex:0 0 auto;margin-left:auto;width:46px;min-height:42px;border-radius:11px;border:1px solid rgba(94,224,240,.4);background:rgba(34,211,238,.12);color:#5ee0f0;font-weight:800;font-size:15px;cursor:pointer}
   .dcycle:active{background:rgba(34,211,238,.3)}
   /* ============ toasts over the board ============ */
@@ -247,9 +249,12 @@
       border-left:none;border-right:1px solid rgba(255,255,255,.12)}
     .dchip{min-height:38px}
     .dchip.sel{flex-wrap:wrap;row-gap:4px}
+    #dock .dchip.sel .dmulti-chk{display:none!important}   /* the selected trooper's own +checkbox wastes 22px of the narrow rail (add-to-group still lives on the other chips) -- reclaim it so the stat line isn't squeezed to a 4-line stack. !important beats the element's inline display:flex. */
+    #dock .dchip.sel .dinfo{flex:1 1 auto;min-width:0}   /* the class name + stat block gets the full rail width -> the stat line wraps to ~2 lines instead of a squeezed 4 */
+    #dock .dchip.sel .dact{flex:1 1 100%;width:100%;margin:4px 0 0!important}   /* each GUARD/SUPPRESS/RIGHT stacks on its OWN full-width row -> "SUPPRESS" no longer clips at the rail edge */
     .ddetail{white-space:normal;line-height:1.35}
-    #dock>button.dcycle, #dock>button.dock-action{margin-left:0;width:100%;min-height:36px;flex-shrink:0}
-    #dock>button.dcycle:first-of-type{margin-top:auto}
+    #dock>button.dock-action{margin-left:0;width:100%;min-height:36px;flex-shrink:0;font-size:10.5px;padding:7px 8px;letter-spacing:.2px;white-space:normal;line-height:1.12}   /* full-width rail buttons WRAP instead of clipping -- "ALL SQUAD" / "DOCK LEFT" flow to two lines rather than losing their last letter */
+    #dock>button.dock-action:first-of-type{margin-top:auto}
     .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(168px + var(--sar));padding-left:calc(8px + var(--sal))}
     body.dock-left .stage{padding-right:calc(8px + var(--sar));padding-left:calc(168px + var(--sal))}
     canvas{width:100%;height:100%;max-width:none;max-height:none}
@@ -1908,8 +1913,8 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
       if(sel){const infoBox=document.createElement('span');infoBox.className='dinfo';infoBox.style.cssText='display:flex;flex-direction:column;flex:1;min-width:0;cursor:pointer';
         infoBox.innerHTML=`<span style="display:flex;align-items:center;gap:6px"><span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><b style="color:var(--tc);font-size:12px">${WEAP[u.type].label}</b></span><span class="ddetail" style="margin-top:2px">${dockDetail(u)}</span>`;
         infoBox.addEventListener('click',ev=>{if(ev.target.tagName!=='BUTTON')selectUnit(i,true);});chip.appendChild(infoBox);
-        if(tbOn()&&tbCanSetSight(u)){const ob=document.createElement('button');ob.type='button';const pick=tb&&tb.picking&&tb.picking.unit===i?tb.picking:null;ob.textContent=pick?(pick.dirs&&pick.dirs.length?`CONFIRM ${pick.dirs.length}/${pick.cap}`:`TAP LANE 0/${pick.cap}`):'SET SIGHT';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,'+(pick?'.9':'.4')+');background:rgba(255,213,106,'+(pick?'.28':'.12')+');color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);
-        const fb=document.createElement('button');fb.type='button';fb.textContent='⇄ '+(u.hand==='L'?'LEFT':'RIGHT');fb.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba(176,190,255,.4);background:rgba(176,190,255,.12);color:rgb(176,190,255);font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';fb.addEventListener('click',ev=>{ev.stopPropagation();orderFlip(i);renderStatus();});chip.appendChild(fb);}else if(!tbOn()&&isMyTeam(u.team)&&!S.over){const mkb=(txt,armed,c,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba('+c+(armed?',.9':',.4')+');background:rgba('+c+(armed?',.28':',.12')+');color:rgb('+c+');font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';b.addEventListener('click',ev=>{ev.stopPropagation();fn();renderStatus();});chip.appendChild(b);};
+        if(tbOn()&&tbCanSetSight(u)){const ob=document.createElement('button');ob.type='button';ob.className='dact';const pick=tb&&tb.picking&&tb.picking.unit===i?tb.picking:null;ob.textContent=pick?(pick.dirs&&pick.dirs.length?`CONFIRM ${pick.dirs.length}/${pick.cap}`:`TAP LANE 0/${pick.cap}`):'SET SIGHT';ob.style.cssText='margin-left:8px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,213,106,'+(pick?'.9':'.4')+');background:rgba(255,213,106,'+(pick?'.28':'.12')+');color:#ffd56a;font:700 10px ui-sans-serif;letter-spacing:.4px;cursor:pointer;flex:none';ob.addEventListener('click',ev=>{ev.stopPropagation();tbOrderOverwatch(i);});chip.appendChild(ob);
+        const fb=document.createElement('button');fb.type='button';fb.className='dact';fb.textContent='⇄ '+(u.hand==='L'?'LEFT':'RIGHT');fb.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba(176,190,255,.4);background:rgba(176,190,255,.12);color:rgb(176,190,255);font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';fb.addEventListener('click',ev=>{ev.stopPropagation();orderFlip(i);renderStatus();});chip.appendChild(fb);}else if(!tbOn()&&isMyTeam(u.team)&&!S.over){const mkb=(txt,armed,c,fn)=>{const b=document.createElement('button');b.type='button';b.className='dact';b.textContent=txt;b.style.cssText='margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba('+c+(armed?',.9':',.4')+');background:rgba('+c+(armed?',.28':',.12')+');color:rgb('+c+');font:700 10px ui-sans-serif;letter-spacing:.3px;cursor:pointer;flex:none';b.addEventListener('click',ev=>{ev.stopPropagation();fn();renderStatus();});chip.appendChild(b);};
         const gA=rtWatchPick===i,sA=rtSuppressPick===i;
         mkb(gA?'⊙ TAP…':'⊙ GUARD',gA,'255,213,106',()=>{rtSuppressPick=null;rtWatchPick=rtWatchPick===i?null:i;});
         const sCool=Math.ceil((u.supCoolMs||0)/1000),sTxt=sA?'▶ TAP…':u.suppressing?'▶ ON':(sCool>0?'▶ ⟳'+sCool+'s':'▶ SUPPRESS'),sCol=u.suppressing?'255,122,90':(sCool>0?'120,124,140':'255,122,90');
@@ -1918,14 +1923,14 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
       else{const span=document.createElement('span');span.style.cssText='display:flex;align-items:center;gap:8px;flex:1;cursor:pointer';
         span.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;span.addEventListener('click',()=>selectUnit(i,true));chip.appendChild(span);}
       host.appendChild(chip);}
-    const mkAction=(txt,title,col,bg,bd,fn)=>{const b=document.createElement('button');b.type='button';b.className='dcycle';b.textContent=txt;b.title=title;b.style.cssText=`color:${col};background:${bg};border-color:${bd};font-weight:800;letter-spacing:.4px;min-height:36px;cursor:pointer`;b.addEventListener('click',fn);host.appendChild(b);return b;};
+    const mkAction=(txt,title,col,bg,bd,fn)=>{const b=document.createElement('button');b.type='button';b.className='dock-action';b.textContent=txt;b.title=title;b.style.cssText=`color:${col};background:${bg};border-color:${bd};font-weight:800;letter-spacing:.4px;min-height:36px;cursor:pointer`;b.addEventListener('click',fn);host.appendChild(b);return b;};
     mkAction('⟩⟩ NEXT','Next trooper','#fff','rgba(255,255,255,.08)','rgba(255,255,255,.24)',()=>cycleTrooper(1));
     mkAction('★ ALL SQUAD','Select all troopers in your squad','#ffd56a','rgba(255,213,106,.14)','rgba(255,213,106,.45)',()=>selectAllSquad());
     if(S.sel!=null||(S.selGroup&&S.selGroup.length>0)){
       mkAction('✕ DESELECT','Clear current selection','#ff7a5a','rgba(255,122,90,.14)','rgba(255,122,90,.45)',()=>deselectAll());
     }
     mkAction(`⇄ DOCK ${settings.dockSide==='left'?'RIGHT':'LEFT'}`,'Flip control panel side across screen','#b0beff','rgba(176,190,255,.14)','rgba(176,190,255,.4)',()=>setDockSide(settings.dockSide==='left'?'right':'left'));
-    if(tbOn()){const sim=tb&&tb.sim,iReadied=sim&&tb.ready&&tb.ready.has(tb.seat)&&isMyTeam(tb.seat),et=document.createElement('button');et.type='button';et.id='tbEndBtn';et.className='dcycle';
+    if(tbOn()){const sim=tb&&tb.sim,iReadied=sim&&tb.ready&&tb.ready.has(tb.seat)&&isMyTeam(tb.seat),et=document.createElement('button');et.type='button';et.id='tbEndBtn';et.className='dock-action';
       et.textContent=sim?(iReadied?'READY ✓':'READY'):'END';et.title=sim?(iReadied?'Locked in — waiting on the other commander':'Ready up — resolve when all sides are ready'):'End turn';
       et.style.cssText='color:#8ef6b1;border-color:rgba(142,246,177,.4);font-weight:800;letter-spacing:.5px;min-height:36px';
       const myTurn=tb&&isHumanTeam(tb.seat)&&(!mp.active||isMyTeam(tb.seat))&&(!sim||tb.phase==='plan');et.disabled=!myTurn||iReadied;
