@@ -339,3 +339,8 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Added a three-step first-run onboarding over the home screen: command and automatic fire, battlefield color language, and crossfire tactics. The briefing can be skipped, navigated with buttons, keyboard arrows, or touch swipes, and ends directly in Battle Setup.
 - Persisted completion in `hsl_onboarding_v1`, renamed the home Rules tab to Guide so the briefing can always be replayed, and kept the full How to Play manual one tap away from every step.
 - Added responsive phone, short-landscape, and reduced-motion treatments. Verified first-run display, Next/Back/Skip, saved completion, Guide replay, full-manual handoff, final Battle Setup transition, 390×844 and 844×390 layouts, the standard web-game client, and zero browser errors.
+
+## 2026-07-16 — Simple visual How to Play
+- Replaced the visible wall of rules and stat tables with a one-screen, three-picture quick start: pick a trooper, tap green to move, and point at the enemy to build crossfires. All visible guide copy is plain text with no emojis.
+- Renamed the onboarding link to `Simple how to play`, added plain-text Close and Got It actions, and kept the old detailed reference hidden from the player rather than presenting it during first learning.
+- Verified the guide fits at 390×844 without scrolling, scales to desktop, contains no visible emoji code points, closes from both actions, and produces zero browser errors.

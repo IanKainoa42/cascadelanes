@@ -284,7 +284,20 @@
   #menuOverlay{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;align-items:flex-start;justify-content:flex-end}
   body.menu-open #setupBanner,body.menu-open #regroupBanner{display:none!important}   /* while the battle menu is open, hide the READY toasts so they can't overlap/block the menu card */
   #menuOverlay .menu-card{margin:calc(56px + var(--sat)) calc(10px + var(--sar)) 0 0;min-width:220px;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
-  .help-list{margin:.4em 0 .6em;padding-left:1.1em;color:#c4cee6;font-size:13.5px}.help-list li{margin:.45em 0}
+  .help-list{display:none}.stats-ref{display:none!important}
+  #rulesOverlay .ov-card{width:min(900px,94vw);max-width:none;max-height:90dvh;padding:20px 22px}
+  .how-head{align-items:flex-start}.how-head-copy{display:flex;flex-direction:column;gap:3px}.how-head-copy span{font:800 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;color:var(--acc);text-transform:uppercase}.how-head-copy h3{font-size:22px;line-height:1.05;overflow:visible;white-space:normal}
+  .how-close{appearance:none;margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:#cfe0ff;border-radius:9px;padding:8px 12px;cursor:pointer;font:700 11px/1 inherit}
+  .how-lead{margin:12px 0 18px;color:#fff;font-size:clamp(18px,3vw,26px);font-weight:800;line-height:1.2;letter-spacing:-.02em}.how-lead span{color:var(--muted);font-weight:600}
+  .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .how-step{min-width:0;padding:18px}.how-step+.how-step{border-left:1px solid var(--line)}.how-step-num{font:900 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;color:#7de8f5;margin-bottom:7px}.how-step h4{margin:0;color:#f4f7ff;font-size:18px;line-height:1.15}.how-step p{margin:8px 0 0;color:#aebbd7;font-size:12.5px;line-height:1.48}.how-step strong{color:#eaf1ff}
+  .how-pic{position:relative;height:132px;margin-bottom:14px;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(34,211,238,.12),transparent 65%),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:auto,20px 20px,20px 20px;border:1px solid rgba(255,255,255,.07)}
+  .how-hex{position:absolute;width:54px;height:48px;display:grid;place-items:center;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);font:900 8px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-align:center;z-index:2}.how-hex.cyan{color:#06121f;background:#5ee0f0}.how-hex.green{color:#bcffd0;background:rgba(90,235,140,.28);box-shadow:0 0 16px rgba(90,235,140,.3)}.how-hex.red{color:#ffd5dc;background:rgba(251,113,133,.3)}.how-hex.dark{color:#73809e;background:#080c18;border:1px solid rgba(255,255,255,.09)}.how-hex.wall{color:#07101e;background:repeating-linear-gradient(135deg,#f0f4ff 0 6px,#323b51 6px 12px)}
+  .how-pick .cyan{left:calc(50% - 27px);top:42px;box-shadow:0 0 0 3px rgba(94,224,240,.18),0 0 22px rgba(34,211,238,.5)}.how-dock{position:absolute;left:20%;right:20%;bottom:9px;height:13px;border-radius:4px;background:rgba(94,224,240,.14);border:1px solid rgba(94,224,240,.3)}.how-dock::before{content:'TAP A TROOPER';position:absolute;inset:0;display:grid;place-items:center;color:#8fe8f3;font:800 6px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em}
+  .how-colors .green{left:12%;top:17px}.how-colors .red{right:12%;top:17px}.how-colors .dark{left:12%;bottom:15px}.how-colors .wall{right:12%;bottom:15px}
+  .how-cross .ally-a{left:14%;bottom:17px}.how-cross .ally-b{right:14%;bottom:17px}.how-cross .enemy{left:calc(50% - 27px);top:12px}.how-line{position:absolute;height:2px;width:98px;bottom:39px;transform-origin:left center;background:linear-gradient(90deg,#22d3ee,#fff1ab,#fb7185);box-shadow:0 0 8px rgba(255,241,171,.55)}.how-line.a{left:calc(14% + 27px);transform:rotate(-48deg)}.how-line.b{left:calc(86% - 27px);transform:rotate(-132deg)}
+  .how-key{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:14px 0 2px}.how-key span{display:flex;align-items:center;gap:7px;color:#aebbd7;font-size:11px}.how-key i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor}.how-actions{display:flex;justify-content:center;margin-top:16px}.how-actions .btn{min-width:180px;padding:12px 20px}
+  @media(max-width:640px){#rulesOverlay .ov-card{width:calc(100vw - 20px);padding:16px;max-height:94dvh}.how-lead{margin-bottom:12px}.how-grid{grid-template-columns:1fr}.how-step{display:grid;grid-template-columns:118px 1fr;column-gap:14px;padding:12px 0}.how-step+.how-step{border-left:0;border-top:1px solid var(--line)}.how-pic{height:104px;margin:0;grid-row:1/4}.how-step-num{grid-column:2}.how-step h4,.how-step p{grid-column:2}.how-hex{transform:scale(.8)}.how-colors .green{left:5%;top:7px}.how-colors .red{right:5%;top:7px}.how-colors .dark{left:5%;bottom:5px}.how-colors .wall{right:5%;bottom:5px}.how-cross .ally-a{left:4%;bottom:6px}.how-cross .ally-b{right:4%;bottom:6px}.how-cross .enemy{top:2px}.how-line{width:74px;bottom:31px}.how-line.a{left:24%;transform:rotate(-49deg)}.how-line.b{left:76%;transform:rotate(-131deg)}.how-pick .cyan{top:27px}.how-dock{left:10%;right:10%;bottom:6px}.how-key{gap:10px 14px;padding-top:11px}.how-actions{margin-top:11px}.how-actions .btn{padding:10px 18px}}
   /* ===== app build only: WKWebView touch tuning; branch switcher is web-site navigation ===== */
   body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
   .btn,.seg button,.icon-btn,.wcard,.home-nav button,.dchip,.dcycle{touch-action:manipulation}
@@ -394,7 +407,7 @@
       </section>
     </div>
     <div class="onboard-foot">
-      <button class="onboard-manual" id="onboardManual">Full field manual</button>
+      <button class="onboard-manual" id="onboardManual">Simple how to play</button>
       <div class="onboard-dots" aria-hidden="true"><span class="onboard-dot active"></span><span class="onboard-dot"></span><span class="onboard-dot"></span></div>
       <div class="onboard-actions"><button class="btn ghost" id="onboardBack" style="visibility:hidden">Back</button><button class="btn" id="onboardNext">Next</button></div>
     </div>
@@ -514,7 +527,30 @@
 </div></div>
 
 <div class="overlay" id="rulesOverlay"><div class="ov-card">
-  <div class="sheet-head"><h3>How to play</h3><button class="sheet-x" id="rulesClose" aria-label="Close">✕</button></div>
+  <div class="sheet-head how-head"><div class="how-head-copy"><span>Quick start</span><h3>How to play</h3></div><button class="how-close" id="rulesClose">Close</button></div>
+  <p class="how-lead">Wreck the other squad. <span>You only need three things.</span></p>
+  <div class="how-grid">
+    <section class="how-step">
+      <div class="how-pic how-pick" aria-hidden="true"><span class="how-hex cyan">YOU</span><span class="how-dock"></span></div>
+      <div class="how-step-num">STEP 1</div>
+      <h4>Pick a trooper.</h4>
+      <p>Tap a cyan trooper, or tap its name at the bottom.</p>
+    </section>
+    <section class="how-step">
+      <div class="how-pic how-colors" aria-hidden="true"><span class="how-hex green">MOVE</span><span class="how-hex red">DANGER</span><span class="how-hex dark">FOG</span><span class="how-hex wall">WALL</span></div>
+      <div class="how-step-num">STEP 2</div>
+      <h4>Tap green to move.</h4>
+      <p><strong>Green</strong> is where you can go. <strong>Red</strong> is enemy fire. Dark ground is hidden.</p>
+    </section>
+    <section class="how-step">
+      <div class="how-pic how-cross" aria-hidden="true"><span class="how-hex cyan ally-a">RF</span><span class="how-hex cyan ally-b">SN</span><span class="how-hex red enemy">ENEMY</span><span class="how-line a"></span><span class="how-line b"></span></div>
+      <div class="how-step-num">STEP 3</div>
+      <h4>Point at the enemy.</h4>
+      <p>Tap past the green area to aim. Your troopers shoot by themselves. Two angles are better than one.</p>
+    </section>
+  </div>
+  <div class="how-key"><span><i style="color:#5aeb8c;background:#5aeb8c"></i>Green means move</span><span><i style="color:#fb7185;background:#fb7185"></i>Red means danger</span><span><i style="color:#8e9ab8;background:#252c40"></i>Dark means fog</span></div>
+  <div class="how-actions"><button class="btn" id="howGotIt">GOT IT</button></div>
   <ul class="help-list" id="helpList">
 	      <li><b>Goal.</b> Default mode is Team Wreckmatch: wreck every opposing alliance. CTF is still available in Advanced.</li>
 	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 15-second Regroup (the outer ring cascades away during it — the crumble is the countdown) — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
@@ -1907,7 +1943,7 @@ function mpRtcGate(){if(RTC_OK)return;const s=document.getElementById('mpSetup')
 function closeMpSheet(){document.body.classList.remove('mp-open');document.getElementById('mpSheet').classList.remove('show');}
 function openChatPanel(){if(!mp.active){openMpSheet();return;}const p=document.getElementById('mpChatPanel');if(p)p.classList.add('show');const b=document.getElementById('chatBtn');if(b)b.classList.remove('has-unread');chatBadge(0);chatToastHide();}
 function closeChatPanel(){const p=document.getElementById('mpChatPanel');if(p)p.classList.remove('show');}
-function showOverlay(id,on){if(id==='rulesOverlay'&&on)renderStatsRef();document.getElementById(id).classList.toggle('show',!!on);}
+function showOverlay(id,on){document.getElementById(id).classList.toggle('show',!!on);}
 function renderStatsRef(){const host=document.getElementById('statsRef');if(!host)return;
   const types=Object.keys(WEAP),marks={sniper:'SN',rifle:'RF',shotgun:'MG',shield:'SH',burst:'BR',mortar:'MR'};
   let core='<h4>Trooper Core Stats (live)</h4><div class="scrollx"><table><thead><tr><th>Trooper</th><th>HP</th><th>Range</th><th>Cone</th><th>Move</th><th>Reload</th><th>Pellets</th></tr></thead><tbody>';
@@ -1966,6 +2002,7 @@ function initShell(){
   on('mHome',()=>{closeMenu();setScreen('home');});
   const ro=document.getElementById('rulesOverlay');ro.addEventListener('click',e=>{if(e.target===ro)ro.classList.remove('show');});
   on('rulesClose',()=>ro.classList.remove('show'));
+  on('howGotIt',()=>ro.classList.remove('show'));
   on('mExp',()=>{closeMenu();renderExpPanel();showOverlay('expOverlay',true);});
   const eo=document.getElementById('expOverlay');eo.addEventListener('click',e=>{if(e.target===eo)eo.classList.remove('show');});
   on('expClose',()=>eo.classList.remove('show'));
