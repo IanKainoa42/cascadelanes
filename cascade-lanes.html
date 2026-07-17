@@ -47,6 +47,41 @@
   .home-nav button i{font-style:normal;font-size:17px;line-height:1}
   .home-nav button.active,.home-nav button:active{color:var(--acc)}
   #branchLink{position:absolute;top:calc(12px + var(--sat));right:16px;color:var(--muted);font-size:11px;text-decoration:none;opacity:.75}
+  /* ============ first-run commander briefing ============ */
+  .onboarding{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));background:rgba(3,6,14,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .onboarding.show{display:flex;animation:onboardFade .22s ease-out}
+  .onboard-shell{position:relative;width:min(880px,100%);min-height:min(600px,calc(100dvh - 32px - var(--sat) - var(--sab)));max-height:calc(100dvh - 32px - var(--sat) - var(--sab));overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(145deg,rgba(18,28,51,.98),rgba(8,13,27,.99) 72%);border:1px solid rgba(125,232,245,.24);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.66),0 0 70px -40px var(--acc)}
+  .onboard-shell::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 28%,rgba(94,224,240,.045) 50%,transparent 72%);transform:translateX(-120%);animation:onboardSweep 5s ease-in-out infinite}
+  .onboard-head{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
+  .onboard-kicker{font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;color:#7de8f5;text-transform:uppercase}
+  .onboard-count{margin-left:auto;font:700 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);letter-spacing:.08em}
+  .onboard-skip{appearance:none;border:0;background:none;color:#aab6d2;font:700 11px/1 inherit;letter-spacing:.08em;text-transform:uppercase;padding:8px;cursor:pointer}
+  .onboard-panels{position:relative;z-index:1;flex:1;min-height:0}
+  .onboard-panel{display:none;height:100%;grid-template-columns:minmax(300px,1.08fr) minmax(280px,.92fr);align-items:center;gap:clamp(28px,6vw,74px);padding:clamp(26px,5vw,62px)}
+  .onboard-panel.active{display:grid;animation:onboardPanel .34s cubic-bezier(.22,.8,.32,1)}
+  .onboard-art{position:relative;min-height:300px;display:grid;place-items:center;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 48% 48%,rgba(34,211,238,.16),transparent 52%),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:auto,24px 24px,24px 24px;border:1px solid rgba(255,255,255,.07)}
+  .onboard-art::after{content:'';position:absolute;inset:10%;border:1px solid rgba(94,224,240,.1);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+  .onboard-hex{position:absolute;width:74px;height:65px;display:grid;place-items:center;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);font:900 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em}
+  .onboard-hex.unit{left:calc(50% - 37px);top:calc(50% - 33px);color:#06121f;background:linear-gradient(180deg,#8df2ff,#22d3ee);box-shadow:0 0 34px rgba(34,211,238,.7);z-index:3}
+  .onboard-hex.move{color:#bfffcf;background:rgba(90,235,140,.2);outline:1px solid rgba(90,235,140,.55);animation:onboardMove 1.8s ease-in-out infinite}
+  .onboard-hex.move.a{left:18%;top:26%}.onboard-hex.move.b{right:16%;top:48%;animation-delay:.25s}.onboard-hex.move.c{left:27%;bottom:15%;animation-delay:.5s}
+  .onboard-sight{position:absolute;left:50%;top:50%;width:42%;height:2px;transform:rotate(-22deg);transform-origin:left center;background:linear-gradient(90deg,#fff7bc,#fb7185);box-shadow:0 0 10px #fb7185;z-index:2;animation:onboardSight 2.4s ease-in-out infinite}
+  .onboard-sight::after{content:'AUTO FIRE';position:absolute;right:0;top:-19px;color:#ffc1cc;font:800 8px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
+  .field-map{position:relative;width:250px;height:230px;filter:drop-shadow(0 16px 28px rgba(0,0,0,.35))}
+  .field-tile{position:absolute;width:92px;height:80px;display:grid;place-items:center;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);font:900 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-align:center}
+  .field-tile.safe{left:12px;top:72px;color:#a9ffc0;background:rgba(90,235,140,.28);animation:onboardMove 2s ease-in-out infinite}.field-tile.danger{right:12px;top:72px;color:#ffc0ca;background:rgba(251,113,133,.28)}.field-tile.fog{left:79px;top:0;color:#8e9ab8;background:rgba(3,6,14,.9);border:1px solid rgba(255,255,255,.12)}.field-tile.cover{left:79px;bottom:0;color:#f3f6ff;background:repeating-linear-gradient(135deg,#e9edf7 0 7px,#111827 7px 14px)}
+  .crossfire{position:relative;width:270px;height:250px}
+  .crossfire .onboard-hex{width:64px;height:56px;font-size:9px}.crossfire .one{left:10px;top:auto;bottom:26px}.crossfire .two{left:auto;right:10px;top:auto;bottom:26px}.crossfire .target{left:103px;top:14px;color:#fff;background:#fb7185;animation:onboardTarget 1.8s ease-in-out infinite}
+  .crossfire-line{position:absolute;height:2px;width:180px;bottom:53px;background:linear-gradient(90deg,#22d3ee,#fff1ab,#fb7185);transform-origin:left center;box-shadow:0 0 9px currentColor}.crossfire-line.left{left:42px;transform:rotate(-59deg)}.crossfire-line.right{left:228px;transform:rotate(-121deg)}
+  .onboard-copy{max-width:350px}.onboard-eyebrow{margin:0 0 11px;color:#f4b8d3;font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase}.onboard-copy h2{margin:0;font-size:clamp(30px,4.6vw,48px);line-height:1.03;letter-spacing:-.035em}.onboard-copy>p{margin:17px 0 0;color:#b7c3df;font-size:14px;line-height:1.65}.onboard-copy strong{color:#f1f6ff}
+  .onboard-legend{display:flex;flex-direction:column;gap:10px;margin-top:20px}.onboard-legend span{display:flex;align-items:center;gap:9px;color:#c9d5ef;font-size:12px}.onboard-legend i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 10px currentColor}
+  .onboard-foot{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;padding:16px 22px;border-top:1px solid var(--line);background:rgba(5,9,19,.42)}
+  .onboard-manual{justify-self:start;appearance:none;border:0;background:none;color:#aab6d2;font:700 11px/1 inherit;padding:9px 0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}.onboard-dots{display:flex;gap:7px}.onboard-dot{width:6px;height:6px;border-radius:999px;background:#35405c;transition:width .2s ease,background .2s ease}.onboard-dot.active{width:22px;background:var(--acc);box-shadow:0 0 10px rgba(34,211,238,.55)}.onboard-actions{justify-self:end;display:flex;gap:8px}.onboard-actions .btn{min-width:92px;padding:11px 16px}.onboard-actions .btn.ghost{min-width:54px}
+  @keyframes onboardFade{from{opacity:0}to{opacity:1}}@keyframes onboardPanel{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}@keyframes onboardSweep{0%,58%{transform:translateX(-120%)}82%,100%{transform:translateX(120%)}}@keyframes onboardMove{50%{filter:brightness(1.4);transform:scale(1.05)}}@keyframes onboardSight{0%,100%{transform:rotate(-27deg) scaleX(.92)}50%{transform:rotate(-17deg) scaleX(1.05)}}@keyframes onboardTarget{50%{filter:brightness(1.25);box-shadow:0 0 30px rgba(251,113,133,.65)}}
+  @media(max-width:680px){.onboarding{padding:0}.onboard-shell{width:100%;height:100%;max-height:none;min-height:100%;border-radius:0;border:0}.onboard-head{padding:calc(14px + var(--sat)) 17px 14px}.onboard-panel{grid-template-columns:1fr;grid-template-rows:minmax(190px,.75fr) auto;gap:20px;padding:20px 22px}.onboard-art{min-height:190px}.onboard-copy{max-width:none}.onboard-copy h2{font-size:clamp(28px,9vw,38px)}.onboard-copy>p{font-size:13px;line-height:1.52;margin-top:12px}.onboard-hex{transform:scale(.82)}.onboard-hex.move{animation-name:onboardMoveMobile}.field-map{transform:scale(.78)}.crossfire{transform:scale(.78)}.onboard-foot{grid-template-columns:auto 1fr auto;padding:12px 16px calc(12px + var(--sab));gap:10px}.onboard-dots{justify-self:center}.onboard-manual{font-size:10px}.onboard-actions .btn{min-width:84px;padding:10px 12px}.onboard-actions .btn.ghost{min-width:44px}}
+  @media(orientation:landscape) and (max-height:560px){.onboarding{padding:0}.onboard-shell{width:100%;height:100%;max-height:none;min-height:100%;border-radius:0;border:0}.onboard-head{padding:10px calc(14px + var(--sar))}.onboard-panel{grid-template-columns:minmax(250px,.9fr) minmax(280px,1.1fr);gap:24px;padding:12px 34px}.onboard-art{min-height:220px}.onboard-copy h2{font-size:30px}.onboard-copy>p{margin-top:10px;font-size:12px;line-height:1.45}.onboard-legend{margin-top:12px;gap:6px}.onboard-foot{padding:9px calc(18px + var(--sar)) calc(9px + var(--sab))}.field-map,.crossfire{transform:scale(.78)}}
+  @keyframes onboardMoveMobile{50%{filter:brightness(1.4);transform:scale(.87)}}
+  @media(prefers-reduced-motion:reduce){.onboarding.show,.onboard-panel.active,.onboard-shell::before,.onboard-hex,.onboard-sight{animation:none!important}.onboard-dot{transition:none}}
   /* ============ BATTLE: full-bleed board + overlay HUD pods ============ */
   #battle{background:#0a1020}
   .stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background-color:#0a1020;padding-bottom:calc(58px + var(--sab));
@@ -311,9 +346,59 @@
     <button data-nav="play" class="active"><i>⬢</i>Play</button>
     <button data-nav="squad"><i>⬡</i>Squad</button>
     <button data-nav="room"><i>◌</i>Room</button>
-    <button data-nav="rules"><i>?</i>Rules</button>
+    <button data-nav="rules"><i>?</i>Guide</button>
     <button data-nav="setup"><i>⚙</i>Arena</button>
   </nav>
+</div>
+
+<!-- ===================== FIRST-RUN ONBOARDING — commander briefing ===================== -->
+<div class="onboarding" id="onboarding" aria-hidden="true">
+  <div class="onboard-shell" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+    <div class="onboard-head">
+      <span class="onboard-kicker">Commander briefing</span>
+      <span class="onboard-count" id="onboardCount">01 / 03</span>
+      <button class="onboard-skip" id="onboardSkip">Skip</button>
+    </div>
+    <div class="onboard-panels">
+      <section class="onboard-panel active" data-onboard-step="0">
+        <div class="onboard-art" aria-hidden="true">
+          <span class="onboard-hex move a">MOVE</span><span class="onboard-hex move b">MOVE</span><span class="onboard-hex move c">MOVE</span>
+          <span class="onboard-hex unit">RF</span><span class="onboard-sight"></span>
+        </div>
+        <div class="onboard-copy">
+          <p class="onboard-eyebrow">01 · Command</p>
+          <h2 id="onboardTitle">Give intent.<br>They do the fighting.</h2>
+          <p><strong>Select a trooper</strong>, then tap a green hex to move. Point beyond the move area to set their sight line. Your squad watches, aims, and fires automatically.</p>
+        </div>
+      </section>
+      <section class="onboard-panel" data-onboard-step="1">
+        <div class="onboard-art" aria-hidden="true">
+          <div class="field-map"><span class="field-tile fog">FOG</span><span class="field-tile safe">SAFE<br>MOVE</span><span class="field-tile danger">ENEMY<br>FIRE</span><span class="field-tile cover">COVER</span></div>
+        </div>
+        <div class="onboard-copy">
+          <p class="onboard-eyebrow">02 · Read the field</p>
+          <h2>Every color is tactical information.</h2>
+          <p>Move through <strong>green</strong>, respect <strong>red</strong>, and use walls to break enemy sight. Dark ground is fog—your squad reveals only what it can actually see.</p>
+          <div class="onboard-legend"><span><i style="color:#5aeb8c;background:#5aeb8c"></i> Green · reachable ground</span><span><i style="color:#fb7185;background:#fb7185"></i> Red · enemy coverage</span><span><i style="color:#8e9ab8;background:#252c40"></i> Dark · unseen territory</span></div>
+        </div>
+      </section>
+      <section class="onboard-panel" data-onboard-step="2">
+        <div class="onboard-art" aria-hidden="true">
+          <div class="crossfire"><span class="onboard-hex unit one">SH</span><span class="onboard-hex unit two">SN</span><span class="onboard-hex target">TARGET</span><span class="crossfire-line left"></span><span class="crossfire-line right"></span></div>
+        </div>
+        <div class="onboard-copy">
+          <p class="onboard-eyebrow">03 · Win the lane</p>
+          <h2>Overlap sight lines. Collapse the enemy.</h2>
+          <p>Build crossfires, anchor around cover, and keep the squad supporting one another. Start in <strong>real-time</strong> or choose turn-based play in Battle Setup.</p>
+        </div>
+      </section>
+    </div>
+    <div class="onboard-foot">
+      <button class="onboard-manual" id="onboardManual">Full field manual</button>
+      <div class="onboard-dots" aria-hidden="true"><span class="onboard-dot active"></span><span class="onboard-dot"></span><span class="onboard-dot"></span></div>
+      <div class="onboard-actions"><button class="btn ghost" id="onboardBack" style="visibility:hidden">Back</button><button class="btn" id="onboardNext">Next</button></div>
+    </div>
+  </div>
 </div>
 
 <!-- ===================== BATTLE — full-bleed board, HUD as overlay pods ===================== -->
@@ -1803,6 +1888,14 @@ function tbPointerUp(up,wasDraw,path,wasUnit,gestureUnit=-1){if(!tb)return;
   renderStatus();}
 
 
+const ONBOARDING_KEY='hsl_onboarding_v1';let onboardStep=0,onboardTouchX=null;
+function onboardingSeen(){try{return localStorage.getItem(ONBOARDING_KEY)==='1';}catch(e){return false;}}
+function saveOnboardingSeen(){try{localStorage.setItem(ONBOARDING_KEY,'1');}catch(e){}}
+function renderOnboarding(){const panels=[...document.querySelectorAll('.onboard-panel')],dots=[...document.querySelectorAll('.onboard-dot')];onboardStep=Math.max(0,Math.min(panels.length-1,onboardStep));panels.forEach((p,i)=>p.classList.toggle('active',i===onboardStep));dots.forEach((d,i)=>d.classList.toggle('active',i===onboardStep));const count=document.getElementById('onboardCount'),back=document.getElementById('onboardBack'),next=document.getElementById('onboardNext');if(count)count.textContent=`0${onboardStep+1} / 0${panels.length}`;if(back)back.style.visibility=onboardStep?'visible':'hidden';if(next)next.textContent=onboardStep===panels.length-1?'SET UP BATTLE':'NEXT';}
+function openOnboarding(force=false){if(!force&&onboardingSeen())return false;const el=document.getElementById('onboarding');if(!el)return false;onboardStep=0;renderOnboarding();el.classList.add('show');el.setAttribute('aria-hidden','false');requestAnimationFrame(()=>document.getElementById('onboardNext')?.focus());return true;}
+function closeOnboarding(markSeen=true){const el=document.getElementById('onboarding');if(!el)return;if(markSeen)saveOnboardingSeen();el.classList.remove('show');el.setAttribute('aria-hidden','true');document.getElementById('playHex')?.focus();}
+function advanceOnboarding(dir){const last=document.querySelectorAll('.onboard-panel').length-1;if(dir>0&&onboardStep===last){closeOnboarding();startFlow(1);return;}onboardStep=Math.max(0,Math.min(last,onboardStep+dir));renderOnboarding();}
+
 function setScreen(name){document.body.dataset.screen=name;if(typeof adaptCanvasResolution==='function')adaptCanvasResolution();if(typeof musicSet==='function'&&_musicMode!=null)musicSet(name==='battle'?'game':'menu');   // swap the soundtrack set when entering/leaving battle (only once music has started)
   if(name==='home'){if(S&&!S.over&&rt.phase==='combat'&&rt.running&&(!mp.active||mp.isHost))toggleRun(false);   // stepping out mid-battle pauses the sim (host/local only -- a peer's board keeps streaming from the host)
     const rc=document.getElementById('resumeChip');if(rc){const on=S&&!S.over&&rt.wave>0;rc.style.display=on?'':'none';if(on)rc.textContent=`RESUME BATTLE · WAVE ${rt.wave}`;}}}
@@ -1833,12 +1926,18 @@ function openMenu(){showOverlay('menuOverlay',true);document.body.classList.add(
 function initShell(){
   const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener('click',fn);};
   const wizBody=document.getElementById('wizBody');if(wizBody)wizBody.addEventListener('scroll',updateWizardScrollHint,{passive:true});
-  on('playHex',()=>startFlow(1));
+  on('playHex',()=>{if(!openOnboarding())startFlow(1);});
   document.querySelectorAll('.home-nav button').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.nav;
-    if(n==='rules')showOverlay('rulesOverlay',true);else if(n==='room')openMpSheet();else if(n==='squad')startFlow(2);else if(n==='setup')startFlow(3);else startFlow(1);}));
+    if(n==='rules')openOnboarding(true);else if(n==='room')openMpSheet();else if(n==='squad')startFlow(2);else if(n==='setup')startFlow(3);else if(!openOnboarding())startFlow(1);}));
   on('resumeChip',()=>setScreen('battle'));
   on('mpChip',openMpSheet);
   if(RELEASE_HIDE_MP){const mc=document.getElementById('mpChip');if(mc)mc.style.display='none';const rn=document.querySelector('.home-nav button[data-nav="room"]');if(rn)rn.style.display='none';}   /* v1: no visible way into multiplayer */
+  on('onboardSkip',()=>closeOnboarding());
+  on('onboardBack',()=>advanceOnboarding(-1));
+  on('onboardNext',()=>advanceOnboarding(1));
+  on('onboardManual',()=>{closeOnboarding();showOverlay('rulesOverlay',true);});
+  const onboard=document.getElementById('onboarding');if(onboard){onboard.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')onboardTouchX=e.clientX;},{passive:true});onboard.addEventListener('pointerup',e=>{if(onboardTouchX==null)return;const dx=e.clientX-onboardTouchX;onboardTouchX=null;if(Math.abs(dx)>54)advanceOnboarding(dx<0?1:-1);},{passive:true});}
+  window.addEventListener('keydown',e=>{if(!onboard?.classList.contains('show'))return;if(e.key==='Escape'){e.preventDefault();closeOnboarding();}else if(e.key==='ArrowRight'){e.preventDefault();advanceOnboarding(1);}else if(e.key==='ArrowLeft'){e.preventDefault();advanceOnboarding(-1);}});
   on('wizNext',()=>{if(WIZ[wizStep-1].deploy){newGame();closeSheet();}else{wizStep++;renderWizard();}});
   on('wizBack',()=>{if(wizStep>1){wizStep--;renderWizard();}});
   on('wizClose',closeSheet);
@@ -2511,7 +2610,7 @@ function chatReceive(team,text){chatAppend(`<b style="color:${COLORS[team].c}">$
 function chatSend(){const input=document.getElementById('mpChatInput'),text=(input.value||'').trim();if(!text||!mp.active)return;input.value='';const team=mp.myTeam;
   chatAppend(`<b style="color:${COLORS[team].c}">${COLORS[team].n} (you):</b> ${escapeHtml(text)}`,false);
   if(mp.isHost)mpSendAll({t:'chat',team,text});else{const c=mp.conns[0];if(c&&c.open)try{c.send({t:'chat',team,text});}catch(e){}}}
-initShell();newGame();setScreen('home');initIAP();mpSetStatus(mpIsLocalPage()?'This page is local. A file:// or localhost link will not work for a friend on another network; use a public HTTPS page plus the room code.':'Host a room, then share the invite link or room code.');applyRoomFromUrl();requestAnimationFrame(loop);
+initShell();newGame();setScreen('home');initIAP();mpSetStatus(mpIsLocalPage()?'This page is local. A file:// or localhost link will not work for a friend on another network; use a public HTTPS page plus the room code.':'Host a room, then share the invite link or room code.');applyRoomFromUrl();if(!onboardingSeen())requestAnimationFrame(()=>openOnboarding());requestAnimationFrame(loop);
 </script>
 </body>
 </html>

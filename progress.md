@@ -334,3 +334,8 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 ## 2026-07-16 — Stun-lock and knockback-toggle correction
 - Prevented turn-based stun from stacking or refreshing while a character's one lost turn is pending or being served, so repeated hits during that window cannot create a permanent stun loop. Recovery also clears the paused turn-based shake effect so the character no longer looks stunned afterward.
 - Made `Blast knockback: Off` authoritative for every forced-shot movement path, including mortar bursts, suppressive fire, and charging-hit repel; death shockwaves were already gated.
+
+## 2026-07-16 — Home-screen commander briefing
+- Added a three-step first-run onboarding over the home screen: command and automatic fire, battlefield color language, and crossfire tactics. The briefing can be skipped, navigated with buttons, keyboard arrows, or touch swipes, and ends directly in Battle Setup.
+- Persisted completion in `hsl_onboarding_v1`, renamed the home Rules tab to Guide so the briefing can always be replayed, and kept the full How to Play manual one tap away from every step.
+- Added responsive phone, short-landscape, and reduced-motion treatments. Verified first-run display, Next/Back/Skip, saved completion, Guide replay, full-manual handoff, final Battle Setup transition, 390×844 and 844×390 layouts, the standard web-game client, and zero browser errors.
