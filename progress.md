@@ -399,3 +399,14 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Verified in Playwright @430×932: position box, z hits the 2.2 cap for a clustered squad and backs off for a spread one; all 3 troopers on-screen; mid-board squad frames snug+centered with even board context; no console errors.
 - App trio only. lanes.html web build still on its own divergent camera.
 - Shipped build 88 to TestFlight: cap sync, bump 87→88, `fastlane ship_upload` OK (archive 91s / upload 56s, TestFlight-only). Flags unchanged.
+
+## 2026-07-18 — Flexible chrome layout: measured UI insets (build 89)
+- Ian on build 88 (screenshot): "the bottom buttons clip the troopers. the menu is clipping. the general top figures and event announcements are poorly placed. they need to be flexible to work on any iphone ipad."
+- Root cause (all three symptoms): cameraFrame() used hardcoded canvas-px insets (top 86 / dock 122) that never match real rendered chrome — safe areas, wrapped chip rows, and the canvas backing-store scale (800×1616 canvas on a 430×932 screen ≈1.86×) vary per device. Similarly the setup/regroup toasts used a fixed top (110px) that collided with the wrapped score-chip row (which holds the ⋯ menu), and the event feed used a fixed bottom (88px) that landed on troopers.
+- Fix — measure, don't guess:
+  1. cameraFrame() now measures actual DOM rects (phasePod, scorePod, espnBar, mpBanner, tbLog, toasts, dock, event feed, coach card, chat) every 250ms and converts CSS px → canvas px through the canvas element's real box. Works on any device/scale/safe-area. Sanity floors prevent a mismeasure from collapsing the frame.
+  2. _clampCam() clamps the USABLE FRAME (not the canvas) to the arena — troopers can never be shoved under the dock or top chrome; chrome-covered canvas strips may show bleed/void (covered anyway).
+  3. setupBanner/regroupBanner top is set dynamically below the real chip row — no more clipping the ⋯ menu.
+  4. Event feed + "?" key pinned flush above the real dock (portrait); feed + coach card count as bottom chrome so announcements never print over troopers. Landscape rail keeps CSS defaults.
+- Verified in Playwright: iPhone portrait 430×932 (setup: banner below chips, no ⋯ overlap; troopers 673–766 vs feed 801/dock 839 — all clear; combat same), landscape 932×430 (rail dock, troopers clear), iPad 820×1180 (both phases clear). Zero console errors.
+- App trio only; lanes.html divergent as before.

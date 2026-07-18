@@ -990,11 +990,36 @@ function cascadeCount(){if(!cascadeActive())return 0;const l=doomList();return M
 function liveRadius(){const se=(rt.shrink||0)+(cascadeActive()?Math.min(1,rt.phaseMs/regroupDur()):0);return Math.max(SHRINK_MIN_R,N-se);}
 /* DESKTOP/WEB CROP-TO-FILL (Ian 2026-07-16: "zero reason I should see outside the hexagon"): HEXR is capped at 42, so on a wide desktop viewport the arena is a fixed size floating in slack -> void in the corners. On a fine-pointer + wide-AR display we (1) boost zoom to COVER the canvas and (2) clamp the camera so a team-follow pan never scrolls the arena edge into frame. Gated so TOUCH devices (iPhone/iPad = pointer:coarse, the App Store build) keep the whole-arena "fills the limiting axis" framing untouched -- Ian only wanted this on the web/desktop view, phones already fill fine. */
 function _deskFill(){return !!(_arW&&_arH&&matchMedia('(pointer: fine)').matches&&(window.innerWidth/Math.max(1,window.innerHeight))>=1.05);}
-function _clampCam(cam){const hw=(CW/2)/cam.z,hh=(CH/2)/cam.z,minx=cx-_arW/2+hw,maxx=cx+_arW/2-hw,miny=cy-_arH/2+hh,maxy=cy+_arH/2-hh;cam.x=minx>maxx?cx:Math.min(maxx,Math.max(minx,cam.x));cam.y=miny>maxy?cy:Math.min(maxy,Math.max(miny,cam.y));return cam;}   // keep the visible rect inside the arena extent so no off-board void ever enters frame -- now on EVERY device (was desktop-only), so the phone team camera can pan to follow the squad without ever showing past the map edge (Ian: "the camera should never be framed outside the map")
+function _clampCam(cam){const f=cameraFrame(),hw=(f.right-f.left)/2/cam.z,hh=(f.bottom-f.top)/2/cam.z,minx=cx-_arW/2+hw,maxx=cx+_arW/2-hw,miny=cy-_arH/2+hh,maxy=cy+_arH/2-hh;cam.x=minx>maxx?cx:Math.min(maxx,Math.max(minx,cam.x));cam.y=miny>maxy?cy:Math.min(maxy,Math.max(miny,cam.y));return cam;}   /* keep the USABLE FRAME (between the real top chrome and the real dock -- measured, not guessed) inside the arena. Clamping the frame instead of the whole canvas is what stops troopers being shoved under the dock: when the squad hugs a board edge the board edge lands at the FRAME edge (above the dock / below the pods), never at the canvas edge behind chrome. Strips of canvas outside the frame are UI-chrome territory and may show board bleed or void -- both are covered. */
 function viewZoom(){if(!S)return 1;const base=(N+0.5)/(liveRadius()+0.5);
   if(_deskFill())return base*Math.max(CW/_arW,CH/_arH);
   return base;}   /* the live (possibly-shrunk) battlefield always fills the canvas edge-to-edge on its limiting axis -- no cap, so a tight 3XL endgame (liveRadius down to SHRINK_MIN_R) zooms in as far as it actually needs to, never leaving dead/fallen-off ring space in frame (Ian: "the outside of the battlefield should never be centered") */
-function cameraFrame(){const dock=document.getElementById('dock'),dockShown=dock&&dock.classList.contains('show'),sheetOpen=document.body.classList.contains('sheet-open'),chatOpen=document.getElementById('mpChatPanel')?.classList.contains('show');return{left:42,right:CW-(chatOpen?CW*.42:42),top:86,bottom:CH-(sheetOpen?238:(dockShown?122:84))};}   // room chat overlays the top-right corner while open -- keep the squad-fit camera framed away from it so your troopers never end up stuck underneath
+let _chromeT=0,_chromeF=null;
+function _visRect(id){const el=document.getElementById(id);if(!el)return null;const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')return null;const b=el.getBoundingClientRect();return(b.width<2||b.height<2)?null:b;}
+function cameraFrame(){const now=performance.now();if(_chromeF&&now-_chromeT<250)return _chromeF;   /* MEASURED CHROME (Ian: "bottom buttons clip the troopers ... they need to be flexible to work on any iphone ipad"): the old frame used hardcoded canvas-px insets (top 86 / dock 122) that never matched the real rendered chrome -- safe areas, wrapped chip rows, and the canvas backing-store scale (e.g. 800x1616 canvas on a 430x932 screen) all vary per device. Now we measure the actual DOM rects every 250ms and convert CSS px -> canvas px through the canvas element's real box, so the camera's usable area is exactly the space the chrome leaves free, on any iPhone/iPad/desktop. */
+  const r=cv.getBoundingClientRect();
+  if(!r.width||!r.height)return _chromeF||{left:42,right:CW-42,top:86,bottom:CH-84};
+  _chromeT=now;
+  const winW=window.innerWidth,winH=window.innerHeight,midY=winH/2;
+  let podBot=0;for(const id of ['phasePod','scorePod','espnBar','mpBanner']){const b=_visRect(id);if(b&&b.top<midY)podBot=Math.max(podBot,b.bottom);}
+  for(const id of ['setupBanner','regroupBanner']){const el=document.getElementById(id);if(!el)continue;if(getComputedStyle(el).display==='none')continue;if(el.classList.contains('anchor-bottom')){el.style.top='';continue;}el.style.top=Math.round(podBot+8)+'px';}   /* stack the READY/formation toasts BELOW the real score-chip row (which holds the ... menu button) instead of a fixed 110px -- the fixed offset collided with the wrapped chip row on phones and clipped the menu */
+  const dockEl=document.getElementById('dock'),dockB=(dockEl&&dockEl.classList.contains('show'))?dockEl.getBoundingClientRect():null;
+  const bottomBar=(dockB&&dockB.width>dockB.height&&dockB.top>midY)?dockB:null;
+  const feed=document.getElementById('eventFeed'),keyB=document.getElementById('keyBtn');
+  if(bottomBar){const b=Math.round(winH-bottomBar.top+8);if(feed)feed.style.bottom=b+'px';if(keyB)keyB.style.bottom=b+'px';}
+  else{if(feed)feed.style.bottom='';if(keyB)keyB.style.bottom='';}   // portrait: pin the event feed + field-key flush above the REAL dock top; landscape rail: fall back to the CSS defaults
+  let topPx=0,botPx=winH,leftPx=0,rightPx=winW;
+  for(const id of ['phasePod','scorePod','espnBar','mpBanner','tbLog','setupBanner','regroupBanner']){const b=_visRect(id);if(b&&b.top<midY)topPx=Math.max(topPx,b.bottom);}
+  if(dockB){if(bottomBar)botPx=Math.min(botPx,dockB.top);else if(dockB.left>winW/2)rightPx=Math.min(rightPx,dockB.left);else leftPx=Math.max(leftPx,dockB.right);}
+  if(bottomBar){for(const id of ['eventFeed','coachTip']){const fb=_visRect(id);if(fb&&fb.top>midY)botPx=Math.min(botPx,fb.top);}}   // the announcement ticker + first-run coach card count as bottom chrome on phones -- events/coaching must never print over the troopers
+  const chat=_visRect('mpChatPanel');if(chat&&chat.left>winW*0.3)rightPx=Math.min(rightPx,chat.left);   // room chat overlays the top-right corner while open -- keep the squad-fit camera framed away from it
+  const kx=CW/r.width,ky=CH/r.height,PADC=6;
+  let left=Math.max(0,(leftPx-r.left)*kx)+PADC,right=Math.min(CW,(rightPx-r.left)*kx)-PADC;
+  let top=Math.max(0,(topPx-r.top)*ky)+PADC,bottom=Math.min(CH,(botPx-r.top)*ky)-PADC;
+  if(document.body.classList.contains('sheet-open'))bottom=Math.min(bottom,CH-238);
+  if(!(right-left>=CW*0.35)){left=42;right=CW-42;}
+  if(!(bottom-top>=CH*0.3)){top=86;bottom=CH-84;}   // sanity floor: a mismeasure (mid-layout, hidden canvas) must never collapse the frame
+  _chromeF={left,right,top,bottom};return _chromeF;}
 function cameraUnits(){if(!S)return[];let teams=[];
   if(mp.active)teams=[mp.myTeam];
   else if(tbOn()&&tb&&isHumanTeam(tb.seat))teams=[tb.seat];
