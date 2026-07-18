@@ -7,3 +7,4 @@ app/node_modules/
 .learnings/
 My Workspace/
 *.p8
+.playwright-mcp/
