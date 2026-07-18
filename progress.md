@@ -358,3 +358,7 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Applied to the App trio (byte-identical). lanes.html (web build) deliberately NOT yet ported — separate `Lanes:` catch-up.
 - Verified live via injected mp state: host live/away/left + guest link + 90s→countdown all correct; `mpSnap` carries `pres`; all render surfaces fire without throwing; trio re-parses clean; no mid-line `//` hazard. Known nit: the center banner slightly overlaps the "Set your squad" title during setup (clean during combat) — left as a feel-dial nudge.
 - Deferred (separate projects): Game Center transport (iOS-only reliability + native identity, needs a native GKMatch plugin) and in-match motion smoothing (already clock-rebased). Direction chosen: feel-first in JS, benefits web + iOS.
+
+## 2026-07-17 — Lanes: presence pass ported to web build
+- Ported the multiplayer presence pass (pres[] snapshot spine, mpSeatStatus/mpHostLink, chip dots, health pill, self-clearing disconnect banner, lobby pending card + join beat) into lanes.html. Its MP plumbing was closer to app/www than the drift note implied, so it was an adaptation not a rewrite: same functions, adjusted to lanes' simpler renderScore (no ESPN bar) and its scorePod/sheet markup. Web build stays open (no RELEASE_HIDE_MP), so presence is always available.
+- Verified live on lanes.html: host live/away/left, guest reconnect countdown, snapshot carries pres, all surfaces render without throwing, zero console errors, script parses clean.
