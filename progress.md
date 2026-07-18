@@ -362,3 +362,8 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 ## 2026-07-17 — Lanes: presence pass ported to web build
 - Ported the multiplayer presence pass (pres[] snapshot spine, mpSeatStatus/mpHostLink, chip dots, health pill, self-clearing disconnect banner, lobby pending card + join beat) into lanes.html. Its MP plumbing was closer to app/www than the drift note implied, so it was an adaptation not a rewrite: same functions, adjusted to lanes' simpler renderScore (no ESPN bar) and its scorePod/sheet markup. Web build stays open (no RELEASE_HIDE_MP), so presence is always available.
 - Verified live on lanes.html: host live/away/left, guest reconnect countdown, snapshot carries pres, all surfaces render without throwing, zero console errors, script parses clean.
+
+## 2026-07-17 — Ship: presence pass out to web + TestFlight (build 82)
+- Merged app/mp-presence-pass to main and pushed origin (e6db9cb). Mirrored to the cascadelanes remote.
+- Web: deployed lanes.html → cascadeian/lanes/index.html (live GitHub Pages, iankainoa42.github.io/cascadeian/lanes/); verified presence code (mpSeatStatus/renderMpBanner/liveWarn) is live.
+- iOS: cap sync, bumped CURRENT_PROJECT_VERSION 81→82 (81 was ASC max), fastlane ship_upload OK (archive 99s / upload 65s, TestFlight-only, no submit). Shipped AS-IS per Ian: MP visible (RELEASE_HIDE_MP=false) + Pro free (DEV_IAP_STUB=true) — an MP-test beta. Ian: "solo-only/MP-hidden" is an old note; MP is now a shipping feature.
