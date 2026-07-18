@@ -367,3 +367,11 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Merged app/mp-presence-pass to main and pushed origin (e6db9cb). Mirrored to the cascadelanes remote.
 - Web: deployed lanes.html → cascadeian/lanes/index.html (live GitHub Pages, iankainoa42.github.io/cascadeian/lanes/); verified presence code (mpSeatStatus/renderMpBanner/liveWarn) is live.
 - iOS: cap sync, bumped CURRENT_PROJECT_VERSION 81→82 (81 was ASC max), fastlane ship_upload OK (archive 99s / upload 65s, TestFlight-only, no submit). Shipped AS-IS per Ian: MP visible (RELEASE_HIDE_MP=false) + Pro free (DEV_IAP_STUB=true) — an MP-test beta. Ian: "solo-only/MP-hidden" is an old note; MP is now a shipping feature.
+
+## 2026-07-17 — Perf: fix 4-team FFA slowdown (build 84)
+- Symptom (Ian): "build 84 is soooo slow with a 4 team ffa."
+- Profiled a 12-unit 4-FFA live: updateSim ~2ms, but **draw() = 14.7ms/frame** (blows past the 25ms/40fps budget on a thermally-throttled phone). Method-level attribution: 13+ms was pure JS, all in `drawPeekEdges`→`sightWedges` (per-hex LOS raycast to render partial fog-peek wedges).
+- Root cause: `_peekMemo` was a SINGLE-slot cache (`{key,out}`), tuned when only the *selected* trooper drew peek edges. But drawWorld also calls `drawPeekEdges` for **every spotted enemy** — so in a FFA ~12 units each called `sightWedges` with a different key, every call overwrote the one slot → every unit re-swept the whole board's LOS every frame. Cost scaled linearly with unit count = exactly why 4-FFA tanked while 1v1 was fine.
+- Fix: `_peekMemo` → per-unit `Map` (keyed by unit index). Each unit memoizes independently; key still bakes pos/facing/simClock-180ms/shrink so it recomputes only when that unit actually turns/moves. **draw() 14.7ms → 0.62ms (~23×)**, verified live.
+- Also staggered `tryNotice` (the dominant per-tick sim cost, O(n²) LOS) onto a rotating 1-in-3 schedule; accumulated dt is passed through so spot-timer integration is byte-exact (spotting still ~475–675ms, unchanged). Cuts the always-on vision cost ~3×.
+- Verified: spot+fire+peek all functional on reload, board renders all 4 teams' wedges simultaneously, zero console errors. Applied to App trio (app/www + index.html + cascade-lanes.html, byte-identical) AND lanes.html (web). All four syntax-clean.
