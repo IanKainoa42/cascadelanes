@@ -435,3 +435,8 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - **Measured live:** 10,305 rAF registrations/sec, tripling to 28,820/sec within 20s. After the 1-line fix (delete the trailing rAF): 27/sec, exactly 1.01 registrations per dispatch.
 - This bug SHIPS in App Store build 89 (arrived with the frame-cap thermal rewrite) — very likely the real "phone is hot after a while" driver. `lanes.html` web build does NOT have it (still the old single-registration loop). Ship a build 90 with this + the LOS perf batch soon.
 - Trio synced, rebuilt, reinstalled, relaunched on the iPad Pro 13 sim.
+
+## 2026-07-18 — Shipped build 90 to TestFlight (the leak-fix build)
+- `fastlane ship_upload`: archive 103s, upload 76s, ASC processing → VALID. Bump 89→90 (pbxproj only — app/ios is git-ignored).
+- Carries: rAF double-registration leak fix (the "unusable after minutes" bug live in ≤89), O(1) LOS rays, lane memos + rotation soft-gate, Perf HUD dial, re-harvested audio dials (.05/.12/.1). freeAim stays ON (Ian's call at the ship gate; the sim's freeAim:false was situational).
+- TestFlight-only as always — no App Store review submission; v1.0 submit remains a separate decision (DEV_IAP_STUB must flip false first).
