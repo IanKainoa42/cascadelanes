@@ -410,3 +410,4 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
   4. Event feed + "?" key pinned flush above the real dock (portrait); feed + coach card count as bottom chrome so announcements never print over troopers. Landscape rail keeps CSS defaults.
 - Verified in Playwright: iPhone portrait 430×932 (setup: banner below chips, no ⋯ overlap; troopers 673–766 vs feed 801/dock 839 — all clear; combat same), landscape 932×430 (rail dock, troopers clear), iPad 820×1180 (both phases clear). Zero console errors.
 - App trio only; lanes.html divergent as before.
+- Shipped build 89 to TestFlight: cap sync, bump 88→89, `fastlane ship_upload` OK (archive 93s / upload 60s, TestFlight-only). Flags unchanged.
