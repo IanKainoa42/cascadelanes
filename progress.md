@@ -398,3 +398,4 @@ Fix: check the FRONT ARC = the incoming facet ±1 (`openFront` 0-3, computed BEF
 - Bumped zoomMax default 1.4→2.2 (the "Camera zoom cap" dial — old 1.4 was tuned for the reach-based camera and left the squad too small). The dial now directly controls squad framing tightness. NOTE: Ian's device may have a stale saved zoomMax (1.4 from the 2026-07-13 harvest) that overrides the default — if it still reads loose on device, nudge the Camera zoom cap dial up.
 - Verified in Playwright @430×932: position box, z hits the 2.2 cap for a clustered squad and backs off for a spread one; all 3 troopers on-screen; mid-board squad frames snug+centered with even board context; no console errors.
 - App trio only. lanes.html web build still on its own divergent camera.
+- Shipped build 88 to TestFlight: cap sync, bump 87→88, `fastlane ship_upload` OK (archive 91s / upload 56s, TestFlight-only). Flags unchanged.
