@@ -8,13 +8,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Files and which one is source
 
-- **`app/www/index.html` is THE source of truth.** It is the single, self-contained ~2280-line game (all HTML, CSS, and JS inline) shipped by Capacitor. Nearly all active development happens here — commits prefixed `App:`.
+- **`app/www/index.html` is THE source of truth.** It is the single, self-contained ~2900-line game (all HTML, CSS, and JS inline) shipped by Capacitor. Nearly all active development happens here — commits prefixed `App:`.
 - `app/www/peerjs.min.js` — vendored multiplayer dependency.
 - **Two deploy snapshots exist and diverge on purpose — don't cross-sync them blindly:**
-  - Root `index.html` and `cascade-lanes.html` are kept byte-identical to each other and track `app/www/index.html`'s App Store build, including `RELEASE_HIDE_MP` and the PRO paywall gating. `App:` commits generally touch these too.
-  - Root `lanes.html` is the **web/browser build** — it deliberately does NOT carry `RELEASE_HIDE_MP` or the PRO/paywall gating (multiplayer and all features stay open on the web). It gets its own `Lanes:`-prefixed commits and is served via `netlify.toml`'s `/lanes` redirect and via GitHub Pages on the separate `cascadelanes` remote (`git remote -v`: `origin` = this repo, `cascadelanes` = https://github.com/IanKainoa42/cascadelanes.git). `WEB_PLAY_URL` in `app/www/index.html` points at `iankainoa42.github.io/cascadeian/lanes/`.
-  - When changing a feature flag or gameplay constant, decide deliberately whether it belongs in the App Store build only, the web build only, or both — check `progress.md` for the most recent precedent (e.g. `RELEASE_HIDE_MP` and PRO gating were explicitly NOT propagated to `lanes.html`).
-- `app/ios/` and `app/node_modules/` are generated/ignored — regenerate, never edit as source.
+  - Root `index.html` and `cascade-lanes.html` are kept byte-identical to each other and track `app/www/index.html`'s App Store build, including the PRO paywall gating. `App:` commits generally touch these too. Treat these three as "the trio" — a change to `app/www/index.html` is not done until all three match.
+  - Root `lanes.html` is the **web/browser build** — it does NOT carry the PRO/paywall gating (all features stay open on the web). It gets its own `Lanes:`-prefixed commits and is served via `netlify.toml`'s `/lanes` redirect and via GitHub Pages on the separate `cascadelanes` remote (`git remote -v`: `origin` = this repo, `cascadelanes` = https://github.com/IanKainoa42/cascadelanes.git). `WEB_PLAY_URL` in `app/www/index.html` points at `iankainoa42.github.io/cascadeian/lanes/`.
+  - **`lanes.html` is a deliberately STALE snapshot far behind the trio** (~2100 lines vs ~2900) — it is missing whole gameplay batches. Do not port trio changes into it line-by-line; catching it up is its own deliberate task. Most `App:` work should leave it untouched, and recent sessions do exactly that.
+  - When changing a feature flag or gameplay constant, decide deliberately whether it belongs in the App Store build only, the web build only, or both — check `progress.md` for the most recent precedent.
+- `app/ios/` and `app/node_modules/` are generated/ignored — regenerate, never edit as source. Exception: the fastlane config that ships builds lives at `app/ios/App/fastlane/Fastfile` inside that ignored tree.
+- `tools/balance-editor.html`, `tools/stat-editor.html` — standalone browser tuning utilities, opened directly; not part of the shipped app.
+- `.learnings/LEARNINGS.md` and `.learnings/ERRORS.md` — hard-won corrections and gotchas (AI stalls, canvas perf sins, build/deploy traps). Read before a perf, objective-mode, or deploy task; append when something new bites.
 - `store/` — App Store Connect listing materials: `listing.md` (copy/keywords/review notes), `privacy.html`, `support.html`, `screenshots/{iphone-6.9,ipad-13}/`.
 - `progress.md` — running dev log; append focused notes only for meaningful behavior changes. Check the tail of this file for the most recent decisions before making product/monetization/flag changes — it's more current than this file for fast-moving decisions.
 - `AGENTS.md` — Codex-facing equivalent of this file; keep the two in sync if you change conventions or commands here.
@@ -31,7 +34,11 @@ cd app && npm run ios:open           # open iOS project in Xcode
 cd app && npm run ios:assets         # regenerate iOS icons/splash from app/assets
 ```
 
-Smoke test after any change: load the local URL, start a match, move units, fire, enter regroup. If networking changed, test host + a second joiner tab. For Capacitor-facing changes, `ios:sync` then launch in Xcode.
+The generated iOS project is **SPM, not CocoaPods** — there is no `.xcworkspace`. Build from `app/ios/App` with `xcodebuild -project App.xcodeproj -scheme App ...`. Piping through `tail` masks the exit code; check `PIPESTATUS[0]`.
+
+TestFlight ships run through fastlane in `app/ios/App` (`ship_upload`). Because `app/ios` is git-ignored, the build number lives only in the pbxproj — and `Info.plist`'s `CFBundleVersion` has drifted out of sync with `CURRENT_PROJECT_VERSION` before, so set both explicitly. Check the real App Store Connect build state before bumping; the local file has lied.
+
+Smoke test after any change: load the local URL, start a match, move units, fire, enter regroup. If networking changed, test host + a second joiner tab. For Capacitor-facing changes, `ios:sync` then launch in Xcode. Simulator installs verify *your* work only — Ian tests on TestFlight on real devices, so every "done" summary must state plainly what is on TestFlight vs. what is local-only.
 
 ## Architecture (app/www/index.html)
 
@@ -39,12 +46,15 @@ Smoke test after any change: load the local URL, start a match, move units, fire
 
 - **Balance & config tables live at the top (~lines 420-500)** and are the intended edit surface for tuning. Keep gameplay tables next to the logic that reads them:
   - `FORMATS` (team layouts incl. `zomboids`), `WEAP` (range/cone/accuracy/reload per weapon: sniper/rifle/shotgun/shield/burst/mortar/zomboid), `HIT_TABLE` (per-distance hit % per weapon), `UNIT_HP`, `WATCH_SECTORS`, `SQUAD_PRESETS`, `weaponDamage()`. Combat feel is decided here, not in the loop.
-  - `RELEASE_HIDE_MP` and `WEB_PLAY_URL` — the App Store build hides every multiplayer entry point (see Files section above); `DEV_IAP_STUB`, `PRO`, `PRO_GATES` — monetization: free vs. Pro-gated formats/squads/objectives/modes/boards, gated through `isPro()`/`proLocked()`. **`DEV_IAP_STUB` must be `false` before any App Store submission** or Pro is free.
+  - `RELEASE_HIDE_MP` — currently **`false`, and that is intentional: multiplayer ships in v1.** The flag still exists and still hides every MP entry point when true; earlier notes calling MP "deferred to 1.1" or "solo-only v1" are stale. `WEB_PLAY_URL` points the app at the browser build.
+  - `DEV_IAP_STUB`, `PRO`, `PRO_GATES` — monetization: free vs. Pro-gated formats/squads/objectives/modes/boards, gated through `isPro()`/`proLocked()`. **`DEV_IAP_STUB` must be `false` before any App Store submission** or Pro is free. It is currently `false`; if you flip it true for local testing, flip it back.
+  - `TUNE`/`TUNE_DEFAULTS` — the live FEEL DIALS panel. **Ian tunes feel himself via these sliders — build a dial, never ship a guessed number.** Dial values he sets persist to device `localStorage` (`hsl_tune`, plus `hsl_bodypat`/`hsl_shardpat`/`hsl_exp`/`hsl_muted`); harvest his live values before baking new defaults rather than overwriting with your own.
   - `EXP_DEFAULTS`/`EXP_BAKED`/`EXP` — the experiments panel. Flags listed in `EXP_BAKED` are graduated (forced on regardless of saved state); triangle-being silhouettes, class shapes, wedge cover, shield wall, and shard fire are now core gameplay, not experimental — see `EXP_META` for what's still toggleable (`freeAim`, `shapeSheet`, `shardSheet`, `plasmaArt`, `shardArmor`).
 - **Hex grid:** axial coords. `genCoords`/`buildAdj` build `coordsG`, `adj`, `centers[]` (pixel centers), `cells[]` (per-hex state incl. `wall`). `DIRS` is the 6-neighbor table. Distance/angle helpers (`hexDistance`, `dirBetween`, `coverageInfo`, `visibleFraction`) drive all LOS/cone math.
 - **Being/shard combat:** each unit is rendered and hit-tested as a set of 24 shard pieces of its own hex (`BEING_SHAPE`, `beingShape()`, `drawTriBeing()`). Inner shards = body/core, outer shards = armor plates; a hit shatters plates before it can wound the core (core-kill model). `bodyMaskMap()`/`bodyFire()` read per-class silhouette + muzzle-port overrides, with device-saved edits (`BODYPAT`) taking priority over shipped art (`BODY_ART`) over the procedural default.
 - **Game state:** `units[]`, `S` (match/session), and `rt` (real-time runtime: `phase`, `phaseMs`, `running`, `wave`, `ready`). `settings` holds the chosen format/squad/objective/tempo/mode/board.
-- **Objectives** (`settings.objective`): `tdm` (default), `ctf` (`flag` state, `checkFlag()`), `raid` (`raidOn()`), `zomboids` (`zomboidsOn()`, endless waves vs. a horde team, arena never shrinks).
+- **Objectives** (`settings.objective`): `tdm` (default), `ctf` (`flag` state, `checkFlag()`), `raid` (`raidOn()`), `zomboids` (`zomboidsOn()`, endless waves vs. a horde team, arena never shrinks), `redrover` (round-based offense-vs-clustered-defense; `rr` state, `rrCornerSlots()`, `rrAssignTargets()`, `rrNextRound()`). Objective carriers/runners are force-marched (`mustMarch`) as the deliberate slow-down handicap.
+- **Objective-state gotcha:** any new objective state anchored to `homes[]` or board geometry must be re-glued inside the `hexFalls` ring-cascade slide block, or it strands on a dead hex. Verify a new mode with a full AI-vs-AI deterministic `updateSim` run to completion — short spot checks miss carrier/counter stalls. (See `.learnings/LEARNINGS.md`.)
 - **Phases** (`rt.phase`): `setup` → `combat` (sim runs) → `regroup` (ring cascades, plan next wave) → back to `combat`; plus `turns` for turn-based mode (separate `tb` state object, `tbOn()`). `updateSim(dt)` is the driver, called each animation frame; `draw()` renders.
 - **Turn-based mode** is a distinct code path keyed off `rt.phase==='turns'` with its own `tb*` functions (`tbStart`, `tbBudget`/`tbBudgetLeft` — a shared team action-pool per turn, not a per-unit activation cap, `tbOrderMove`, `tbOrderShoot`). Real-time and turn-based share tables and geometry but diverge in flow — check `tbOn()` when editing combat.
 - **`renderGameToText()`** serializes full match state (units, phase, tb, flag, scoreboard, active shots) to JSON — a text-mode view of the board, useful for understanding what state exists without reading rendering code.
@@ -53,10 +63,27 @@ Smoke test after any change: load the local URL, start a match, move units, fire
 
 PeerJS, **host-authoritative real-time sync**. **Both `new Peer(...)` calls must pass `PEER_OPTS` (`{host:'0.peerjs.com',port:443,secure:true,path:'/'}`)** — inside the native Capacitor build the page scheme isn't `https:`, so PeerJS falls back to `ws://`, which iOS/macOS App Transport Security blocks and hosting fails with "couldn't reach the room server." Forcing secure WSS fixes it. **Only the host ever runs `updateSim()`** (`if(mp.active&&!mp.isHost)return;` guards it) — one writer of shared state, so no reentrancy guard. Non-host peers never mutate `units[]` directly: they call `mpSendInput(...)` and the host applies it; they only render what the host broadcasts. Every order function (`orderMove`, `orderFocus`, `orderPush`, `tbOrderMove`, etc.) branches on `mp.active&&!mp.isHost` to send-vs-apply. **Preserve this split** — any new command that mutates game state must route peer input through the host, never apply locally on a joiner.
 
-Note: the App Store build (`RELEASE_HIDE_MP=true`) hides every multiplayer entry point but keeps the whole MP stack in code — this invariant still applies there and fully applies on the web build (`lanes.html`), which ships with multiplayer live.
+Multiplayer is live in the shipping App Store build (`RELEASE_HIDE_MP=false`), so this invariant is load-bearing everywhere.
+
+**Chat is preset-only, on purpose.** Free-text chat was cut for App Review UGC risk (Guideline 1.2). `QUICK_CHAT` is a fixed whitelist rendered as tap buttons; both `sendQuickChat` and `chatReceive` validate against it. **Keep the receive-side check** — it is what stops a tampered client from broadcasting arbitrary text to other real players. Do not reintroduce free text.
+
+## Rendering & performance
+
+`draw()` runs every frame over the whole board, so this file has a recurring set of perf traps. Profile `draw()` and `updateSim()` **separately** (`EXP.perfHud` paints live SIM/DRAW/fps on the board) — the two fail in different ways, and low fps with both cheap means the cost is *between* frames.
+
+- Never `shadowBlur` inside per-shot or per-unit loops; batch same-alpha geometry into `Path2D`.
+- Any per-frame call into sim math (`coverageHexes`, `sightWedges`, `visibleFraction`) must be memoized.
+- **Never key a cache on a continuously-eased value** (`faceAngle`) without a rate limiter. Split HARD state (hex, walls, ring — recompute now) from SOFT state (facing, angle bucket — recompute at most once per `LANE_SOFT_MS`). A rotating aim otherwise invalidates every memo every frame; every auto-tracking unit eases its facing, so this is not just a player-input path.
+- Prefer per-key `Map` memos over a single shared slot — a one-slot memo thrashes the moment two callers interleave.
+- `loop()` must register exactly one `requestAnimationFrame` per frame. A double registration shipped once and compounded into thousands of dispatches per display frame, degrading sessions over minutes and invisible to fresh-page benchmarks.
+
+## Visual language
+
+Ian's standing direction is a quiet, glanceable board — "more about the game, less battlefield noise." Prefer sparse **outline** motifs over filled + glowing shapes, and express intensity by tier (a 3-way overlap should read one clear step above a 2-way) rather than by adding more light. For persistent ground FX, animate intensity across the element's lifetime (pop → hold → fade); never fast per-frame oscillation, which reads as strobing. No emoji as UI symbols — use a real icon or the word.
 
 ## Conventions
 
 - Plain HTML/CSS/JS, `const`/`let`, camelCase functions/state, UPPERCASE shared constants (`HIT_TABLE`, `WEAP`, `DIRS`). 2-space indent for new multi-line blocks. No formatter — keep diffs small and readable.
 - Commits: `<Area>: <specific change>` imperative, e.g. `App: fix TB shoot-after-move`. `App:` for `app/www` (+ synced `index.html`/`cascade-lanes.html`) work, `Lanes:` for the standalone `lanes.html` web snapshot.
+- **Much of `app/www/index.html` is densely packed onto very long physical lines. A mid-line `//` silently comments out the rest of that line** — this is what once broke all unit rendering (the "invisible shards" bug). Use `/* */` when annotating inside a packed line.
 - Inline `//` and `/* */` comments in this file carry real balance/design rationale (often attributed "Ian: ...") — read them before changing a number or flag; they usually explain *why* a value is what it is, not just what it does.
