@@ -385,7 +385,7 @@
     <button data-nav="squad"><i>⬡</i>Squad</button>
     <button data-nav="room"><i>◌</i>Room</button>
     <button data-nav="rules"><i>?</i>Guide</button>
-    <button data-nav="setup"><i>⚙</i>Arena</button>
+    <button data-nav="setup"><i>⬢</i>Arena</button>
   </nav>
 </div>
 
@@ -427,7 +427,7 @@
         <div class="onboard-copy">
           <p class="onboard-eyebrow">03 · Win the lane</p>
           <h2>Overlap sight lines. Collapse the enemy.</h2>
-          <p>Build crossfires, anchor around cover, and keep the squad supporting one another. Start in <strong>real-time</strong> or choose turn-based play in Battle Setup.</p>
+          <p>Build crossfires, anchor around cover, and keep the squad supporting one another. Play live in <strong>Teleport</strong>, or choose <strong>Turn-based</strong> in Battle Setup.</p>
         </div>
       </section>
     </div>
@@ -456,7 +456,7 @@
     <div class="players" id="scoreboard"></div>
     <div class="live-indicator" id="liveIndicator"><i></i><span id="liveLabel">Live</span></div>
     <button class="icon-btn" id="muteBtn" aria-label="Sound" style="width:auto;padding:0 10px;font-weight:800;font-size:11px;letter-spacing:.3px">SOUND</button>
-    <button class="icon-btn chat-btn" id="chatBtn" style="display:none" aria-label="Room chat"><span>💬</span><b>Chat</b><span class="chat-badge" id="chatBadge"></span></button>
+    <button class="icon-btn chat-btn" id="chatBtn" style="display:none" aria-label="Room chat"><b>Chat</b><span class="chat-badge" id="chatBadge"></span></button>
     <button class="icon-btn" id="menuBtn" aria-label="Battle menu">⋯</button>
   </div>
   <div class="espn" id="espnBar"></div>
@@ -530,7 +530,7 @@
     </div>
     <div id="mpCodeHero" style="display:none"><span>ROOM CODE — SHARE THIS</span><b id="mpCodeHeroCode">—</b></div>
     <div id="mpPending"><span class="spin"></span><span id="mpPendingTxt">Waiting for a friend to join…</span></div>
-    <div class="mp-actions"><button class="btn ghost" id="mpCopyInviteBtn" style="display:none">Copy invite</button><button class="btn ghost" id="mpChatOpenBtn" style="display:none">💬 Room chat</button><button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button></div>
+    <div class="mp-actions"><button class="btn ghost" id="mpCopyInviteBtn" style="display:none">Copy invite</button><button class="btn ghost" id="mpChatOpenBtn" style="display:none">Room chat</button><button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button></div>
     <div id="mpStatus" class="mp-status">Play a friend over the internet — host a room, send them the 4-letter code, they join from the same app.</div>
   </div>
 </div>
@@ -544,12 +544,12 @@
   <button class="btn ghost" id="mMp">Multiplayer</button>
   <button class="btn ghost" id="mRules">How to play</button>
   <button class="btn ghost" id="mRematch">Restart battle</button>
-  <button class="btn ghost" id="mExp">🧪 Experiments</button>
+  <button class="btn ghost" id="mExp">Experiments</button>
   <button class="btn ghost" id="mHome">Home</button>
 </div></div>
 
 <div class="overlay" id="expOverlay"><div class="ov-card">
-  <div class="sheet-head"><h3>🧪 Experiments</h3><button class="sheet-x" id="expClose" aria-label="Close">✕</button></div>
+  <div class="sheet-head"><h3>Experiments</h3><button class="sheet-x" id="expClose" aria-label="Close">✕</button></div>
   <p class="srnote">Sandbox toggles for the triangle-beings fork. All default OFF — the base game is unchanged with everything off. Saved on this device; some flags take full effect on the next battle.</p>
   <div id="expBody"></div>
 </div></div>
@@ -580,7 +580,7 @@
   <div class="how-key"><span><i style="color:#5aeb8c;background:#5aeb8c"></i>Green means move</span><span><i style="color:#fb7185;background:#fb7185"></i>Red means danger</span><span><i style="color:#8e9ab8;background:#252c40"></i>Dark means fog</span></div>
   <div class="how-actions"><button class="btn" id="howGotIt">GOT IT</button></div>
   <ul class="help-list" id="helpList">
-	      <li><b>Goal.</b> Default mode is Team Wreckmatch: wreck every opposing alliance. CTF is still available in Advanced.</li>
+	      <li><b>Goal.</b> Default objective is WRECK: wreck every opposing alliance. CTF, Raid, Zomboids and Red Rover are on the Objective step (Pro).</li>
 	      <li><b>Command.</b> Battles run in 60-second waves. When a wave ends the sim auto-pauses into a 15-second Regroup (the outer ring cascades away during it — the crumble is the countdown) — a small countdown strip floats over the top of the battlefield (visible in fullscreen too) with a <b>Ready</b> button, but it doesn't block the board: the whole map stays clickable so you can keep planning routes and coverage right through the timeout. Hit Ready (or wait out the clock) to launch the next wave. You can still Pause/Run freely mid-wave.</li>
 	      <li><b>Deploy.</b> Every squad starts in its own glowing corner hex. Select a trooper, then tap or drag to any open small hex inside that boundary. You cannot deploy into the rest of the arena. In hotseat or multiplayer, each human commander readies their squad; battle starts automatically when everyone is ready.</li>
 	      <li><b>Start battle.</b> Step 1 sets match format, objective, real-time vs turn-based, and turn style. Step 2 picks squad and aiming. Step 3 builds the battlefield. DEPLOY opens formation setup; START BATTLE launches wave 1 after every required commander is ready.</li>
@@ -588,7 +588,7 @@
       <li><b>Camera.</b> The default view frames your squad with a couple of hexes of context instead of showing the whole arena. Use the battle menu to zoom out to the full map when you need the larger read.</li>
 	      <li><b>Board colors.</b> Red hexes are enemy fire coverage or dangerous move destinations. Dark covered hexes are fog — and fog only lifts along real sightlines: nothing is ever seen through a wall (a fired gun briefly pings its muzzle hex, that's the one exception). Pulsing green hexes are safe reachable moves — a white line with arrows shows the order once you set one. Black/white marked hard cover is anchored: it blocks sight, cannot be shoved, and never breaks.</li>
 	      <li><b>Troopers.</b> RF = Rifle, SN = Sniper, SG = Shotgun, SH = Shield, BR = Burst. Each role also has a different silhouette.</li>
-	      <li><b>Squad.</b> Pick a loadout in Advanced rules: Standard (7, the default full roster), Fireteam (5, drops a rifle and shield), or Trio (3: Sniper, Shotgun, Burst -- a small elite fireteam, Rainbow Six-style).</li>
+	      <li><b>Squad.</b> Pick a loadout on the Squad step: Duo (2), Trio (3: Shotgun, Rifle, Burst -- a small elite fireteam, Rainbow Six-style), Quad (4), Fireteam (5), Breach (5), or Custom (6, Pro).</li>
 	      <li><b>Facing turns, it doesn't snap.</b> A unit's cone rotates toward wherever it's told to look at a limited rate (about a second for a full turn) instead of jumping instantly. Its real, currently-aimed cone (which is what combat and vision actually use) can lag behind its intent for a moment -- that's your window to catch someone mid-turn. Troopers defend themselves, but with real attention: a visible enemy within ~3 hexes must first be <b>noticed</b> -- near-instant if it appears where they're already looking, up to ~a second if it pops up behind them, slower while marching and slower still sprinting -- then the body swings around, takes a beat to steady the aim, and opens up. Once noticed, eyes track the enemy until line of sight breaks. Getting shot skips the noticing: the hit itself says where the shooter is.</li>
 	      <li><b>Auto-defense has a flinch.</b> Getting hit costs a brief beat (about a third of a second) before a unit can fire back, on top of its normal reload. A surprise shot buys you a real head start.</li>
 	      <li><b>Spray weapons.</b> Shotgun and Burst (Tommy gun) fire 3 rounds per trigger pull instead of one clean shot. Each round independently picks a target among whoever's in cone right now, weighted by how easy a shot it is -- one enemy in the open eats all 3, several enemies means the rounds spread across them. Burst is an <b>actual rapid burst</b> — its three rounds leave ~0.1s apart (brrt), reloads quickly, and its spray carries deep into its long range; Shotgun is wide and close (a genuine buckshot spray, all pellets at once).</li>
@@ -632,7 +632,7 @@
 <script>
 const RTC_OK=typeof RTCPeerConnection!=='undefined';   /* Apple ships NO WebRTC in WKWebView when an iOS app runs on a Mac (Designed-for-iPad AND Catalyst) -- confirmed empirically: the PeerConnection feature isn't even registered in that WebKit slice, so no flag can enable it. When false, multiplayer hands the player off to the browser deploy instead of dying with "browser-incompatible". */
 const WEB_PLAY_URL='https://iankainoa42.github.io/cascadeian/lanes/';   /* GitHub Pages -- Netlify free-tier credits ran dry (account-wide deploy block), Pages hosts the same build; rooms are name-based so every URL joins the same matches */
-const RELEASE_HIDE_MP=false;   /* TEMPORARILY ENABLED 2026-07-15 for phone-to-phone TestFlight testing (Ian: "can you enable it? I want to test it phone to phone"). ⚠ MUST FLIP BACK TO true before submitting v1.0 to App Store REVIEW -- TestFlight internal testing is fine, but review shouldn't see the unverified WebRTC/TB-freeze or the un-moderated chat (UGC guideline 1.2). The whole MP stack lives behind this one flag; true = every entry point (chip, Room nav, invite-link, reconnect) hidden. */
+const RELEASE_HIDE_MP=false;   /* TEMPORARILY ENABLED 2026-07-15 for phone-to-phone TestFlight testing (Ian: "can you enable it? I want to test it phone to phone"). ▲ MUST FLIP BACK TO true before submitting v1.0 to App Store REVIEW -- TestFlight internal testing is fine, but review shouldn't see the unverified WebRTC/TB-freeze or the un-moderated chat (UGC guideline 1.2). The whole MP stack lives behind this one flag; true = every entry point (chip, Room nav, invite-link, reconnect) hidden. */
 const COLORS=[{n:'Cyan',c:'#00f0ff'},{n:'Rose',c:'#ff3d7f'},{n:'Amber',c:'#ffc400'},{n:'Violet',c:'#b26bff'},{n:'Emerald',c:'#00ff9d'},{n:'Coral',c:'#ff7a2d'}];   /* NEON pass (Ian): every team color pushed to full saturation so shard-light reads radioactive against the dark purple board */
 const FORMATS={'1v1':{np:2,ally:[0,1]},'3-ffa':{np:3,ally:[0,1,2]},'4-ffa':{np:4,ally:[0,1,2,3]},'5-ffa':{np:5,ally:[0,1,2,3,4]},'6-ffa':{np:6,ally:[0,1,2,3,4,5]},'zomboids':{np:3,ally:[0,0,1]}};   // TEAMS selector = player count (2/3/4/5/6, all free-for-all). 6-FFA re-added 2026-07-19 (Ian: "6 possible starting zones") -- one squad per hex corner, all 6 DEPLOY_CORNERS used. ZOMBOIDS: teams 0+1 are the allied human squads, team 2 is the horde   /* keys keep their old names ('1v1' etc) for save-compat; only the shown labels are the 2/3/4/5/6 numbers */
 /* ===================== ZOMBOIDS — endless horde survival. Melee-only zomboids pour in from the board edges, funnel through your barricades, and scale forever. Score = waves survived. ===================== */
@@ -718,7 +718,7 @@ let EXP=Object.assign({},EXP_DEFAULTS);
 try{const _es=localStorage.getItem('hsl_exp');if(_es)EXP=Object.assign({},EXP_DEFAULTS,JSON.parse(_es));}catch(e){}
 for(const _bk of EXP_BAKED)EXP[_bk]=true;   /* baked flags win over any stale saved-off value -- a device that toggled these off during the experiment era comes back to the real game */
 if(!EXP._so2){EXP.shardOnly=false;EXP._so2=1;try{localStorage.setItem('hsl_exp',JSON.stringify(EXP));}catch(e){}}   /* one-time migration: shardOnly spent a day baked-true, so stored panels have it on -- reset to the new bolts-first default once, then the panel rules */
-const TUNE_DEFAULTS={boltLen:1.05,joltMs:65,floatMs:470,joltHexes:2,zoomMax:2.2,moveMul:0.75,aiCmdMs:550,coreHitMul:0.7,armorBreak:0.2,braceFire:0.6,roundMul:2,raidRespawn:15,rrTarget:6,rrHoldS:90,bulletThick:0.35,musicVol:0.05,sfxVol:0.12,voiceVol:0.1};   /* AUDIO defaults dialed to "barely noticeable" (Ian: "something back there so it feels more expensive" -- not loud). Re-harvested 2026-07-18 from Ian's live session (.14/.48/.25 -> .05/.12/.1 -- he dialed everything quieter). All three live-tunable in FEEL DIALS. */   /* Ian's dialed-in values, harvested 2026-07-13 from his live device -- STANDING RULE: before every ship, read his current dials and bake them here. His feel IS the default */   /* FEEL DIALS (Ian: "give me a bunch of settings to tweak, and I'll tell you which ones I want") -- live sliders in the experiments panel, saved per device. These are the numbers we kept re-shipping one at a time; now he turns them himself */
+const TUNE_DEFAULTS={boltLen:1.05,joltMs:65,floatMs:470,joltHexes:2,zoomMax:2.2,moveMul:0.75,aiCmdMs:550,braceFire:0.6,roundMul:2,raidRespawn:15,rrTarget:6,rrHoldS:90,bulletThick:0.35,musicVol:0.05,sfxVol:0.12,voiceVol:0.1};   /* AUDIO defaults dialed to "barely noticeable" (Ian: "something back there so it feels more expensive" -- not loud). Re-harvested 2026-07-18 from Ian's live session (.14/.48/.25 -> .05/.12/.1 -- he dialed everything quieter). All three live-tunable in FEEL DIALS. */   /* Ian's dialed-in values, harvested 2026-07-13 from his live device -- STANDING RULE: before every ship, read his current dials and bake them here. His feel IS the default */   /* FEEL DIALS (Ian: "give me a bunch of settings to tweak, and I'll tell you which ones I want") -- live sliders in the experiments panel, saved per device. These are the numbers we kept re-shipping one at a time; now he turns them himself */
 let TUNE=Object.assign({},TUNE_DEFAULTS);
 try{const _ts=localStorage.getItem('hsl_tune');if(_ts)TUNE=Object.assign({},TUNE_DEFAULTS,JSON.parse(_ts));}catch(e){}
 let AUDIO_MUTED=false;try{AUDIO_MUTED=localStorage.getItem('hsl_muted')==='1';}catch(e){}
@@ -743,9 +743,10 @@ async function purchasePro(){
       const res=await P.purchasePackage({aPackage:pkg}),active=res&&res.customerInfo&&res.customerInfo.entitlements&&res.customerInfo.entitlements.active;setPro(!!(active&&active[RC_ENTITLEMENT]));if(isPro()){closePaywall();afterProChange('Pro unlocked — thank you!');}else{afterProChange();}}catch(e){/* user cancelled or store error -> stay free, paywall stays up */}return;}
   if(DEV_IAP_STUB){setPro(true);closePaywall();afterProChange('Pro unlocked (dev stub) — full game open.');return;}
   afterProChange('In-app purchases are available in the App Store build.');}   /* non-native (web/sim) with the stub off -> nothing to buy here */
-async function restorePro(){
-  if(rcReady()){try{const P=window.Capacitor.Plugins.Purchases,r=await P.restorePurchases(),ci=r&&r.customerInfo,active=ci&&ci.entitlements&&ci.entitlements.active;setPro(!!(active&&active[RC_ENTITLEMENT]));}catch(e){}closePaywall();afterProChange('Purchases restored.');return;}
-  if(DEV_IAP_STUB){purchasePro();return;}}
+async function restorePro(){let _rcErr=false;
+  if(rcReady()){try{const P=window.Capacitor.Plugins.Purchases,r=await P.restorePurchases(),ci=r&&r.customerInfo,active=ci&&ci.entitlements&&ci.entitlements.active;setPro(!!(active&&active[RC_ENTITLEMENT]));}catch(e){_rcErr=true;}if(isPro()){closePaywall();afterProChange('Purchases restored.');}else afterProChange(_rcErr?'Couldn’t reach the store — check your connection and try again.':'No previous purchase found on this Apple ID.');return;}
+  if(DEV_IAP_STUB){purchasePro();return;}
+  afterProChange('In-app purchases are available in the App Store build.');}
 function closePaywall(){const ov=document.getElementById('paywallOverlay');if(ov)ov.style.display='none';}
 function openPaywall(ctx){let ov=document.getElementById('paywallOverlay');
   if(!ov){ov=document.createElement('div');ov.id='paywallOverlay';ov.style.cssText='position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,8,18,.72);backdrop-filter:blur(4px);padding:24px';
@@ -838,8 +839,8 @@ function shotLitM(s){const A0=centers[s.from],B=centers[s.to];if(!A0||!B)return 
 function beingSubs(type,a,mir){return beingPieces(type,a,mir).map(p=>p.t);}   /* legacy 12-res view: the sub-triangles with ANY piece present */
 function beingAim(type,a,mir){const sh=beingShape(type),f=sh.fire||0;return rimAngle(facingFacet(a)+(mir?((12-f)%12):f));}   /* real fire direction: out a rim facet (30 deg resolution). mir mirrors the fire bend to the other shoulder on FLIP -- same handedness rule muzzleOff uses, so the cone/laser stay aligned with the eye/port instead of splitting apart when you flip (Ian). */
 function aimAngleOf(u,facing){if(facing!=null&&facing!==u.facing){const raw=aimAngle(facing);if(!EXP.triShapes)return raw;const f=beingShape(u.type).fire||0;return normAngle(raw+(u.hand==='L'?-1:1)*f*Math.PI/6);}if(u.aimA!=null&&(_draggingAim||EXP.freeAim)&&u.focusSource==='user')return u.aimA;const raw=u.faceAngle??aimAngle(u.facing);if(!EXP.triShapes)return raw;const f=beingShape(u.type).fire||0;return normAngle(raw+(u.hand==='L'?-1:1)*f*Math.PI/6);}   /* CONTINUOUS AIM / FREE AIM (Ian): analog facing -- direct user aim tracks finger exactly, while auto-aim includes class barrel bend */
-function renderExpPanel(){const host=document.getElementById('expBody');if(!host)return;host.innerHTML='';for(const[key,label,desc]of EXP_META){const row=document.createElement('button');row.type='button';row.className='btn ghost';row.style.cssText='display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;width:100%;margin:4px 0';row.innerHTML=`<span><b>${label}</b><br><span style="opacity:.6;font-size:12px">${desc}</span></span><span style="font-size:16px">${EXP[key]?'🟢':'⚪'}</span>`;row.addEventListener('click',()=>{EXP[key]=!EXP[key];saveExp();renderExpPanel();});host.appendChild(row);}
-  const hd=document.createElement('div');hd.style.cssText='margin:12px 0 4px;font:700 11px ui-sans-serif;color:#8fdcc0;letter-spacing:.5px';hd.textContent='🎛 FEEL DIALS — live, saved on this device';host.appendChild(hd);
+function renderExpPanel(){const host=document.getElementById('expBody');if(!host)return;host.innerHTML='';for(const[key,label,desc]of EXP_META){const row=document.createElement('button');row.type='button';row.className='btn ghost';row.style.cssText='display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;width:100%;margin:4px 0';row.innerHTML=`<span><b>${label}</b><br><span style="opacity:.6;font-size:12px">${desc}</span></span><span style="font-size:16px">${EXP[key]?'●':'○'}</span>`;row.addEventListener('click',()=>{EXP[key]=!EXP[key];saveExp();renderExpPanel();});host.appendChild(row);}
+  const hd=document.createElement('div');hd.style.cssText='margin:12px 0 4px;font:700 11px ui-sans-serif;color:#8fdcc0;letter-spacing:.5px';hd.textContent='FEEL DIALS — live, saved on this device';host.appendChild(hd);
   for(const[key,label,min,max,step,desc]of TUNE_META){const row=document.createElement('div');row.style.cssText='margin:7px 0';
     row.innerHTML=`<div style="display:flex;justify-content:space-between;font:600 12px ui-sans-serif;color:#dceaff"><span>${label}</span><span id="tv_${key}" style="color:#5ee0f0">${TUNE[key]}</span></div><input type="range" min="${min}" max="${max}" step="${step}" value="${TUNE[key]}" style="width:100%;accent-color:#22d3ee"><div style="opacity:.55;font-size:11px">${desc}</div>`;
     host.appendChild(row);const inp=row.querySelector('input');inp.addEventListener('input',()=>{TUNE[key]=Number(inp.value);const tv=document.getElementById('tv_'+key);if(tv)tv.textContent=TUNE[key];saveTune();if(key==='musicVol'&&typeof applyAudioVol==='function')applyAudioVol();});}
@@ -2111,8 +2112,8 @@ function setScreen(name){document.body.dataset.screen=name;if(typeof adaptCanvas
 function startFlow(step){setScreen('battle');if(mp.active&&!mp.isHost)return;openSheet(step);}   // joiners never see the wizard -- their battle streams from the host
 function openSheet(step){closeMpSheet();if(S&&S.over&&(!mp.active||mp.isHost))newGame();wizStep=step||1;document.body.classList.add('sheet-open');document.getElementById('setupSheet').classList.add('show');renderWizard();updatePhaseUI();}   /* sheets are EXCLUSIVE -- opening setup dismisses multiplayer (they used to stack on top of each other) */   // configuring after a finished battle starts from a fresh board -- otherwise the results screen lingers behind the sheet
 function closeSheet(){document.body.classList.remove('sheet-open');document.getElementById('setupSheet').classList.remove('show');updatePhaseUI();}
-function openMpSheet(){if(RELEASE_HIDE_MP)return;closeSheet();document.body.classList.add('mp-open');document.getElementById('mpSheet').classList.add('show');mpRtcGate();}   /* RELEASE_HIDE_MP kills every path into multiplayer (chip, Room nav, invite-link, reconnect) in one place for v1 */
-function mpRtcGate(){if(RTC_OK)return;const s=document.getElementById('mpSetup');if(s&&!s.dataset.rtcGated){s.dataset.rtcGated='1';s.innerHTML='<div class="mp-block" style="grid-column:1/-1"><b>⚠ Multiplayer needs a browser on this Mac</b><span>Apple leaves WebRTC out of Mac app web views, so rooms can\'t connect from inside this app. Same game, same rooms — open it in Safari or Chrome:</span><button class="btn" id="mpOpenWebBtn">OPEN '+WEB_PLAY_URL.replace('https://','')+'</button></div>';const b=document.getElementById('mpOpenWebBtn');if(b)b.addEventListener('click',()=>{location.href=WEB_PLAY_URL;});   /* top-level nav to an external host: Capacitor cancels it in-webview and opens the system browser (window.open('_blank') gets silently swallowed) */mpSetStatus('Host or join from the browser on this Mac — your friends on iPhone/iPad connect to the same rooms.');}}
+function openMpSheet(){if(RELEASE_HIDE_MP)return;if(!isPro()){openPaywall('mp');return;}closeSheet();document.body.classList.add('mp-open');document.getElementById('mpSheet').classList.add('show');mpRtcGate();}   /* RELEASE_HIDE_MP kills every path into multiplayer (chip, Room nav, invite-link, reconnect) in one place for v1 */
+function mpRtcGate(){if(RTC_OK)return;const s=document.getElementById('mpSetup');if(s&&!s.dataset.rtcGated){s.dataset.rtcGated='1';s.innerHTML='<div class="mp-block" style="grid-column:1/-1"><b>▲ Multiplayer needs a browser on this Mac</b><span>Apple leaves WebRTC out of Mac app web views, so rooms can\'t connect from inside this app. Same game, same rooms — open it in Safari or Chrome:</span><button class="btn" id="mpOpenWebBtn">OPEN '+WEB_PLAY_URL.replace('https://','')+'</button></div>';const b=document.getElementById('mpOpenWebBtn');if(b)b.addEventListener('click',()=>{location.href=WEB_PLAY_URL;});   /* top-level nav to an external host: Capacitor cancels it in-webview and opens the system browser (window.open('_blank') gets silently swallowed) */mpSetStatus('Host or join from the browser on this Mac — your friends on iPhone/iPad connect to the same rooms.');}}
 function closeMpSheet(){document.body.classList.remove('mp-open');document.getElementById('mpSheet').classList.remove('show');}
 function openChatPanel(){if(!mp.active){openMpSheet();return;}const p=document.getElementById('mpChatPanel');if(p)p.classList.add('show');const b=document.getElementById('chatBtn');if(b)b.classList.remove('has-unread');chatBadge(0);chatToastHide();}
 function closeChatPanel(){const p=document.getElementById('mpChatPanel');if(p)p.classList.remove('show');}
@@ -2208,7 +2209,7 @@ function renderWizard(){const st=WIZ[wizStep-1];if(!st)return;
     if(cfg.when&&!cfg.when())continue;   // TB-only toggles (turn style, activation cap) hide when not in turn-based
     const disabled=cfg.disabled&&cfg.disabled();
     if(key==='format'||key==='squad'){const wrap=document.createElement('div');wrap.className='wcards';wrap.dataset.group=key;
-      cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);const lk=proLocked(key,v);b.className='wcard';if(lk)b.style.opacity='.6';b.innerHTML=`<b>${l}${lk?' 🔒':''}</b><span>${lk?'Pro':(CARD_SUBS[v]||'')}</span>`;
+      cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);const lk=proLocked(key,v);b.className='wcard';if(lk)b.style.opacity='.6';b.innerHTML=`<b>${l}</b><span>${lk?'Pro':(CARD_SUBS[v]||'')}</span>`;
         b.addEventListener('click',()=>{if(proLocked(key,v)){openPaywall(key);return;}settings[key]=typeof v==='number'?v:String(v);if(key==='format')settings.players=(FORMATS[settings.format]||FORMATS['1v1']).np;applySetupChange(key==='format'||key==='squad');});wrap.appendChild(b);});
       body.appendChild(wrap);
       if(key==='squad'&&settings.squad==='custom'){const row=document.createElement('div');row.className='wrow';const lab=document.createElement('label');lab.textContent='Loadout';row.appendChild(lab);
@@ -2218,7 +2219,7 @@ function renderWizard(){const st=WIZ[wizStep-1];if(!st)return;
         row.appendChild(seg);body.appendChild(row);}}   /* CUSTOM squad picker: six slot buttons, tap to cycle a slot through the 5 classes; the dimmed board behind the sheet re-deploys live on every tap */
     else{const group=document.createElement('div');group.className='wrow'+(disabled?' disabled':'');const lab=document.createElement('label');lab.textContent=cfg.label;group.appendChild(lab);
       const seg=document.createElement('div');seg.className='seg'+(disabled?' disabled':'');seg.dataset.group=key;
-      cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);const lk=proLocked(key,v);b.textContent=l+(lk?' 🔒':'');if(lk)b.style.opacity='.6';
+      cfg.options.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.dataset.v=String(v);const lk=proLocked(key,v);b.textContent=l+(lk?' · PRO':'');if(lk)b.style.opacity='.6';
         b.disabled=!!disabled;if(!disabled)b.addEventListener('click',()=>{if(proLocked(key,v)){openPaywall(key);return;}settings[key]=typeof v==='number'?v:String(v);applySetupChange(key==='mode');});seg.appendChild(b);});
       group.appendChild(seg);(cfg.adv?advSink():body).appendChild(group);}}
   if(st.seats){const sr=document.createElement('div');sr.className='wrow';const lab=document.createElement('label');lab.textContent='Seats';sr.appendChild(lab);
@@ -2264,7 +2265,7 @@ function renderMpBanner(){const el=document.getElementById('mpBanner'),tx=docume
   if(!mp.active){el.classList.remove('show','ok');mp._bannerSeat=null;return;}
   const pres=mpSeatStatus();let seat=-1,st=null;
   if(pres)for(let t=0;t<pres.length;t++){if(t===mp.myTeam)continue;const p=pres[t];if(p&&(p.st==='recon'||p.st==='away')){seat=t;st=p;break;}}
-  if(seat>=0){const nm=COLORS[seat]?COLORS[seat].n:'Opponent';el.classList.remove('ok');el.classList.add('show');tx.textContent=`⚠ ${nm} disconnected — reconnecting${st.secs?' '+st.secs+'s':'…'}`;mp._bannerSeat=seat;clearTimeout(mp._bannerT);return;}
+  if(seat>=0){const nm=COLORS[seat]?COLORS[seat].n:'Opponent';el.classList.remove('ok');el.classList.add('show');tx.textContent=`▲ ${nm} disconnected — reconnecting${st.secs?' '+st.secs+'s':'…'}`;mp._bannerSeat=seat;clearTimeout(mp._bannerT);return;}
   if(mp._bannerSeat!=null&&mp._bannerSeat>=0&&pres){const s=mp._bannerSeat,p=pres[s],nm=COLORS[s]?COLORS[s].n:'Opponent';mp._bannerSeat=null;
     if(p&&(p.st==='live'||p.st==='you')){el.classList.add('ok','show');tx.textContent=`✓ ${nm} reconnected`;clearTimeout(mp._bannerT);mp._bannerT=setTimeout(()=>el.classList.remove('show','ok'),2600);}
     else if(p&&(p.st==='left'||p.st==='ai')){el.classList.remove('ok');el.classList.add('show');tx.textContent=`${nm} left — now AI`;clearTimeout(mp._bannerT);mp._bannerT=setTimeout(()=>el.classList.remove('show'),4200);}
@@ -2822,11 +2823,11 @@ function mpHostReceive(conn,msg){
     else if(action==='tbready'&&tb&&tb.sim&&tb.phase==='plan'&&isHumanTeam(msg.team)&&!tb.ready.has(msg.team)){if(Array.isArray(msg.plan))tb.plans[msg.team]=tbSanitizePlan(msg.plan,msg.team);tbSimReady(msg.team);}}   // SIM: host takes the peer's whole plan, then records the ready and resolves when all are in
   else if(msg.t==='chat'){chatReceive(msg.team,msg.text);mpSendAll(msg,conn);}
   else if(msg.t==='ping'){}}   // ping = pure liveness; the receive time was already noted
-function mpHost(){if(!RTC_OK){openMpSheet();return;}if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
+function mpHost(){if(!isPro()){openPaywall('mp');return;}if(!RTC_OK){openMpSheet();return;}if(typeof Peer==='undefined'){mpSetStatus('▲ network library failed to load (need internet).');return;}
   mpHostCode(Math.random().toString(36).slice(2,6).toUpperCase(),false);}
 const PEER_OPTS={host:'0.peerjs.com',port:443,secure:true,path:'/'};   // FORCE secure WSS to the broker -- inside the native app the page scheme isn't https:, so PeerJS would otherwise fall back to ws:// which iOS/macOS App Transport Security blocks ("couldn't reach the room server")
 function mpRoomId(code,ep){return 'clanes-'+code.toLowerCase()+(ep>0?'-e'+ep:'');}   // ROOM EPOCHS: the public PeerJS broker holds a dead room id essentially forever (verified: unclaimable 100s+ after a clean destroy), so a suspended-and-resumed host can never re-claim its original id. Instead the room lives at epoch N (clanes-code, clanes-code-e1, ...) and guests probe all epochs when (re)joining. Same 4-letter code for the humans.
-function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;mp.everHuman=new Set([0]);if(!rehost)_hostEpoch=0;if(rehost)mpSetStatus(`⚠ re-opening room <b>${code}</b>…`);
+function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;mp.everHuman=new Set([0]);if(!rehost)_hostEpoch=0;if(rehost)mpSetStatus(`▲ re-opening room <b>${code}</b>…`);
   mp.peer=new Peer(mpRoomId(code,_hostEpoch),PEER_OPTS);
   mp.peer.on('open',()=>{mp.roomCode=code;mp.hostOpen=true;mpSetStatus(`Hosting — code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b>. Up to ${settings.players-1} can join.${mpPublicHint(code)}`);mpShowRoom(true);
     if(rehost){chatSys(`Room ${code} re-opened — waiting for players to rejoin.`);return;}   // a REHOST (dead peer after a long suspend) keeps the current board/seats and just re-claims the room id
@@ -2840,9 +2841,9 @@ function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0
     conn.on('close',()=>mpDrop(conn));conn.on('error',()=>mpDrop(conn));});
   mp.peer.on('disconnected',()=>{try{mp.peer.reconnect();}catch(e){}});   // broker blip: re-attach quietly (live data channels don't need it, but rejoins do)
   mp.peer.on('error',e=>{const t=e&&e.type||'connection error';
-    if(t==='unavailable-id'){_hostEpoch=(_hostEpoch+1)%10;mpSetStatus(`⚠ room id busy — rotating to a fresh channel (${code})…`);return;}   // the broker won't give our old id back -> hop to the next epoch; the 5s healer retries with it and guests probe every epoch on rejoin
-    mpSetStatus(mp.hostOpen?('⚠ '+t):`⚠ couldn't reach the room server (${t}). Check your connection, then tap Host to try again.`);});}
-function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('⚠ network library failed to load (need internet).');return;}
+    if(t==='unavailable-id'){_hostEpoch=(_hostEpoch+1)%10;mpSetStatus(`▲ room id busy — rotating to a fresh channel (${code})…`);return;}   // the broker won't give our old id back -> hop to the next epoch; the 5s healer retries with it and guests probe every epoch on rejoin
+    mpSetStatus(mp.hostOpen?('▲ '+t):`▲ couldn't reach the room server (${t}). Check your connection, then tap Host to try again.`);});}
+function mpJoin(){if(!isPro()){openPaywall('mp');return;}if(typeof Peer==='undefined'){mpSetStatus('▲ network library failed to load (need internet).');return;}
   const code=(document.getElementById('mpCode').value||'').trim();if(!code){mpSetStatus('Enter a room code first.');return;}
   mpJoinCode(code,false);}
 function mpJoinCode(code,rejoin){if(!RTC_OK){openMpSheet();return;}const tries=rejoin?(mp._rejoinTries||0):0,rt0=rejoin?mp._rejoinT0:null;mpLeave(true,rejoin);mp.active=true;mp.isHost=false;mp.roomCode=code;mp._rejoinTries=tries;mp._rejoinT0=rt0;mp.lastRecv=performance.now();   // each (re)join attempt gets one full staleness window before the next retry can fire; the rejoin clock survives the reset like the try counter does
@@ -2855,20 +2856,20 @@ function mpJoinCode(code,rejoin){if(!RTC_OK){openMpSheet();return;}const tries=r
       if(msg.t==='assign'){mp.myTeam=msg.team;mp._rejoinTries=0;mp._rejoinT0=null;mp._reconActive=false;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>. Chat is in the top-right bubble.`);if(rejoin)chatSys('Reconnected.');else{closeMpSheet();closeSheet();mpFlashOk(`✓ Connected as ${COLORS[msg.team]?COLORS[msg.team].n:'player'}`);}setScreen('battle');}
       else if(msg.t==='state')mpApply(msg.snap);
       else if(msg.t==='chat')chatReceive(msg.team,msg.text);
-      else if(msg.t==='full'){mpSetStatus(rejoin?'⚠ seat not freed yet — retrying…':'Room is full.');}
+      else if(msg.t==='full'){mpSetStatus(rejoin?'▲ seat not freed yet — retrying…':'Room is full.');}
       else if(msg.t==='away'){mpSetStatus('Host switched apps — holding your seat, waiting for them to return…');chatSys('Host switched apps — waiting…');}});   // the host's pagehide heads-up: show WHY the room went quiet instead of a scary connection error
     conn.on('close',()=>{if(mp.conns[0]===conn)mpRejoin();});conn.on('error',()=>{if(mp.conns[0]===conn)mpRejoin();});}   // a dropped pipe is a REJOIN attempt, not an exit — the host reaps the old seat and hands it back
     setTimeout(()=>{if(!mp.conns.length&&mp.active&&!mp.isHost&&!rejoin)mpSetStatus('No room with that code answered.');},9000);});   // fresh joins get a clear verdict once every epoch probe has had time to fail
-  mp.peer.on('error',e=>{if(e&&e.type==='peer-unavailable')return;mpSetStatus('⚠ '+(e&&e.type||'error'));});}   // peer-unavailable is EXPECTED noise now: most epoch probes point at ids that don't exist
+  mp.peer.on('error',e=>{if(e&&e.type==='peer-unavailable')return;mpSetStatus('▲ '+(e&&e.type||'error'));});}   // peer-unavailable is EXPECTED noise now: most epoch probes point at ids that don't exist
 const MP_JOIN_STALE=6000,MP_HOST_STALE=9000;   // no host snapshot for 6s / no joiner ping for 9s = the link is dead, whatever conn.open claims
 function mpNoteRecv(conn){const t=performance.now();mp.lastRecv=t;if(conn)conn._lastRecv=t;}
 const MP_REJOIN_MAX_MS=120000;   // how long a guest keeps its seat warm while the host is away (backgrounded app, locked phone) before giving up. iOS suspends the host webview INSTANTLY on app-switch -- the old 3-try (~24s) cap booted every guest whenever the host so much as checked a text.
 function mpRejoin(){if(!mp.active||mp.isHost||mp._rejoining)return;const code=mp.roomCode;if(!code)return;
   const nowR=performance.now();if(!mp._rejoinT0)mp._rejoinT0=nowR;
   mp._rejoinTries=(mp._rejoinTries||0)+1;
-  if(nowR-mp._rejoinT0>MP_REJOIN_MAX_MS){chatSys('Host has been gone over 2 minutes — room left automatically.');mpLeave(true,true);newGame();mpSetStatus('⚠ Lost the host — the room was left automatically so local play isn\'t stuck. Host or join again any time.');return;}   // still time-boxed: a guest that never gives up would sit in a permanent mp.active zombie state that silently blocks newGame() and the tb local-resolution paths. 2 minutes of patience, then a clean exit.
+  if(nowR-mp._rejoinT0>MP_REJOIN_MAX_MS){chatSys('Host has been gone over 2 minutes — room left automatically.');mpLeave(true,true);newGame();mpSetStatus('▲ Lost the host — the room was left automatically so local play isn\'t stuck. Host or join again any time.');return;}   // still time-boxed: a guest that never gives up would sit in a permanent mp.active zombie state that silently blocks newGame() and the tb local-resolution paths. 2 minutes of patience, then a clean exit.
   const leftS=Math.max(0,Math.ceil((MP_REJOIN_MAX_MS-(nowR-mp._rejoinT0))/1000));
-  mpSetStatus(`⚠ host away — holding your seat in <b>${code}</b>, reconnecting… (${leftS}s before auto-leave)`);if(mp._rejoinTries===1)chatSys('Connection lost — the host may have switched apps. Holding your seat…');
+  mpSetStatus(`▲ host away — holding your seat in <b>${code}</b>, reconnecting… (${leftS}s before auto-leave)`);if(mp._rejoinTries===1)chatSys('Connection lost — the host may have switched apps. Holding your seat…');
   mp._reconActive=true;mp._rejoining=true;try{mpJoinCode(code,true);}finally{mp._rejoining=false;}}
 function mpResume(){if(!mp.active)return;if(!mp.isHost&&!(mp.conns[0]&&mp.conns[0].open))return;const t=performance.now();mp.lastRecv=t;mp.liveMs=0;for(const c of mp.conns)c._lastRecv=t;}   // waking from a lock/suspend: reset every liveness clock — a dead link re-trips detection within seconds, a live one just carries on. A guest with NO adopted pipe skips the reset: refreshing lastRecv there just postponed its own rejoin every time the app regained focus
 function pauseAllAudio(){try{const b=document.getElementById('bgm');if(b&&!b.paused)b.pause();}catch(e){}try{if(_actx&&_actx.state==='running')_actx.suspend();}catch(e){}}   // app backgrounded (Ian: "music continues to play even when I close the app") -- stop the loop + suspend the WebAudio graph so SFX/voice can't fire silently either
