@@ -592,3 +592,17 @@ Ian: *"let's merge this with the main branch because I like this and I think it'
 `liveArmor` graduates to **default ON but still panel-toggleable** (not added to `EXP_BAKED`) — the dials are live and toggling is the fastest way to A/B the feel. The `_lar1` one-time flip is retained so an existing stored panel actually picks the feature up, since `Object.assign` lets a stored value beat the default.
 
 Verified after merge, on the **root trio copy** rather than the source: clean load, live armour on by default, his dials present, 0 bare firing lines, tightest plate pair 18.8° vs the 15° floor, max stack 2, hex silhouette confirmed. 69/69 ring + 19/19 hex-geometry assertions. Fragile sweep clean (`PEER_OPTS` 2/2, host-only `updateSim` guard, one rAF per frame, chat whitelist, `DEV_IAP_STUB=false`, `RELEASE_HIDE_MP=false`, no falsy-zero dial reads). NOT built to sim, NOT on TestFlight.
+
+### Web build caught up to the trio (2026-07-19)
+
+Ian: *"When I say push, that means I want it to go to GitHub; I want it to go to TestFlight... When I say upload to TestFlight, I expect it to have already been pushed to GitHub and TestFlight and the web. All of that is the same to me."*
+
+**Ship = GitHub + TestFlight + web, always, as one action.** No more asking which one.
+
+`lanes.html` had been the deliberately-stale snapshot (2094 lines, ~800 behind, missing whole gameplay batches — the long-deferred "catch-up is its own task"). That debt is now paid: **`lanes.html` is a byte-for-byte copy of `app/www/index.html` plus exactly one line** — `isPro()` returns `true`, so the browser build keeps every format/squad/objective/mode/board open, which is its one intended divergence from the App Store trio.
+
+`PRO`/`PRO_GATES`/`initIAP` are deliberately **left in place rather than stripped**, so the next catch-up stays "copy the file, change one line" instead of a re-port. Safe because `initIAP` already guards on `rcReady()`, which requires `window.Capacitor.isNativePlatform()` — false in a browser, so no RevenueCat call is ever attempted on web.
+
+**Deploy topology, verified rather than assumed:** the `cascadelanes` remote is a full mirror of this repo and its Pages URL 404s. The live site is the **public `cascadeian` repo**, serving `lanes/index.html` at `iankainoa42.github.io/cascadeian/lanes/` — which `WEB_PLAY_URL` already points at. `peerjs.min.js` there is already identical, so only the one file needed replacing.
+
+Verified on the built web file before publishing: all 10 Pro gates unlocked, `rcReady()` false (no native IAP attempted), live armour on with his dials (plateHp 3 / sway 3 / inertia 28.5), 0 bare firing lines, MP entry points visible.
