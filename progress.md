@@ -1028,3 +1028,37 @@ New dial `tbMarchMax` (TB march reach, 2–12). `tbWarpStep` relabelled "TB grou
 — same lever, now paid in time rather than actions. The move log names the grounding at
 the moment of commitment ("marched 6 hexes (1 action) — grounded 2 turns"), since
 distance no longer shrinks the visible pool and would otherwise arrive as a surprise.
+
+## 2026-07-20 — Marches stopped one hex short: zone-of-control leaked into turn-based
+
+Ian: "The troops are still not making it to their spots. They stop one short. The
+highlight makes it, but the trooper itself with the shards does not."
+
+Not a rendering bug and not the plan cap (the previous fix). Turn-based movement had
+always resolved through `tbResolveMove`, whose loop checks adjacency and `canStand`
+and **never `zocBlocked`**. When the resolve became a live march through `stepUnit`,
+ZOC — a real-time rule — silently applied to turn-based for the first time. Because
+you plan routes *at* the enemy, the refused hex was almost always the LAST one, so
+troopers halted exactly one hex short while the planned destination still showed where
+they meant to go.
+
+It was also unfixable from the planning side: `extendPath` does check `zocBlocked` when
+you drag, but enemies MOVE during a simultaneous replay, so a route that was legal when
+drawn can be illegal by the time it walks.
+
+`stepUnit` now skips the ZOC test while `tbLive()`. Real-time is untouched. A physical
+block (`canStand` — someone is standing there) still stops the march, since that hex
+genuinely cannot be entered, but it now announces itself instead of quietly parking the
+trooper mid-route.
+
+Verified by driving `stepUnit` in isolation (no AI, no shooting, nothing else moving):
+with a known enemy parked adjacent to the destination, the TB march now walks the full
+5 hexes and arrives (was: stopped at hex 4 of 5, `state:'blocked'`). The same scenario
+with `tbLive()` false still blocks at one short — real-time ZOC intact. With a body ON
+the destination the march still halts one short and reports "blocked — it stops short
+of its mark."
+
+Note for future debugging: every earlier probe showed marches arriving correctly,
+because a clean solo march has no ZOC in play. The bug only appears when the
+destination is adjacent to a *known* enemy — i.e. exactly how the mode is actually
+played, and never in a synthetic route across empty ground.
