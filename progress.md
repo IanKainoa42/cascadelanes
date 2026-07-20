@@ -1112,3 +1112,23 @@ uniform at 1260ms, and **222 of 228 motion samples land on exactly 1.043 px/20ms
 speed change. Pace stays on the `tbMarchMul` dial.
 
 Built and installed to ianPad.
+
+## 2026-07-20 — The per-step hex pulse is gone
+
+Ian: "There's an animation when you take a step that lights up the hex you're stepping
+on, and I think that's unnecessary."
+
+Removed from BOTH per-step movers: `stepUnit` (real-time and the turn-based march) and
+`tbResolveMove` (seq orders, the AI, the MP host-apply path). Killing only the first
+would have left the flash alive in every mode except the one he was looking at.
+
+It fired once per hex per trooper, so a squad marching six hexes threw ~18 ring flashes
+across the board — the movement read as strobing rather than travelling, and the new
+constant-speed glide already shows where everyone is going. Every other `fx` pulse
+stays: impacts, warps, deploys, wall breaks, pickups, raid tokens. This was the one that
+fired constantly and carried no information the glide didn't.
+
+Verified: a 6-hex march now emits 0 fx pulses (was 6) and still arrives, while a single
+`damageUnit` still emits 1 — the informative effects survive.
+
+Built and installed to ianPad.
