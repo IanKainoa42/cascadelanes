@@ -1085,3 +1085,30 @@ at our values and are his to turn.
 Built Debug and installed to **ianPad** (iPad Air 11-inch M3, iPadOS 27.0) via
 devicectl, signed "Apple Development: Created via API". Launched. This is a direct
 device install, NOT TestFlight — TestFlight still has build 89-era code.
+
+## 2026-07-20 — The replay march is one continuous glide, not hex hops
+
+Ian: "instead of it being jumpy and hoppy, it should be a smooth glide ... one speed."
+
+Three things were making a march read as a series of little jumps, all of them real-time
+rules leaking into the replay:
+
+1. **Per-hex ease-out.** `unitRenderPos` eased each step with `1-(1-t)^3`. That is right
+   for one real-time step (it lands and settles), but chaining it decelerates INTO every
+   hex and accelerates out — six hexes = six hops. The turn-based march now interpolates
+   LINEARLY; real-time keeps the ease.
+2. **Sprint burst.** `stepUnit` re-flags the first two steps of any player order as an
+   evasive dash (`base*.72`), so a march started fast and then slowed. Suppressed while
+   `tbLive()`.
+3. **Slow last leg.** `if(taken>=3) stepMs*=1.35` — a real-time cost for over-extending a
+   single order — made a long march visibly change gear partway through. Also suppressed
+   in the replay.
+
+Equal-duration linear segments join into one constant-velocity travel along the path.
+
+Verified by sampling `unitRenderPos` every 20ms across a 6-hex march: step durations
+uniform at 1260ms, and **222 of 228 motion samples land on exactly 1.043 px/20ms**
+(p05 = p95 = median). The six outliers are the sampler straddling a step boundary, not a
+speed change. Pace stays on the `tbMarchMul` dial.
+
+Built and installed to ianPad.
