@@ -1132,3 +1132,41 @@ Verified: a 6-hex march now emits 0 fx pulses (was 6) and still arrives, while a
 `damageUnit` still emits 1 — the informative effects survive.
 
 Built and installed to ianPad.
+
+## 2026-07-20 — Wall pushes register on their own; contact is the cone, not a radius
+
+**Push bug.** Ian: "Wall pushes do not register unless you make a move right after it."
+
+`tryPushWall` refuses while `u.sprinting` or `u.moveCooldown>0` — fair in real time,
+meaningless inside a turn. The PROVISIONAL push (planning applies acts to the local board
+so the next action reads the new state) itself sets `moveCooldown = tempo*1.5` = 3375ms,
+and **`tbRestore` does not restore `moveCooldown`**, so that value survived the rewind.
+At resolve the trooper was still "recovering" from a push it had not actually made yet,
+and the real push was silently refused. `tbSimResolve` only zeroed `moveCooldown` inside
+its `if(route)` branch — so planning a move on top happened to clear it, which is exactly
+why the bug presented as "it only works if you move after."
+
+Now cleared for every planned trooper before any act is applied. Verified: push-only
+resolves (wall moves, trooper takes its hex), push+move also resolves.
+
+Root cause worth remembering: provisional planning state leaking past the rewind.
+`tbSnapshot`/`tbRestore` carry hex/facing/order/stun/warp-lock but NOT the real-time
+cooldown fields, so anything the provisional apply writes there is permanent.
+
+**Contact rule.** Ian: "it should not matter if you're in weapon range of any enemy; it
+should depend on whether that trooper is looking at that enemy, such as when an enemy
+trips over the line-of-sight cone."
+
+`rtInContact` was a flat 3-hex RADIUS ignoring facing, so a trooper counted as in contact
+with someone stood behind its back — and paid the contact move-reach penalty for it. It
+now uses `coverageInfo`, the same cone+range+LOS test the shooting code uses. Distance and
+known checks stay first as cheap early-outs (this runs from the status line and
+`rtMoveRange`).
+
+Verified across all six bearings at equal distance with the trooper facing one way: only
+the enemy actually in the cone registers contact (reach 3 -> 2); the other five do not.
+
+Note this is a REAL-TIME reach rule (`rtMoveRange`); in turn-based it changes the
+"· in contact" readout only, since `tbMoveRange` is separate.
+
+Built and installed to ianPad.
