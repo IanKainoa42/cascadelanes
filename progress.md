@@ -1170,3 +1170,42 @@ Note this is a REAL-TIME reach rule (`rtMoveRange`); in turn-based it changes th
 "· in contact" readout only, since `tbMoveRange` is separate.
 
 Built and installed to ianPad.
+
+## 2026-07-20 — Neutral zone: kick the trooper who crowds you
+
+Ian: "there should be a perk for when somebody runs up on you ... whoever encroaches on the
+other can be clicked, and it will kick them five hexes away, stun them ... like a neutral
+zone infraction."
+
+Every trooper projects a neutral zone (`nzZone`, default 1 hex). Whoever STEPS INTO it
+commits the infraction and can be kicked back out by the trooper they crowded. The rule is
+about who CROSSED, never who is nearer — his case: A crosses the whole map and stops two
+hexes off B (legal, nobody encroached); B then steps forward into the zone, and B is the
+offender despite A doing all the travelling. So the flag is written by the MOVER against
+whoever it closed on, at the moment the gap is crossed.
+
+Decisions (his): the kick is **free** — it is a penalty, not a down — and the flag persists
+**until the offender leaves the zone or gets kicked**.
+
+- Only self-propelled movement offends. Being shoved, crushed, knocked back or respawned
+  into a zone is not a choice, so it never flags. Hooked into the three real movers:
+  `stepUnit`, `tbResolveMove`, and the teleport warp.
+- `nzSweep()` runs after any movement, because the victim walking away clears the offence
+  just as surely as the offender retreating.
+- Kick shoves straight back down the line of the infraction; walls, edges and bodies stop
+  the slide early, so where you let someone crowd you matters as much as whether you answer.
+- `stunUnit` already speaks both dialects: a ms timer in real time, one lost turn in TB.
+- Turn-based and teleport only. Not callable mid-replay — you answer between snaps.
+- MP: routed host-authoritative (`nzkick` input, re-validated on the host), per the invariant.
+- Board marks it: an amber OUTLINE on flagged encroachers plus chevrons pointing the way
+  they'll be thrown. No fill, no glow; intensity breathes over ~1s.
+
+Dials: `nzZone` (1), `nzKick` (5), `nzStunMs` (1200, real-time only — any value >0 costs a
+whole turn in TB).
+
+Verified: (1) his exact scenario — after A steps in, B can kick A and A cannot kick B;
+(2) at 2 hexes nobody can kick; (3) on open ground the kick travels the full 5, stuns, and
+clears the flag; (4) against a board edge it travels 1 and still stuns — the slide is
+correctly terrain-limited; (5) both turn-based (1 lost turn) and teleport (1200ms).
+
+Built and installed to ianPad.
