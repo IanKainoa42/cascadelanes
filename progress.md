@@ -576,3 +576,19 @@ Ring v2 drew each plate as an **annular wedge** — a circular-arc segment. That
 - **Verified against the shipped hex, not against my own math**: `hexRadiusAt` is asserted to reproduce all 12 of `subRimPt`'s rim points exactly (corners at R, edge midpoints at R·cos30), so the plates can never drift from the hex the board actually draws. 19/19 in a dedicated geometry harness, plus every wedge vertex proven to lie exactly on the 0.52/0.98 hex outline.
 - **Cheaper, not more expensive**: DRAW 0.85ms → **0.70ms** (fewer path ops than an `arc()`-based wedge), SIM 0.89ms.
 - Same treatment applied to the glass shatter fragments, so a breaking plate is a hex shard too.
+
+### MERGED TO MAIN — live armor rings are core (2026-07-19)
+
+Ian: *"let's merge this with the main branch because I like this and I think it's here to stay. The settings that I have in the browser, let's use those as the defaults."*
+
+`exp/live-armor-ring` merged with `--no-ff` (8 commits preserved), then the **trio synced** — `index.html` and `cascade-lanes.html` are byte-identical to `app/www/index.html` again (md5 `4598dfef…`). `lanes.html` deliberately untouched at 2094 lines; it remains the stale web snapshot and catching it up is still its own task.
+
+**Dials harvested from his live browser session, not guessed** (standing feel-dials rule). His ring feel differs sharply from my placeholders: sway **10°→3°** and faster (3.2s→**1.9s**), ripple **1.1→0.7**, a much looser ring (plateEase **14→5**) with a far harder movement whip (inertia **9→28.5**), quicker to react (snap 250→**190**) but pinned longer once hit (stall 180→**210**), and **3-hit plates rather than 4** — he walked back my "four times harder" reading once he felt it. He also retuned the bullet arc in the same pass: **joltMs 65→205, floatMs 470→60**, so rounds now leave slow and *accelerate* instead of cracking out and floating.
+
+**One harvested setting deliberately NOT baked:** `perfHud` was on in his session, but it is the developer frame-time overlay (SIM/DRAW/fps painted on the board), not a gameplay setting — shipping it default-on would put a debug HUD in front of players. Flagged to him rather than silently taken.
+
+`hsl_bodypat` / `hsl_shardpat` were **null** in this origin, so `BODY_ART` / `SHARD_ART` were left completely alone — his hand-drawn silhouettes live on his device and must never be overwritten with a blank harvest.
+
+`liveArmor` graduates to **default ON but still panel-toggleable** (not added to `EXP_BAKED`) — the dials are live and toggling is the fastest way to A/B the feel. The `_lar1` one-time flip is retained so an existing stored panel actually picks the feature up, since `Object.assign` lets a stored value beat the default.
+
+Verified after merge, on the **root trio copy** rather than the source: clean load, live armour on by default, his dials present, 0 bare firing lines, tightest plate pair 18.8° vs the 15° floor, max stack 2, hex silhouette confirmed. 69/69 ring + 19/19 hex-geometry assertions. Fragile sweep clean (`PEER_OPTS` 2/2, host-only `updateSim` guard, one rAF per frame, chat whitelist, `DEV_IAP_STUB=false`, `RELEASE_HIDE_MP=false`, no falsy-zero dial reads). NOT built to sim, NOT on TestFlight.
