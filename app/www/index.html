@@ -1739,6 +1739,17 @@ function maybeEvade(ui){const u=units[ui];if(!u||!u.alive||u.horde)return;const 
 function losHex(u){if(!u||u.animTo==null||u.hex!==u.animTo||u.animFrom==null)return u?u.hex:-1;
   const t=Math.min(1,(performance.now()-u.animT0)/(u.animDur||1));if(t>=1)return u.hex;
   const e=1-Math.pow(1-t,3);return e<0.5?u.animFrom:u.hex;}   /* combat perception: mid-step, a trooper is seen (and sees) from wherever its body visually is -- the logical hex commits at step START for occupancy, which let enemies shoot you at an exposed destination while you were still behind the corner */
+/* Where your locked-in orders will take you, held on the board while you wait for the other commander. Sparse OUTLINE only, in
+   your own team colour at low alpha -- per the standing visual rule this is a quiet annotation, not a second squad: no fill, no
+   glow, and a dashed lead line so a ghost is never mistaken for a live trooper. */
+function drawPlanGhosts(){if(!S||rt.phase!=='turns'||!tb||tb.phase!=='plan')return;
+  for(let i=0;i<units.length;i++){const u=units[i],g=u&&u.tbGhost;if(!g||!u.alive||!tbMineView(u))continue;
+    const to=centers[g.hex],from=unitRenderPos(u);if(!to||!from)continue;
+    if(g.hex===u.hex)continue;   /* a plan that ends where it started (a shot, a sight lane) has nothing to point at */
+    ctx.save();ctx.strokeStyle=hexA(COLORS[u.team].c,.5);ctx.lineWidth=1.4;
+    ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();for(let k=0;k<6;k++){const px=to.x+HEXR*.52*HEX_COS[k],py=to.y+HEXR*.52*HEX_SIN[k];k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.stroke();
+    ctx.restore();}}
 function unitRenderPos(u){
   if(u.glidePath&&u.glidePath.length>1){const gt=Math.min(1,(performance.now()-(u.glideT0||0))/(u.glideDur||1));if(gt<1){const segs=u.glidePath.length-1,e=gt*(2-gt)/* easeOutQuad */,p=e*segs,i=Math.min(segs-1,Math.floor(p)),f=p-i,a=centers[u.glidePath[i]],b=centers[u.glidePath[i+1]];if(a&&b)return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};}}   /* TELEPORT GLIDE (Ian 2026-07-16): a teleport move is now a fast VISIBLE dash along the drawn path -- interpolate through every waypoint over glideDur (one quick march) instead of blinking. Falls through to centers[u.hex] (=dest) once the glide finishes. */
   if(u.animTo==null)return centers[u.hex];const t=Math.min(1,(performance.now()-u.animT0)/(u.animDur||1));if(t>=1)return centers[u.hex];const a=centers[u.animFrom],b=centers[u.animTo];if(!a||!b)return centers[u.hex];const e=1-Math.pow(1-t,3);return{x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e};}   // ease-out glide between hex centers over the move-cooldown window -- steps used to teleport, which read as choppy
@@ -2140,7 +2151,7 @@ function tbSnapshot(){return{units:units.map(u=>({hex:u.hex,facing:u.facing,face
 function tbRestore(s){if(!s)return;s.units.forEach((a,i)=>{const u=units[i];if(!u)return;u.hex=a.hex;u.facing=a.facing;u.faceAngle=a.faceAngle;u.focus=a.focus;u.focusSource=a.focusSource;u.ow=a.ow?a.ow.slice():null;u.order=a.order?a.order.slice():[];u.alive=a.alive;u.hp=a.hp;u.tbMovedTurn=!!a.tbMovedTurn;u.stunMs=a.stunMs||0;u.tbStunTurns=a.tbStunTurns||0;u.tbStunnedThisTurn=!!a.tbStunnedThisTurn;u.animFrom=null;u.animTo=null;});cells.forEach((c,i)=>{const a=s.cells[i];if(!a)return;c.wall=!!a[0];c.wtype=0;c.dmg=a[2]||0;c.hard=false;});if(s.flag&&flag){flag.hex=s.flag.hex;flag.carrier=s.flag.carrier;flag.captured=s.flag.captured;}if(s.raid&&raid){raid.tokens=s.raid.tokens.map(tk=>({home:tk.home,hex:tk.hex,carrier:tk.carrier}));raid.banked=s.raid.banked.map(a=>a.slice());}if(s.pickups)pickups=s.pickups.map(pk=>({hex:pk.hex,kind:pk.kind}));tbThreatDirty=true;}   // provisional/undo snapshots preserve one-turn stun state as well as board position
 function tbSimBeginPlanning(){if(!tb)return;if(tb.resolveTimer){clearTimeout(tb.resolveTimer);tb.resolveTimer=null;}
   tb.picking=null;tb.phase='plan';tb.round=(tb.round||0)+1;tb.clockMs=0;tb.ready=new Set();tb.plans={};tb.resolveQ=null;tb.log=[];
-  units.forEach(u=>{u.tbMovedTurn=false;u.reacted=false;if(u.alive){u.tbPlan={acts:[],sight:null};u.order=[];tbRefreshUnitActions(u);}});
+  units.forEach(u=>{u.tbMovedTurn=false;u.reacted=false;u.tbGhost=null;if(u.alive){u.tbPlan={acts:[],sight:null};u.order=[];tbRefreshUnitActions(u);}});   /* ghosts belong to the round that planned them -- clear on every fresh planning phase (covers dead units and unreadied seats too) */
   tb.snap=tbSnapshot();                                                              // round-start truth to rewind each provisional planner back to
   for(let t=0;t<S.players;t++)if(aliveUnits(t).length&&S.ai[t]&&(!mp.active||mp.isHost)){tb.plans[t]=tbSimAIPlan(t);tb.ready.add(t);}   // AI plans instantly (records acts, board untouched) and readies
   const local=tbLocalSeats().filter(t=>!tb.ready.has(t));tb.seat=local.length?local[0]:(tbSimSeats()[0]??0);tb.actsLeft=tbTeamActionCap(tb.seat);tbResetTurnLog(tb.seat);S.current=tb.seat;{const ordered=tbOrderedUnits(tb.seat);S.sel=ordered.find(i=>tbUnitCanAct(units[i]))??ordered[0]??null;}
@@ -2175,6 +2186,7 @@ function tbSimPlan(ui,act){const u=units[ui];if(!tb||tb.phase!=='plan'||!tbCanCo
   tbApplyProvisional(ui,act);
   const desc=act.t==='move'?`planned march ${act.path.length-1} hex${act.path.length-1===1?'':'es'}`:act.t==='shoot'?`planned fire on ${COLORS[units[act.target].team].n} ${WEAP[units[act.target].type].label}`:'planned wall shove';tbLogAction(u,desc,1);
   tbUpdateIntel();lastEvent=`${COLORS[u.team].n} ${WEAP[u.type].label} plans ${act.t}${(u.tbAp||0)?` — ${u.tbAp} action${u.tbAp===1?'':'s'} left`:' — done'}.`;
+  if(tbMaybeEnd()){refreshReach();renderStatus();draw();return;}   /* AUTO-READY IN SIMULTANEOUS (Ian: "auto ready doesnt work in turn based"). It worked in sequential and only there: every order function starts with `if(tbSimul())return tbSimPlan(...)`, so in simultaneous EVERY action routes through here -- and this path called tbSimAdvance, which only hops the selection to the next trooper and never asks whether the turn is over. tbMaybeEnd (the thing that actually auto-readies) was therefore unreachable in simultaneous play. It also settles the pool-vs-AP mismatch below: tbMaybeEnd tests tbSeatCanAct, which checks the shared team pool as well as personal AP. */
   tbSimAdvance();refreshReach();renderStatus();draw();}
 function tbSimPlanSight(ui,dirs){const u=units[ui];if(!tb||tb.phase!=='plan'||!tbCanCommand(u)||!u.alive)return;   // free: sight costs no action, doesn't consume the trooper
   (u.tbPlan||(u.tbPlan={acts:[],sight:null})).sight=dirs&&dirs.length?dirs.slice():null;
@@ -2187,16 +2199,41 @@ function tbSanitizePlan(plan,team){if(!Array.isArray(plan))return[];const out=[]
     else if(a.t==='push'&&Number.isInteger(a.hex)&&a.hex>=0&&a.hex<cells.length)acts.push({t:'push',hex:a.hex});}
   const sight=Array.isArray(pu.sight)?pu.sight.filter(d=>Number.isInteger(d)&&d>=0&&d<12).slice(0,3):null;out.push({ui:pu.ui,acts,sight:(sight&&sight.length)?sight:null});}return out;}   // host trusts nothing from the wire: clamp every index into range
 function tbCanSetSight(u){if(tbIsStunned(u))return false;if(tbSimul())return tbCanCommand(u);return !!(tb&&u&&u.alive&&isHumanTeam(u.team)&&isMyTeam(u.team));}   // a stunned trooper cannot move, fire, or reset sight until its lost turn clears
+const TB_REWIND_MS=420;   /* long enough to read as "they walked back", short enough not to sit through */
+/* SMOOTH THE REWIND (Ian: "the rewind to where we moved from is kind of confusing"). Pressing READY used to TELEPORT your squad
+   back to round-start and leave the board looking exactly as it did before you planned anything -- no motion to explain it and no
+   trace of the orders you just gave, so it read as "my plan was cancelled" rather than "my plan is locked in". Two changes, both
+   about legibility, neither touching what actually resolves:
+     1. They RETRACE their steps. The provisional route is replayed in reverse through the existing teleport-glide interpolator,
+        so you see them walk back rather than blink back.
+     2. They leave a GHOST at the planned destination (u.tbGhost), so while you wait for the other commander your orders are still
+        visibly on the board -- the question "where did my move go?" answers itself. */
+function tbRewind(seat){if(!tb||!tb.snap)return;
+  /* ONLY SHOW THE REWIND IF YOU ARE ACTUALLY GOING TO WAIT. With a single human seat (solo vs AI -- the common case) READY resolves
+     the round in the same instant, so retracing the squad back to the start only to march it forward again a frame later is pure
+     noise: plan, walk, walk back, walk forward. That double-take IS most of what reads as confusing. When nobody else has to ready,
+     restore silently and let the resolve be the only motion on screen. */
+  const willWait=tbSimSeats().some(t=>t!==seat&&!tb.ready.has(t));
+  const marks=willWait?[]:null;
+  if(willWait)for(let i=0;i<units.length;i++){const u=units[i];if(!u||!u.alive||u.team!==seat)continue;const pl=u.tbPlan;if(!pl||!(pl.acts||[]).length)continue;marks.push({i,hex:u.hex,face:u.faceAngle});}
+  tbRestore(tb.snap);   /* the authoritative rewind is unchanged -- everything below is presentation only */
+  if(!willWait)return;
+  const now=performance.now();
+  for(const m of marks){const u=units[m.i];if(!u||!u.alive)continue;
+    if(m.hex!==u.hex){const route=[u.hex];for(const a of (u.tbPlan.acts||[]))if(a.t==='move'&&a.path)for(let k=1;k<a.path.length;k++)route.push(a.path[k]);
+      const retrace=(route.length>1&&route[route.length-1]===m.hex)?route.slice().reverse():[m.hex,u.hex];   /* fall back to a straight ease-back if the planned route didn't actually end where the provisional walk stopped (a path can be truncated by a cap, a blocked hex or zone-of-control) */
+      u.glidePath=retrace;u.glideT0=now;u.glideDur=TB_REWIND_MS;}
+    u.tbGhost={hex:m.hex,face:m.face};}}
 function tbSimReady(forceTeam){if(!tb||!tb.sim||tb.phase!=='plan')return;
-  if(forceTeam==null&&mp.active&&!mp.isHost){mpSendInput({action:'tbready',plan:tbSerializePlan(mp.myTeam)});tb.ready.add(mp.myTeam);if(tb.snap)tbRestore(tb.snap);lastEvent='✓ You are ready — waiting on the other commander.';renderStatus();draw();return;}   // guest: hand the whole plan to the host, rewind own board, sit in the confirmed "ready" state
+  if(forceTeam==null&&mp.active&&!mp.isHost){mpSendInput({action:'tbready',plan:tbSerializePlan(mp.myTeam)});tb.ready.add(mp.myTeam);tbRewind(mp.myTeam);lastEvent='Ready — your orders are locked in (shown as outlines). Waiting on the other commander.';renderStatus();draw();return;}   // guest: hand the whole plan to the host, rewind own board, sit in the confirmed "ready" state
   const seat=forceTeam!=null?forceTeam:tb.seat;
-  if(forceTeam==null){tb.plans[seat]=tbSerializePlan(seat);if(tb.snap)tbRestore(tb.snap);}   // local seat: capture the plan, then rewind the provisional board so the next planner / the resolve starts clean
+  if(forceTeam==null){tb.plans[seat]=tbSerializePlan(seat);tbRewind(seat);}   // local seat: capture the plan, then rewind the provisional board so the next planner / the resolve starts clean -- tbRewind does the same restore, with a retrace + ghosts so the snap-back is legible
   tb.ready.add(seat);
   const local=tbLocalSeats().filter(t=>!tb.ready.has(t));
   if(forceTeam==null&&local.length){tb.seat=local[0];tb.clockMs=0;tb.actsLeft=tbTeamActionCap(tb.seat);tbResetTurnLog(tb.seat);S.current=tb.seat;{const ordered=tbOrderedUnits(tb.seat);S.sel=ordered.find(i=>tbUnitCanAct(units[i]))??ordered[0]??null;}tbUpdateIntel();if(isMyTeam(tb.seat))playTurnTone();lastEvent=`${COLORS[seat].n} ready ✓ — pass to ${COLORS[tb.seat].n}: plan, then READY.`;refreshReach();renderStatus();draw();return;}   // hotseat: next local commander plans
   if(tbSimSeats().every(t=>tb.ready.has(t))&&(!mp.active||mp.isHost))tbSimResolve();
   else{lastEvent=`${COLORS[seat].n} ready ✓ — waiting on the other commander${mp.active?' (online)':''}.`;renderStatus();draw();}}
-function tbSimResolve(){if(!tb||tb.phase==='resolve')return;tb.phase='resolve';tb.picking=null;tb.clockMs=0;S.sel=null;
+function tbSimResolve(){if(!tb||tb.phase==='resolve')return;tb.phase='resolve';tb.picking=null;tb.clockMs=0;S.sel=null;units.forEach(u=>{u.tbGhost=null;});   /* the ghosts were "here is what you ordered" -- once the orders actually start executing the real troopers say it, and a ghost left standing next to a moving trooper reads as a second unit */
   if(tb.snap)tbRestore(tb.snap);                                                     // everyone plays from round-start truth
   const planned=[];for(const t in tb.plans)for(const pu of (tb.plans[t]||[])){const u=units[pu.ui];if(!u||!u.alive)continue;
     if(pu.sight&&pu.sight.length){u.ow=pu.sight.slice();u.facing=pu.sight[0];u.faceAngle=aimAngle(pu.sight[0]);setUnitFocus(u,tbSightHex(u,pu.sight[0]));u.focusSource='user';}else u.ow=null;   // apply all planned sight up front so overwatch is live while movers cross
@@ -2912,6 +2949,7 @@ function drawWorld(){const vis=visibleHexSet();_lastVis=vis;_selLaneSet=new Set(
     if(S.sel!=null&&units[S.sel]){const su=units[S.sel];if(su.alive&&tbCanCommand(su)&&tbUnitCanAct(su)&&tbCanShoot(su))for(const t of tbTargets(S.sel)){const e=units[t.i],c=unitRenderPos(e);ctx.save();ctx.strokeStyle='rgba(255,120,120,.95)';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(c.x,c.y,HEXR*.8,0,7);ctx.stroke();ctx.setLineDash([]);const oc=tbOutcome(S.sel,t.i,t.info,false),lbl=oc?(oc.bite===2?oc.label+' ×2':oc.label):Math.round(t.info.chance*100)+'%';   /* DETERMINISTIC MODE SHOWS THE OUTCOME, NOT THE ODDS. A percentage is the language of a die roll; there is no die here any more. CORE = this shot kills, PLATE/BODY = what it breaks, DEFLECT = it will do nothing. This label is the entire reason the mode is worth making deterministic -- you read the board and know, instead of hovering and hoping. */
         ctx.font='bold 11px ui-sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(3,6,12,.9)';ctx.strokeText(lbl,c.x,c.y-HEXR*1.02);ctx.fillStyle=oc?(oc.kill?'#8ef05e':oc.bite===0?'#7d8899':'#ffd7d7'):'#ffd7d7';ctx.fillText(lbl,c.x,c.y-HEXR*1.02);ctx.textAlign='left';ctx.restore();}}}   /* green = it kills, grey = it does nothing, pale red = it chews armour. Three states, readable at a glance, no reading required. */   // sealed lanes render as thin cone outlines (red = enemy) with a ⊙ over each watcher; shootable enemies ring up with live odds
   drawCohesionLinks(vis);
+  drawPlanGhosts();
   if(S){for(let i=0;i<units.length;i++){const u=units[i];if(u.alive&&tbMineView(u))drawOrderAndFocus(u,i===S.sel);}}
   if(S){ctx.save();ctx.fillStyle='rgba(6,10,22,.62)';ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<cells.length;i++){if(vis.has(i))continue;const c=centers[i];for(let k=0;k<6;k++){const px=c.x+(HEXR-3)*HEX_COS[k],py=c.y+(HEXR-3)*HEX_SIN[k];k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}ctx.fill();ctx.stroke();ctx.restore();}   // fog overlay batched into a single draw path and exactly inset (HEXR-3)
   if(S&&S.sel!=null&&units[S.sel]&&units[S.sel].alive){const su=units[S.sel],sc=centers[su.hex],pf=pivotPoint?dirFromVector(pivotPoint.x-sc.x, pivotPoint.y-sc.y):su.facing;drawPeekEdges(su,pf);}   // partial peek wedges render after fog, so angled line-of-sight can light half-hex pieces without turning the whole tile visible. The nearest hex is skipped by sightWedges, preserving corner sneak-ups.
