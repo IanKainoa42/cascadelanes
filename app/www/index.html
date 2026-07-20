@@ -1234,12 +1234,12 @@ function drawPlateFx(){if(!plateFx.length&&!coreKillFx.length)return;const now=p
     ctx.globalAlpha=1;ctx.restore();}
   if(!plateFx.length)return;ctx.save();ctx.lineJoin='round';
   for(const p of plateFx){const u=units[p.vi];if(!u)continue;const age=now-p.t0,c=unitRenderPos(u);
-    if(p.ring){const pr=Math.min(1,age/720),inv=1-pr,R0=HEXR*.95*.52,R1=HEXR*.95*.98;   /* SHATTER LIKE GLASS: the plate breaks into a few angular splinters along its own arc, each riding outward on its own speed and tumbling slightly, so you watch the piece come apart in the gap it leaves behind rather than a puff covering it up */
+    if(p.ring){const pr=Math.min(1,age/720),inv=1-pr,RB=HEXR*.95;   /* SHATTER LIKE GLASS: the plate breaks into a few angular splinters along its own arc, each riding outward on its own speed and tumbling slightly, so you watch the piece come apart in the gap it leaves behind rather than a puff covering it up */
       ctx.globalAlpha=age<90?.98:Math.max(0,.9*inv);
       ctx.fillStyle=age<90?'#ffffff':p.col||'#cfe6ff';ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
       for(const g of p.frags){const fly=pr*pr*HEXR*.55*g.v,a0=p.ang+g.o+g.sp*pr*.22,dx=Math.cos(p.ang)*fly,dy=Math.sin(p.ang)*fly;
         ctx.save();ctx.translate(c.x+dx,c.y+dy);ctx.rotate(g.dr*pr);
-        ctx.beginPath();ringWedgeInto(ctx,a0,R0+fly*.12,R1+fly*.12);ctx.fill();ctx.stroke();ctx.restore();}
+        const so=fly*.12/RB;ctx.beginPath();ringWedgeInto(ctx,a0,.52+so,.98+so,RB);ctx.fill();ctx.stroke();ctx.restore();}
       continue;}
     const f=facingFacet(u.faceAngle??aimAngle(u.facing)),oo=u.hand==='L'?(11-p.rel)%12:p.rel,t=((f+oo)%12+12)%12,pr=age/560,R=HEXR*.95*(1+pr*.75),scatterA=(t*30)*Math.PI/180,sx=c.x+Math.cos(scatterA)*HEXR*.45*pr,sy=c.y+Math.sin(scatterA)*HEXR*.45*pr;   /* legacy (non-ring) shard-armour break, unchanged */
     ctx.globalAlpha=age<120?.95:Math.max(0,.85*(1-(age-120)/440));ctx.fillStyle=age<120?'#ffffff':'#ff5060';ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.2;
@@ -2645,11 +2645,11 @@ function drawTriBeing(col,type,a,dim,mir,al,ring){const LIVE=!!ring&&liveArmorOn
   for(const pc of ps){const t=pc.t;if(pc.outer&&pc.inner){const p0=subRimPt(R,t),p1=subRimPt(R,(t+1)%12);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.closePath();ctx.fill();ctx.stroke();}
     else{ctx.beginPath();shardPieceInto(ctx,o0,t,R,pc.inner);ctx.fill();ctx.stroke();}}
   if(LIVE&&ring.pa){   /* THE BEARING v2: plates are no longer a rigid wheel -- each one is drawn at its OWN angle (ring.pa[k]), which is what lets the ripple travel around it and lets the plates crowd together against a wall. Arbitrary angles mean the hex sub-triangle grid no longer fits, so a plate is an annular wedge; the inner body silhouette below is untouched. */
-    const mx=ringMaxHp(),hpA=ring.hp||[],r0=R*.52,r1=R*.98;
+    const mx=ringMaxHp(),hpA=ring.hp||[],r0=.52,r1=.98;   /* SCALES of the hex radius now, not absolute radii */
     ctx.strokeStyle='rgba(226,233,245,.26)';ctx.lineWidth=.9;
-    for(let k=0;k<12;k++){if((hpA[k]|0)>0)continue;ctx.beginPath();ringWedgeInto(ctx,ring.pa[k],r0,r1);ctx.stroke();}   /* destroyed = the sparse outline of the hole it left, so the gap stays readable without adding light */
+    for(let k=0;k<12;k++){if((hpA[k]|0)>0)continue;ctx.beginPath();ringWedgeInto(ctx,ring.pa[k],r0,r1,R);ctx.stroke();}   /* destroyed = the sparse outline of the hole it left, so the gap stays readable without adding light */
     ctx.strokeStyle=dark;ctx.lineWidth=1.5;
-    for(let k=0;k<12;k++){const hp=hpA[k]|0;if(hp<=0)continue;ctx.beginPath();ringWedgeInto(ctx,ring.pa[k],r0,r1);
+    for(let k=0;k<12;k++){const hp=hpA[k]|0;if(hp<=0)continue;ctx.beginPath();ringWedgeInto(ctx,ring.pa[k],r0,r1,R);
       ctx.globalAlpha=(dim?.42:1)*(.3+.7*(hp/mx));ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=dim?.42:1;ctx.stroke();}   /* PLATE WEAR: fill fades as a plate is chewed down while the outline holds full strength, so a nearly-broken plate reads as a hollowing shell and you can see which arc is about to open */
     }
   ctx.fillStyle='rgba(2,8,14,.28)';ctx.beginPath();ctx.arc(0,0,R*.14,0,7);ctx.fill();   // hub so the fan reads as one being, not loose triangles
@@ -2765,9 +2765,18 @@ function drawCohesionLinks(vis){if(!S)return;ctx.save();
   if(inSetup&&!setupOk){for(let i=0;i<units.length;i++){const u=units[i];if(!u.alive||!isMyTeam(u.team)||deploymentZoneHas(u.team,u.hex))continue;const cu=unitRenderPos(u);hexPath(cu.x,cu.y,HEXR-2);ctx.strokeStyle=`rgba(255,60,60,${.5+.4*Math.sin(performance.now()/180)})`;ctx.lineWidth=2.5;ctx.stroke();}}
   ctx.restore();}
 function shardIdxOf(a){return ((Math.floor((a*180/Math.PI+90)/30)%12)+12)%12;}   /* which of the 12 sub-triangles contains this world angle */
-function ringWedgeInto(P,a,r0,r1){const h=RING_HALFW*.94;   /* one armour plate as an annular wedge centred on its own angle. .94 leaves a hairline between neighbours so a crowded ring still reads as separate plates rather than one solid band. */
-  P.moveTo(Math.cos(a-h)*r0,Math.sin(a-h)*r0);P.lineTo(Math.cos(a-h)*r1,Math.sin(a-h)*r1);
-  P.arc(0,0,r1,a-h,a+h);P.lineTo(Math.cos(a+h)*r0,Math.sin(a+h)*r0);P.arc(0,0,r0,a+h,a-h,true);P.closePath();}
+/* THE PLATES ARE PIECES OF A HEXAGON, NOT OF A CIRCLE. Drawing them as annular wedges (the first cut of ring v2) quietly threw away the game's whole silhouette -- Ian: "that's the whole point of the game". So instead of clipping a circle to a hex, the wedge is built ON the hex: its outer and inner edges sample the true hex radius at each angle, and any hex CORNER falling inside the wedge is inserted as an explicit vertex so the bend stays sharp instead of being chorded away. A plate spanning a corner therefore visibly folds, exactly like a shard cut out of the hex it stands on.
+   r(theta) for a corner-up hexagon of circumradius R: fold the angle into one 60deg sector, then R*cos(30)/cos(offset-from-edge-midpoint) -- R at a corner, R*cos(30) at an edge midpoint. */
+function hexRadiusAt(a,R){const s=((a+Math.PI/2)%(Math.PI/3)+Math.PI/3)%(Math.PI/3)-Math.PI/6;return R*0.8660254/Math.cos(s);}
+function ringWedgeInto(P,a,s0,s1,R){const h=RING_HALFW*.94;   /* .94 leaves a hairline between neighbours so a crowded ring still reads as separate plates rather than one solid band */
+  const angs=[-h,h];
+  const kc=Math.round((a+Math.PI/2)/(Math.PI/3));
+  for(let k=kc-1;k<=kc+1;k++){const d=sgnDelta(-Math.PI/2+k*(Math.PI/3),a);if(Math.abs(d)<h-1e-6)angs.push(d);}   /* keep hex corners sharp */
+  angs.sort((x,y)=>x-y);
+  for(let i=0;i<angs.length;i++){const t=a+angs[i],r=hexRadiusAt(t,R)*s1;
+    const x=Math.cos(t)*r,y=Math.sin(t)*r;if(i===0)P.moveTo(x,y);else P.lineTo(x,y);}
+  for(let i=angs.length-1;i>=0;i--){const t=a+angs[i],r=hexRadiusAt(t,R)*s0;P.lineTo(Math.cos(t)*r,Math.sin(t)*r);}
+  P.closePath();}
 function shardPieceInto(P,c,t,R,inner){const p1=subRimPt(R,t),p2=subRimPt(R,t+1),q1={x:p1.x*.5,y:p1.y*.5},q2={x:p2.x*.5,y:p2.y*.5};   /* 24-SHARD resolution (Ian): every sub-triangle splits at half radius into an INNER piece (part of a mini hexagon at the hex's heart) and an OUTER ring piece. P is anything with a path API (ctx or Path2D) */
   if(inner){P.moveTo(c.x,c.y);P.lineTo(c.x+q1.x,c.y+q1.y);P.lineTo(c.x+q2.x,c.y+q2.y);}else{P.moveTo(c.x+q1.x,c.y+q1.y);P.lineTo(c.x+p1.x,c.y+p1.y);P.lineTo(c.x+p2.x,c.y+p2.y);P.lineTo(c.x+q2.x,c.y+q2.y);}P.closePath();}
 function shardPiecePath(c,t,R,inner){shardPieceInto(ctx,c,t,R,inner);}
