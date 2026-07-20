@@ -856,46 +856,76 @@ function ringLeft(u){const r=ringOf(u);if(!r||!r.hp)return 0;let n=0;for(let k=0
 function ringJolt(u){const r=ringOf(u);if(r)r.stall=Math.max(r.stall,(TUNE.ringStall??0));}
 function sgnDelta(a,b){let d=normAngle(a)-normAngle(b);while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;}   /* SIGNED shortest angle a-b; angleDelta() is absolute and cannot express which way to swing */
 /* EXPOSURE: a wall at your back is already cover, so the plates have no reason to guard it. Returns the widest contiguous arc of rim facets that ISN'T backed by a wall -- the side that actually needs plating. */
-function ringExposure(u){const hex=u.hex,blocked=[];let nb=0;
-  for(let f=0;f<RING_N;f++){const b=facetWallBlocked(hex,f);blocked.push(b);if(b)nb++;}
-  if(nb<=0||nb>=RING_N)return{center:0,span:Math.PI*2,full:true};   /* open ground (or fully boxed in): plates sit evenly, nothing to bunch away from */
-  let bs=0,bl=0;
-  for(let s=0;s<RING_N;s++){if(!blocked[s]||blocked[(s+RING_N-1)%RING_N])continue;   /* only count from the first facet of a run */
-    let len=0;while(len<RING_N&&blocked[(s+len)%RING_N])len++;
-    if(len>bl){bl=len;bs=s;}}
-  if(!bl)return{center:0,span:Math.PI*2,full:true};
-  /* MEASURE THE WALL, NOT THE OPENING. Taking the largest contiguous OPEN run (the first version of this) was a live one-shot-kill bug: scattered walls fragment the open side into several runs, the plates all pile into the biggest one, and any genuinely shootable direction sitting in a smaller run is left completely bare -- a guaranteed core kill from that angle. Deriving the exposed arc as the COMPLEMENT of the wall means every open facet is always inside it. Worst case the plates also cover a little wall, which costs nothing. */
-  const span=Math.max(Math.PI/2,Math.PI*2-bl*RING_HALFW*2);   /* floor the arc so a nearly-boxed-in trooper does not stack all 12 plates onto a single point */
-  return{center:normAngle(rimAngle(bs)+(bl-1)*RING_HALFW+Math.PI),span,full:false};}   /* centre points directly away from the wall */
-/* Where plate k should sit, given a base bearing. Layers 2 + 3. */
-function ringPlateTarget(u,k,base){const ex=ringExposure(u);
-  const nominal=base+k*(Math.PI*2/RING_N);
-  const seat=ex.full?nominal:normAngle(ex.center+sgnDelta(nominal,ex.center)*(ex.span/(Math.PI*2)));   /* COAGULATION: squeeze the whole arrangement (holes included) into the exposed arc. Narrower arc = tighter packing = plates overlap and double up on the side that is actually taking fire. */
+/* WHERE THE PLATES WANT TO BE: wherever a bolt can actually ARRIVE from. Ian: "it should pretty much just avoid walls because walls are covered everywhere else."
+   Earlier versions tried to describe the safe side as ONE arc (centre + span). That is wrong the moment the openings are not contiguous -- a HALLWAY has walls down both sides and is open front AND back, and any single-arc model has to pick one and spread over the other wall. Ian: "when you're in a hallway, there should be half blocking the back and half blocking the front instead of facing a wall."
+   So there is no arc. Each rim facet just gets a WEIGHT -- 1 if a shot can come through it, near-zero if a wall already covers it -- and the plates are laid out evenly in that weighted space. Openings therefore attract plates in proportion to how much of them there is, and disjoint openings simply get their own clump. A hallway self-organises into two groups; a corner nook packs everything into the one mouth; open ground is uniform because every weight is 1.
+   COVERAGE IS GUARANTEED for a full ring: total weight <= RING_N, so plate spacing in weight space is <= 1 = exactly one facet's width, which means no open facet can ever fall between two plates. Holes only ever come from DESTROYED plates, never from the layout. */
+/* MAX STACKING (Ian: "there should be a limit to how much they can slide over each other... you should never be able to cover more than half a shard. It should just lock in place and then cover the next best thing").
+   Plates may overlap by at most HALF a shard, i.e. never closer than RING_HALFW apart, so 12 plates always occupy at least RING_N*RING_HALFW = 180deg no matter how tight the cover is. A trooper wedged in a corner therefore CANNOT pile all twelve into the one doorway -- the cluster fills the opening two-deep, locks, and the surplus wraps outward around it onto the next-best directions. */
+const RING_MIN_FACETS=Math.ceil(RING_N/2);   /* 12 plates, at most 2 per 30deg facet -> at least 6 facets of layout */
+/* WHERE THE PLATES SIT is a separate question from WHETHER YOU CAN BE CORED, and conflating the two is what made this hard.
+   LAYOUT (here) is simple and does exactly what Ian asked: plates avoid walls, because "walls are covered everywhere else". A single adjacent wall hex is enough -- no line-of-sight probing, no minimum slab thickness.
+   COVERAGE (see ringPlateAt) then guarantees that abandoning a direction can never hand out a free kill: a bolt that somehow arrives from a wall-flagged bearing is met by the nearest plate instead of finding open core. Earlier attempts tried to make the LAYOUT itself provably safe -- either by demanding a 3-facet wall slab or by tracing the bullet's own rule through the whole 30deg cone -- and both were correct-but-useless: they drove coagulation to 0% of troopers, i.e. the feature silently never fired, including inside a hand-built corridor. Splitting the two concerns gets the look Ian wants AND zero free kills. */
+let _ringMapMemo=new Map(),_ringMapGen=-1;
+function ringOpenMap(u){const hex=u.hex,gen=_wallGen;
+  if(gen!==_ringMapGen){_ringMapMemo.clear();_ringMapGen=gen;}   /* HARD state only (hex + walls), so this is safe to memoise per CLAUDE.md; soft state never enters the key */
+  const hit=_ringMapMemo.get(hex);if(hit)return hit;
+  const openList=[];
+  for(let f=0;f<RING_N;f++)if(!facetWallBlocked(hex,f))openList.push(f);
+  let out;
+  if(openList.length>=RING_N||openList.length===0)out={openList,nOpen:openList.length,full:openList.length>=RING_N};
+  else{const nOpen=openList.length;
+    if(nOpen<RING_MIN_FACETS){   /* the opening is too tight to hold the whole ring at legal spacing: GROW outward from every opening at once, nearest facets first, so each cluster bulges symmetrically around its own doorway instead of the whole ring lumping into one */
+      const dist=[];
+      for(let f=0;f<RING_N;f++){let d=RING_N;for(const o of openList){const raw=Math.abs(f-o),cyc=Math.min(raw,RING_N-raw);if(cyc<d)d=cyc;}dist.push(d);}
+      const order=[];for(let f=0;f<RING_N;f++)order.push(f);
+      order.sort((x,y)=>dist[x]-dist[y]||x-y);
+      out={openList:order.slice(0,RING_MIN_FACETS).sort((x,y)=>x-y),nOpen,full:false};}
+    else out={openList,nOpen,full:false};}
+  _ringMapMemo.set(hex,out);return out;}
+/* Lay the plates out across the chosen facets. Walls get no plate while there is anywhere better to be -- an earlier pass gave walls a tiny non-zero weight as a safety margin, but a thin band still occupies real ANGLE: a plate that landed in it got smeared across the whole wall, and because the spacing is deterministic the same two plates were wasted every single frame. Indexing straight into a facet list removes the failure mode instead of making it rare.
+   COVERAGE IS GUARANTEED for a full ring: 12 plates over at most 12 facets means spacing is never wider than one facet, so no listed facet can fall between two plates. Holes come only from DESTROYED plates, never from the layout. */
+function ringSeat(u,k,base,map){const m=map||ringOpenMap(u);
+  const n=m.openList.length;
+  if(m.full||!n)return base+k*(Math.PI*2/RING_N);   /* open ground (or fully boxed in): plain even spacing */
+  let t=(base/(Math.PI*2))+k/RING_N;t-=Math.floor(t);   /* this plate's share of the way around, with the bearing rotation folded in */
+  const x=t*n,i=Math.min(n-1,Math.floor(x)),frac=x-i;
+  return normAngle(rimAngle(m.openList[i])-RING_HALFW+frac*RING_HALFW*2);}
+/* Kept as a summary for callers/tests that just want "how boxed in is this trooper" -- the layout itself no longer thinks in arcs. */
+function ringExposure(u){const m=ringOpenMap(u);return{full:m.full,nOpen:m.nOpen,span:m.full?Math.PI*2:m.nOpen*RING_HALFW*2};}
+/* Where plate k should sit. Layers 2 + 3. */
+function ringPlateTarget(u,k,base,map){const m=map||ringOpenMap(u),seat=ringSeat(u,k,base,m);
   const amp=((TUNE.ringSway??0))*Math.PI/180,slow=.55+.45*Math.sin(_ringPhase*.31);   /* the OUTER sine of the sine-within-a-sine: it breathes the ripple's depth up and down */
-  return seat+amp*slow*Math.sin(_ringPhase+k*((TUNE.ringRipple??1.1)));}   /* the INNER sine, offset by plate index so the wave TRAVELS around the ring instead of every plate bobbing together */
+  const spacing=(m.full?RING_N:m.openList.length)*2*RING_HALFW/RING_N;
+  const travel=Math.max(0,Math.min(1,(spacing-RING_HALFW)/RING_HALFW));   /* HOW MUCH THE WAVE MAY TRAVEL, given how tightly the plates are already packed. A travelling wave pulls neighbours toward each other, which could squeeze them past the half-shard floor the layout just guaranteed; measured at 14.8deg before this. As packing tightens the ripple degenerates smoothly from a travelling wave into a COMMON-MODE sway -- every plate moving as one, so spacing is preserved exactly and the ring still looks alive when it is crammed into a doorway. */
+  return seat+amp*slow*Math.sin(_ringPhase+k*((TUNE.ringRipple??1.1))*travel);}   /* the INNER sine, offset by plate index so the wave TRAVELS around the ring instead of every plate bobbing together */
 /* GAP-FLEEING: pick the base bearing that puts the nearest HOLE as far as possible from the incoming fire. Candidates are tried nearest-first so a tie never causes a pointless swing. */
 function ringBestRest(u,T){const r=ringOf(u);let holes=[];
   for(let k=0;k<RING_N;k++)if((r.hp[k]|0)<=0)holes.push(k);
   if(!holes.length)return r.rest;   /* no holes to hide: a full ring is covered from every angle, so turning would be theatre */
-  let best=r.rest,bestScore=-1;
+  let best=r.rest,bestScore=-1;const map=ringOpenMap(u);
   for(let i=0;i<=RING_N;i++)for(const dir of (i?[-1,1]:[0])){const cand=normAngle(r.rest+dir*i*RING_HALFW);
     let worst=Math.PI;
-    for(const k of holes)worst=Math.min(worst,angleDelta(ringPlateTarget(u,k,cand),T));
+    for(const k of holes)worst=Math.min(worst,angleDelta(ringPlateTarget(u,k,cand,map),T));
     if(worst>bestScore+1e-6){bestScore=worst;best=cand;}}
   return best;}
 function ringOf(u){if(!u||u.horde||!WEAP[u.type])return null;
   if(!u.ring){const a0=Math.random()*Math.PI*2;u.ring={a:a0,rest:a0,va:0,hp:null,pa:null,stall:0,snap:0,th:-1,lastFace:null,lastHex:null,lastMove:null};}
   const r=u.ring;if(!r.hp){const h=ringMaxHp();r.hp=Array.from({length:RING_N},()=>h);}
-  if(!r.pa){r.pa=[];for(let k=0;k<RING_N;k++)r.pa[k]=ringPlateTarget(u,k,r.a);}
+  if(!r.pa){r.pa=[];const m=ringOpenMap(u);for(let k=0;k<RING_N;k++)r.pa[k]=ringPlateTarget(u,k,r.a,m);}
   return r;}
 /* Which intact plate is standing in the way of a ray arriving along worldAngle. Overlapping plates (a coagulated ring) resolve to the one facing the ray most directly, so a stacked side really is layered armour: the ray eats the outermost plate first. -1 = a hole, the ray goes through to the body. */
 /* HOW WIDE A PLATE ACTUALLY IS, for collision. Nominal seats are 30deg apart, so a naive +-15deg makes the seams into PINHOLES the moment the ripple pushes two neighbours apart -- a full 12-plate ring would then let a bolt through and core you on the first shot. A plate is physically a bit wider than its seat: half the worst-case neighbour separation, which is 30deg plus how far the travelling wave can pull adjacent plates apart. Compression only ever pushes plates CLOSER, so it is always safe. Capped at 1.8x so a destroyed plate always leaves a genuine hole -- at extreme Ring sway the cap does allow brief pinholes, which is a fair reading of a ring thrashing that hard. */
 function ringCoverHalf(){const amp=(TUNE.ringSway??0)*Math.PI/180,dif=Math.abs(2*amp*Math.sin((TUNE.ringRipple??1.1)/2));
   return Math.min(RING_HALFW+dif/2,RING_HALFW*1.8)+1e-6;}
 function ringPlateAt(u,worldAngle){const r=ringOf(u);if(!r||!r.pa)return -1;
-  let best=-1,bestD=ringCoverHalf();
-  for(let k=0;k<RING_N;k++){if((r.hp[k]|0)<=0)continue;const d=angleDelta(r.pa[k],worldAngle);if(d<=bestD){bestD=d;best=k;}}
-  return best;}
+  let best=-1,bestD=ringCoverHalf(),near=-1,nearD=1e9;
+  for(let k=0;k<RING_N;k++){if((r.hp[k]|0)<=0)continue;const d=angleDelta(r.pa[k],worldAngle);
+    if(d<=bestD){bestD=d;best=k;}
+    if(d<nearD){nearD=d;near=k;}}
+  if(best>=0||near<0)return best;
+  /* NO FREE KILLS THROUGH A WALL. The layout deliberately leaves wall-facing bearings unplated -- the wall is the armour there. But facetWallBlocked is a 30deg-resolution answer to a line-of-sight question, so a shooter a few hexes out can occasionally find a lane that arrives on an abandoned bearing; measured against the game's own rayBlocked, that was ~1.5% of all real firing lines resolving as an instant core kill, which reads as a bug rather than a flank. If the bearing is one we abandoned to a wall, the nearest surviving plate takes the hit instead. Real gaps -- the ones left by DESTROYED plates -- are unaffected and still core you, because those bearings are not wall-flagged. */
+  return facetWallBlocked(u.hex,facingFacet(worldAngle))?near:-1;}
 function ringCovers(u,worldAngle){return ringPlateAt(u,worldAngle)>=0;}
 function updateRing(u,dt){if(!liveArmorOn())return;const r=ringOf(u);if(!r||!u.alive)return;
   const face=u.faceAngle??aimAngle(u.facing);
@@ -921,8 +951,14 @@ function updateRing(u,dt){if(!liveArmorOn())return;const r=ringOf(u);if(!r||!u.a
   const cap=((TUNE.ringSpin??240))*Math.PI/180;if(r.va>cap)r.va=cap;else if(r.va<-cap)r.va=-cap;   /* "a moderate rate" -- the same turn-rate cap a flanker can still out-run */
   r.a=normAngle(r.a+r.va*sec);
   /* --- settle each plate onto its own target (layers 2 + 3 ride on top of the base) --- */
-  const ease=Math.min(1,sec*((TUNE.ringPlateEase??14)));
-  for(let k=0;k<RING_N;k++)r.pa[k]=normAngle(r.pa[k]+sgnDelta(ringPlateTarget(u,k,r.a),r.pa[k])*ease);}
+  const ease=Math.min(1,sec*((TUNE.ringPlateEase??14))),map=ringOpenMap(u);   /* build the wall map ONCE per unit per tick, not once per plate */
+  for(let k=0;k<RING_N;k++)r.pa[k]=normAngle(r.pa[k]+sgnDelta(ringPlateTarget(u,k,r.a,map),r.pa[k])*ease);
+  /* HARD half-shard floor on the SETTLED angles, not just on the targets. The seats and the ripple already respect it, but plates ease toward their targets at a finite rate, so a trooper stepping into a hex with a different wall layout can briefly squeeze two neighbours past the limit while they slew (measured 13.4deg mid-transition). One relaxation pass pushes any too-close pair apart and makes "never more than half a shard" true frame by frame instead of only at rest. */
+  const ord=r._ord||(r._ord=[]);ord.length=0;for(let k=0;k<RING_N;k++)ord.push(k);
+  ord.sort((x,y)=>r.pa[x]-r.pa[y]);
+  for(let i=0;i<RING_N;i++){const a=ord[i],b=ord[(i+1)%RING_N];
+    let gap=sgnDelta(r.pa[b],r.pa[a]);if(gap<0)gap+=Math.PI*2;
+    if(gap<RING_HALFW){const push=(RING_HALFW-gap)*.5;r.pa[a]=normAngle(r.pa[a]-push);r.pa[b]=normAngle(r.pa[b]+push);}}}
 function ringTick(dt){if(!liveArmorOn())return;_ringPhase+=(dt/1000)*(Math.PI*2)/Math.max(.15,(TUNE.ringSwayS??3.2));for(const u of units)if(u&&u.alive)updateRing(u,dt);}   /* ONE global phase advance for the whole board: every ring rides the same wave, per Ian's "they all are synched" */
 function beamHexes(A,ra,rl,fromHex,hand){const stepN=Math.max(2,Math.ceil(rl/(HEXR*.8))),seen=new Set(),out=[];let cut=rl,k=0;   /* THE one beam walk (graze, armor pattern and paint all consume it, so rule and visual can never disagree). SEAM RULE (Ian): a corner-line beam rides the boundary between two rows and washes ONE flank by handedness -- righty sprays the LEFT row, lefty the RIGHT ("more advantage getting around the corner"). nearestHex used to fp-tie-break the vertex to a random-feeling side; now a forbidden-flank sample HOPS across the seam to the hand's side */
   const ca=Math.cos(ra),sa=Math.sin(ra),sn=(hand==='L')?1:-1;
@@ -1190,23 +1226,32 @@ function activeCamera(){return _camNow||viewCamera();}   // the camera currently
 let booms=[],_boomed=new Set(),hitFx=[],plateFx=[],_lastVis=null,mortarCharges=[];
 const MORTAR_CHARGE_MS=900,MORTAR_CORE_DMG=6,MORTAR_SPLASH_DMG=1;   /* MORTAR = charge-then-burst (Ian, cascade-style): the shell lands, the hex glows + blinks for MORTAR_CHARGE_MS, THEN bursts -- MORTAR_CORE_DMG to whoever's on the burst hex, MORTAR_SPLASH_DMG to each hex outward. Not an instant splash. */
 function drawPlateFx(){if(!plateFx.length&&!coreKillFx.length)return;const now=performance.now();
-  plateFx=plateFx.filter(p=>now-p.t0<560);coreKillFx=coreKillFx.filter(p=>now-p.t0<700);
-  if(coreKillFx.length){ctx.save();
-    for(const p of coreKillFx){const age=now-p.t0,pr=age/700,inv=1-pr,ang=(p.facet*30)*Math.PI/180,rx=Math.cos(ang),ry=Math.sin(ang);
-      ctx.globalAlpha=inv;ctx.strokeStyle=p.cored?'#ffffff':p.col;ctx.lineWidth=p.cored?4.2*inv:2.5*inv;
-      ctx.beginPath();ctx.moveTo(p.x-rx*HEXR*.8,p.y-ry*HEXR*.8);ctx.lineTo(p.x+rx*HEXR*(p.cored?2.4:1.4)*pr,p.y+ry*HEXR*(p.cored?2.4:1.4)*pr);ctx.stroke();
-      if(p.cored){ctx.fillStyle='#00e5ff';ctx.shadowColor='#00e5ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(p.x+rx*HEXR*pr*1.8,p.y+ry*HEXR*pr*1.8,3*inv,0,7);ctx.fill();ctx.shadowBlur=0;}}
+  plateFx=plateFx.filter(p=>now-p.t0<(p.ring?720:560));coreKillFx=coreKillFx.filter(p=>now-p.t0<700);
+  if(coreKillFx.length){ctx.save();ctx.lineCap='round';   /* QUIETER IMPACT (Ian: "de-noise the effect so it's less noisy when enemies are hit"). Only a CORE KILL earns a real mark now -- a short bright entry streak. Ordinary plate hits used to draw the same streak on every single round, which is what buried the armour underneath. The old cyan shadowBlur bead is gone: it was a shadowBlur inside a per-shot loop, exactly the trap CLAUDE.md calls out. */
+    for(const p of coreKillFx){if(!p.cored)continue;const age=now-p.t0,pr=age/700,inv=1-pr,ang=(p.facet*30)*Math.PI/180,rx=Math.cos(ang),ry=Math.sin(ang);
+      ctx.globalAlpha=inv*.95;ctx.strokeStyle='#ffffff';ctx.lineWidth=3.4*inv;
+      ctx.beginPath();ctx.moveTo(p.x-rx*HEXR*.7,p.y-ry*HEXR*.7);ctx.lineTo(p.x+rx*HEXR*1.9*pr,p.y+ry*HEXR*1.9*pr);ctx.stroke();}
     ctx.globalAlpha=1;ctx.restore();}
-  if(!plateFx.length)return;ctx.save();   /* ARMOR SHATTER (Ian: "make the shattering more apparent"): each broken plate flashes WHITE, then blows outward as a fading RED shard riding the trooper -- you see exactly WHICH piece just died */
-  for(const p of plateFx){const u=units[p.vi];if(!u)continue;const age=now-p.t0,c=unitRenderPos(u),f=facingFacet(u.faceAngle??aimAngle(u.facing)),oo=u.hand==='L'?(11-p.rel)%12:p.rel,t=((f+oo)%12+12)%12,pr=age/560,R=HEXR*.95*(1+pr*.75),scatterA=(t*30)*Math.PI/180,sx=c.x+Math.cos(scatterA)*HEXR*.45*pr,sy=c.y+Math.sin(scatterA)*HEXR*.45*pr;
+  if(!plateFx.length)return;ctx.save();ctx.lineJoin='round';
+  for(const p of plateFx){const u=units[p.vi];if(!u)continue;const age=now-p.t0,c=unitRenderPos(u);
+    if(p.ring){const pr=Math.min(1,age/720),inv=1-pr,R0=HEXR*.95*.52,R1=HEXR*.95*.98;   /* SHATTER LIKE GLASS: the plate breaks into a few angular splinters along its own arc, each riding outward on its own speed and tumbling slightly, so you watch the piece come apart in the gap it leaves behind rather than a puff covering it up */
+      ctx.globalAlpha=age<90?.98:Math.max(0,.9*inv);
+      ctx.fillStyle=age<90?'#ffffff':p.col||'#cfe6ff';ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
+      for(const g of p.frags){const fly=pr*pr*HEXR*.55*g.v,a0=p.ang+g.o+g.sp*pr*.22,dx=Math.cos(p.ang)*fly,dy=Math.sin(p.ang)*fly;
+        ctx.save();ctx.translate(c.x+dx,c.y+dy);ctx.rotate(g.dr*pr);
+        ctx.beginPath();ringWedgeInto(ctx,a0,R0+fly*.12,R1+fly*.12);ctx.fill();ctx.stroke();ctx.restore();}
+      continue;}
+    const f=facingFacet(u.faceAngle??aimAngle(u.facing)),oo=u.hand==='L'?(11-p.rel)%12:p.rel,t=((f+oo)%12+12)%12,pr=age/560,R=HEXR*.95*(1+pr*.75),scatterA=(t*30)*Math.PI/180,sx=c.x+Math.cos(scatterA)*HEXR*.45*pr,sy=c.y+Math.sin(scatterA)*HEXR*.45*pr;   /* legacy (non-ring) shard-armour break, unchanged */
     ctx.globalAlpha=age<120?.95:Math.max(0,.85*(1-(age-120)/440));ctx.fillStyle=age<120?'#ffffff':'#ff5060';ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.2;
     ctx.beginPath();shardPieceInto(ctx,{x:sx,y:sy},t,R,p.inner);ctx.fill();ctx.stroke();}
   ctx.globalAlpha=1;ctx.restore();}
 function boom(k){const c=centers[k];if(c)booms.push({x:c.x,y:c.y,t:performance.now(),seed:(k%7)+1});}
 function drawHitFx(){const now=performance.now();hitFx=hitFx.filter(m=>now-m.t<900);
   for(const m of hitFx){const pr=(now-m.t)/900,inv=1-pr;ctx.globalAlpha=inv;
-    if(m.hit){ctx.strokeStyle=m.col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(m.x,m.y,HEXR*(.3+pr*.9),0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(m.x,m.y,3.2*inv+.5,0,7);ctx.fill();
-      ctx.font='bold 11px ui-sans-serif';ctx.textAlign='center';ctx.fillStyle=m.col;ctx.fillText('-'+(m.dmg||1),m.x,m.y-HEXR*(.5+pr*.5));ctx.textAlign='left';}
+    if(m.hit){const q=liveArmorOn()&&!m.mine;   /* DE-NOISE (Ian: "those blue rings that emanate outward, covering the magic of the shards... de-noise the effect so it's less noisy when enemies are hit"). Under live armour the ring itself is the story, so an ordinary hit on someone ELSE gets a small, fast, faint tick instead of a big expanding halo with a floating damage number. Your OWN troopers keep the loud read -- you need to feel your squad getting chewed. */
+      if(q){ctx.globalAlpha=inv*inv*.5;ctx.strokeStyle=m.col;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(m.x,m.y,HEXR*(.26+pr*.34),0,7);ctx.stroke();}
+      else{ctx.strokeStyle=m.col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(m.x,m.y,HEXR*(.3+pr*.9),0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(m.x,m.y,3.2*inv+.5,0,7);ctx.fill();
+        ctx.font='bold 11px ui-sans-serif';ctx.textAlign='center';ctx.fillStyle=m.col;ctx.fillText('-'+(m.dmg||1),m.x,m.y-HEXR*(.5+pr*.5));ctx.textAlign='left';}}
     else{ctx.strokeStyle='rgba(170,180,200,.9)';ctx.lineWidth=2;const r=HEXR*.26;ctx.beginPath();ctx.moveTo(m.x-r,m.y-r);ctx.lineTo(m.x+r,m.y+r);ctx.moveTo(m.x+r,m.y-r);ctx.lineTo(m.x-r,m.y+r);ctx.stroke();
       ctx.font='bold 9px ui-sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(170,180,200,.85)';ctx.fillText(m.dodged?'DODGED':'MISS',m.x,m.y-HEXR*.4);ctx.textAlign='left';}
     ctx.globalAlpha=1;}}   /* every resolved shot leaves a readable verdict where it landed: colored ring + damage for a hit, gray cross for a whiff */
@@ -1507,7 +1552,9 @@ function damageUnit(victimIndex,shooterIndex,dmg,info={}){const v=units[victimIn
       const leftLive=ringLeft(v)+art.reduce((n,p)=>n+((p.inner&&!(v.al&alBit(p.rel,true)))?1:0),0);
       if(leftLive<=0){impact('shatter');fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:true});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:true,t0:performance.now(),col:COLORS[s.team].c});captureUnit(victimIndex,shooterIndex,`${COLORS[s.team].n} ${WEAP[s.type].label} takes the last plate off ${COLORS[v.team].n} ${WEAP[v.type].label} — ring stripped, core exposed, down.`);return;}   /* nothing left on the bearing OR the body: the next thing the ray meets is the core */
       impact(shattered?'shatter':'hit');ringJolt(v);v.reactCd=REACT_DELAY_MS*(braced(v)?.5:1);v.watch=shooterIndex;(v.seen||(v.seen=new Set())).add(shooterIndex);v.underFireMs=4000;v.lastThreatHex=from;v.lastThreatShooter=shooterIndex;alertWingmen(victimIndex,shooterIndex,from);setUnitFocus(v,s.hex);v.focusSource='auto';v.facing=dirToward(v.hex,s.hex);fx.push({hex:v.hex,t:performance.now(),col:COLORS[s.team].c,big:shattered});coreKillFx.push({x:centers[v.hex].x,y:centers[v.hex].y,fromX:centers[from].x,fromY:centers[from].y,facet:coreFacet,cored:false,t0:performance.now(),col:COLORS[s.team].c});
-      if(shattered)plateFx.push({vi:victimIndex,rel:rs,inner:false,ring:true,t0:performance.now()});   /* only the shatter gets the plate-break FX; a chip must not read like a kill */
+      if(shattered){const rr=ringOf(v),pang=rr&&rr.pa?rr.pa[rs]:coreFacet*Math.PI/6,frags=[];
+        for(let g=0;g<3;g++)frags.push({o:(g-1)*RING_HALFW*.62,w:RING_HALFW*.34,v:.55+Math.random()*.85,sp:(Math.random()-.5)*3.2,dr:(Math.random()-.5)*.5});
+        plateFx.push({vi:victimIndex,ring:true,ang:pang,t0:performance.now(),frags,col:COLORS[v.team].c});}   /* GLASS SHATTER: freeze the plate's real world angle at the moment it dies (the ring keeps turning underneath) and pre-roll the fragment spread so the break looks the same every frame it is drawn. Only a genuine shatter gets this -- a chip must never read like a kill. */
       if(plateFx.length>40)plateFx.splice(0,plateFx.length-40);
       lastEvent=plate?(shattered?`${COLORS[s.team].n} ${WEAP[s.type].label} SHATTERS a ring plate off ${COLORS[v.team].n} ${WEAP[v.type].label} — facet ${coreFacet} is open, ${ringLeft(v)} plates left.`:`${COLORS[v.team].n} ${WEAP[v.type].label}'s ring plate holds — facet ${coreFacet}, ${ringHpAt(v,rs)}/${ringMaxHp()} left on that plate, bearing staggered.`):`${COLORS[v.team].n} ${WEAP[v.type].label}'s body shard eats it — facet ${coreFacet}, bearing staggered.`;renderStatus();draw();return;}
     let outerP=null,innerP=null;for(const p of art){if(((p.t%12+12)%12)!==coreFacet)continue;if(p.outer&&!(v.al&alBit(p.rel,false)))outerP=p;if(p.inner&&!(v.al&alBit(p.rel,true)))innerP=p;}   /* the intact shards guarding the exact facet the bolt enters through */
@@ -1574,7 +1621,7 @@ function resolveShotFx(now){for(const s of shotFx){const sAge=s.sT!=null?simCloc
     shardGraze(s);
     if(s.wc!=null&&s.wc<1&&s.wcH>=0&&cells[s.wcH]&&cells[s.wcH].wall){playOutcomeSfx('wall',s.wcH);chipWallAlong(s.from,s.to);const wcC=centers[s.wcH];if(wcC)hitFx.push({x:wcC.x,y:wcC.y,t:now,hit:false,col:s.col,dmg:0});alertAreaFire(s.to,s.from,s.shooter);lastEvent=`${COLORS[sh.team].n} ${WEAP[sh.type].label}'s round slams into the barrier.`;continue;}   /* the flight line crosses a wall: the WALL takes the hit (chip damage), nobody behind it does -- a bullet is a physical thing, it does not sail over cover (Ian). If the wall broke while the round was in flight, it passes */
     const onHex=v&&v.alive&&v.hex===s.to,dodged=s.hit&&!onHex,arrives=s.hit&&onHex;   /* MISS FIX (Ian 2026-07-14): arrives now always requires s.hit -- a miss-rolled shot (\"miss\" label) must never call damageUnit regardless of shardArmor mode. In shardArmor mode, the shard geometry inside damageUnit still decides the wound type (plate strip vs core kill vs bare-facet shotgun); the pre-rolled hit% still gates entry. dodged = hit was rolled but target moved off the hex before impact (a real travel-time dodge). */
-    if(arrives){const tc=centers[s.to];if(tc)hitFx.push({x:tc.x,y:tc.y,t:now,hit:s.hit,col:s.col,dmg:s.dmg});
+    if(arrives){const tc=centers[s.to];if(tc){const vv=units[s.target];hitFx.push({x:tc.x,y:tc.y,t:now,hit:s.hit,col:s.col,dmg:s.dmg,mine:!!(vv&&isMyTeam(vv.team))});}   /* mine = the victim is on MY squad, which keeps the loud hit read for my own troopers while enemy chip-hits stay quiet */
       const vPre=units[s.target],adv=(()=>{if(!vPre||!vPre.alive||!isMoving(vPre)||vPre.animFrom==null)return false;const a=centers[vPre.animFrom],b=centers[vPre.animTo??vPre.hex],sh=centers[s.from];if(!a||!b||!sh)return false;return ((b.x-a.x)*(sh.x-b.x)+(b.y-a.y)*(sh.y-b.y))>0;})();   // was the victim MOVING TOWARD the shooter when the round arrived?
       damageUnit(s.target,s.shooter,s.dmg,{fromHex:s.from,toHex:s.to,flanked:s.flanked,chance:s.chance,litM:EXP.shardArmor?shotLitM(s):null});
       const v2=units[s.target];if(v2&&v2.alive&&s.sup){v2.pinnedMs=PIN_MS;v2.pinnedFrom=s.from;}   /* SUPPRESS = PIN not shove (Ian): a suppressive hit holds the target in place -- they may only fall back (move away from the shooter), never advance/strafe forward, and a forward march already underway halts. Refreshed every hit so steady fire keeps them down. */
