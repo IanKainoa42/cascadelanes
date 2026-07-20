@@ -739,3 +739,259 @@ Ian: *"when i try to purchase on the web page, nothing happens."* → *"lets ung
 - Paywall copy corrected — it was advertising Turn-based and Multiplayer, both now free. Listing them would be a claim the player can immediately disprove.
 - Verified free-tier: turn-based unlocked, 1v1/tdm unlocked, CTF/Raid/4-FFA/custom still locked; free user opens the MP sheet with no paywall; free host blocked on 4-FFA (reports `format`) but allowed at 1v1 TDM turn-based; free joiner blocked from a Pro room, allowed into a free room; Pro user unrestricted everywhere. Regression: 10/10 objective x mode AI-vs-AI runs, **9000 draw frames, zero exceptions.**
 - **`lanes.html` (the public web build) is NOT updated** — it still carries the old gating and the dead buy button. That is the page most likely to be what Ian actually hit. Needs its own `Lanes:` catch-up pass. Trio synced. **NOT built to sim, NOT on TestFlight.**
+
+## 2026-07-20 — Turn-based: auto-ready fires again, and TB joins the no-green rule
+
+Two bugs Ian hit in turn-based, both root-caused before touching anything.
+
+**Auto-ready never fired.** Root cause: the free-warp economy. `tbSeatCanAct()` reports the
+seat can still act whenever ANY trooper has personal AP left — but once the shared team pool
+hits 0, `tbCanShoot()` refuses (it gates on the pool) and every paid warp is unaffordable, so
+the only legal action left is a free <=2-hex shuffle. The seat is finished in every way that
+matters, yet the auto-end condition never tripped and Ian had to hit END by hand. Sequential
+1v1 masked it (one trooper, 2 AP, drains cleanly), which is why earlier passes looked fixed.
+New `tbSeatDone()` is the auto-ready condition and is deliberately NOT the same test as
+`tbSeatCanAct` — an empty pool now ends the seat's planning. Ian's rule: "auto ready up for
+that team, ai teams should already be ready, and then once all teams are ready ... simulation
+happens." AI teams already auto-ready at tbSimBeginRound, and all-ready already triggers
+tbSimResolve, so only the human seat's condition was broken.
+Free repositioning on a spent pool still exists — set Auto-ready:Off to use it.
+`tbBudgetLeft()` is Infinity under the 'all' pool option, which correctly never satisfies <=0
+and falls back to the AP rule. `tbTeamActionCap` floors at 1, so no turn can auto-end at open.
+
+**Green hexes in turn-based.** Same root cause family as the 2026-07-18/20 real-time pass:
+`tbMoveRange` stopped being a small fixed step cap when the action pool started funding
+distance — it is now `max(free, free+step*pool)`, so a full pool painted a 47-hex green blob
+advertising an affordability envelope rather than a movement cap. TB already accepted the
+real-time grammar (extendPath caps the drawn line at tbMoveRange, tbPointerUp routes a drag
+to tbOrderMove), so dropping the reach map cost only the tap-a-green-hex shortcut — a tap now
+aims, exactly as in real-time teleport. Verified: seq drag warped 10 hexes, sim recorded the
+plan and spent 1 AP.
+
+**The red "watched" tint moved off the reach map.** It used to draw only over reachMap hexes,
+so emptying reachMap would have silently deleted the most tactical overlay in the mode. It now
+paints the hexes of the route you are DRAWING — strictly more useful, since you see the
+overwatch your line crosses, not just where it ends. Help text updated (it still documented
+"sniper 2 / rifle 3 / shotgun 4" step caps and "green hexes are safe moves").
+
+Carve-outs preserved and verified: TB deployment still uses setupReach (tap-to-place intact,
+`tbOn()` is `rt.phase==='turns'`), TB flag-carriers/runners keep their green via `mustMarch`,
+and real-time march is untouched.
+
+Regression: 8 all-AI TB matches (seq/sim x tdm/ctf/raid/redrover) + real-time teleport/march
+across 4 objectives, ~8000 draw frames, zero exceptions. Auto-ready ON ends the turn on a
+drained pool; OFF does not.
+
+NOT verified: nothing has been built to simulator or TestFlight. `lanes.html` untouched.
+
+## 2026-07-20 — TB action counter counts again; turn-based defaults become WEGO-15s
+
+**The counter never moved.** Root cause: the top-left header showed only POOL REMAINING, and
+`tbSpend(u,0)` on a free warp decrements personal AP but never the pool. Short warps — the most
+common action in the game — listed themselves in the log and moved no counter at all. Reproduced
+cleanly: three free warps grew the list to 3 rows while the header sat at "Cyan — 4/4 actions left".
+Now `tb.acts` counts actions TAKEN (free or paid), reset at tbStartTurn / tbSimBeginPlanning /
+hotseat handoff, and rolled back by tbUndo via a new `taken` field in the undo snapshot.
+Second bug fixed in the same line: the denominator was `tbBudget()` (raw setting) rather than
+`tbTeamActionCap()`, so a lone trooper opened its turn reading "2/4" as if it had already spent two.
+
+**Turn-based defaults → simultaneous, 15s, pool 6.** Ian: "limiting everybody to two actions should
+be the default, and the default should be 15-second intervals ... every 15 seconds there is a
+map-wide simulation. It still kind of feels real time."
+  - tbStyle 'seq' -> 'sim', shotclock '30' -> '15'. Verified end to end: with ZERO input the clock
+    force-readied the seat at 14900ms and the phase moved to 'resolve'.
+  - tbActivate '4' -> '2': TWO TEAM ACTIONS PER ROUND, total, across the whole squad. A first pass
+    read "everybody limited to two actions" as two-per-trooper and set 6; Ian corrected it — "I said
+    two actions, not six." THE SHARED POOL IS KEPT ON PURPOSE (he chose "re-tune it", not "remove
+    it"), so with a 15s round the squad commits to two meaningful things per simulation and free
+    short warps carry the rest of the repositioning. tbTeamActionCap still clamps to aliveUnits*2.
+  - settings.mode STAYS 'teleport'. Ian explicitly declined making turn-based the app default;
+    real-time remains what a new match opens in. This only changes what you get once you pick
+    Turn-based.
+  - Knock-on: tbMoveRange is max(free, free+step*pool), so a full 2 pool affords ~6 hexes rather
+    than the ~10 a 4 pool gave — a TIGHTER envelope than before. Distance is priced, not capped.
+
+**Already true, nothing built:** Ian hoped resolution was "random or they all go at the same time".
+`tbSimResolve` already interleaves orders slot-by-slot with a Fisher-Yates shuffle inside each slot
+(line ~2339), so all seats plan at once and none consistently resolves first.
+
+Regression: 14 all-AI matches across turns/teleport/march x tdm/ctf/raid/redrover/zomboids, 1282
+draw frames, zero exceptions; the TB header renders in every pool setting (2/4/6/all).
+
+NOT verified: nothing built to simulator or TestFlight. `lanes.html` still untouched.
+
+## 2026-07-20 — Long warps ground a trooper for N turns (TB)
+
+Ian: "if I warp more than two hexes, I should not be able to move that character for so many turns."
+
+`tbWarpLockTurns(d)` = `tbWarpCost(d) * TUNE.tbWarpLock` (dial, default 1, live in FEEL DIALS,
+0 switches the rule off). Priced off the SAME curve the action pool uses, so one lever moves both:
+a free hop (d <= tbWarpFree, i.e. 2) grounds nobody, and the further past free you jump the longer
+you are stuck. At the shipped dials: d1-2 -> 0 turns, d3-4 -> 1, d5-6 -> 2, d7-8 -> 3.
+
+It is a MOVEMENT lock only — a grounded trooper still shoots and still sets sight, so a deep warp
+trades mobility for position instead of benching the unit. Verified `canShoot: true` while grounded
+(an earlier reading of false was the drained pool in the same turn, not the grounding).
+
+Armed in `tbResolveMove` — the one chokepoint every TB mover funnels through (seq orders,
+simultaneous resolution, the AI, and the MP host-apply path), so it cannot diverge between them.
+Consumed in `tbRefreshUnitActions` with the same CONSUME-THEN-DECREMENT shape as `tbStunTurns`:
+the flag is raised for THIS turn and the counter drops afterwards, because decrementing first would
+make a 1-turn lock a no-op. Enforced through `tbMoveRange` returning 0, which every mover already
+reads — including the MP host's clamp of a peer's path. Carried in tbSnapshot/tbRestore so the
+simultaneous rewind cannot leave a lock armed by a move that never actually resolved.
+
+**Bug found and fixed in test:** a zero cap left a length-1 path, which `tbResolveMove` silently
+ignores while `tbSpend` and `tbLogAction` still ran — a grounded trooper burned a real action and
+logged "warped 0 hexes (free)". `tbOrderMove` now refuses outright and says why. Re-verified:
+pool 2->2, AP 2->2, no log row.
+
+Regression: 14 all-AI matches (seq/sim x tdm/ctf/raid/redrover, plus teleport/march x 3 objectives),
+4350 draw frames, zero exceptions, grounding observed live in AI play.
+
+NOT verified: nothing built to simulator or TestFlight. `lanes.html` still untouched.
+
+## 2026-07-20 — Simultaneous rounds replay concurrently, not one action at a time
+
+Ian: "I want to see the actions taken happen. I almost want to see it like it was simulated in
+real time."
+
+Resolution already animated (560ms/step, tbResolveMove sets animFrom/animTo), but it played
+STRICTLY ONE ACTION AT A TIME — commanders planned simultaneously and then the round unspooled
+serially, which is why it never read as a simulation. `tb.resolveQ` now holds SLOTS rather than a
+flat action list: every trooper acting in the same slot executes in one tick, so their animations
+overlap and the whole squad moves together.
+
+Resolution ORDER and OUTCOMES inside a slot are deliberately untouched — same Fisher-Yates
+shuffle, same sequence, just no wall-clock gap between them. A trade where one trooper kills
+another before it fires resolves exactly as before. Only the pacing moved: the gap now sits
+between slots instead of between actions. One repaint per slot instead of one per action.
+
+New dial `tbSlotMs` (FEEL DIALS, default 560, range 120-1400) is the beat of the replay.
+Low = snaps past like a real-time skirmish, high = readable turn-by-turn playback.
+
+Verified by instrumenting the shared mover: 5 troopers' actions produced 5 tbResolveMove calls
+inside a SINGLE slot tick (slot0 = 5 calls, slot1 = 5 calls), with animFrom/animTo set on the
+movers. NOTE for future tests: TB movement animates via animFrom/animTo, NOT glidePath (that is
+the real-time teleport field) — probing glidePath reports 0 and looks like a failure.
+
+Regression: 14 all-AI matches (sim/seq x tdm/ctf/raid/redrover, teleport/march x 3), 4350 draw
+frames, zero exceptions.
+
+**Answered, not built:** the unexplained hexagons on the board are `drawPlanGhosts` — a dashed
+line to a small hex outline at each trooper's PLANNED destination, drawn only during the planning
+phase for your own units. Not footprints. They are newly visible only because simultaneous just
+became the turn-based default; sequential never drew them.
+
+## 2026-07-20 — Resolve becomes a cinematic: unfogged, faded, watched
+
+Ian: "I was imagining just watching — it's almost like a coach watching a play unfold ... you should
+unfog the entire map so we can watch, because this is more about strategy and less about sneaking
+around." Then: "It should almost feel like a cinematic. We should even have the screen go black,
+then fade in and fade out."
+
+**Unfog during resolve.** `tbViewerGroup()` returns null while `tb.phase==='resolve'`. That is the
+EXISTING AI-vs-AI spectate path, so the whole resolve inherits full visibility for free:
+visibleHexSet lights every hex, and the unit draw keeps anyone whose hex is visible, so every
+trooper renders. Verified 271/271 hexes and 3/3 enemies drawable in resolve; 32/271 and 0/3 in
+planning, before AND after. View-only — the AI targets off its own ally group, never the viewer's,
+so lifting the fog grants it no x-ray.
+
+**Cinematic bookend.** `#cineFade`, a fixed full-screen black overlay driven by CSS opacity (no
+per-frame canvas cost). Commit -> snap to black over 0.55x the dial (decisive cut) -> fade in over
+the full dial onto the unfogged board -> the play runs -> fade to black -> THE FOG IS RESTORED WHILE
+THE SCREEN IS BLACK -> fade up into planning. Verified beat by beat: at the final fade-in the phase
+is already 'plan' and lit is 34/271, so planning never flashes into view unfogged.
+New dial `tbCineMs` (FEEL DIALS, default 260, 0-900). 0 bypasses the fade entirely — verified 0 fade
+calls and the round still reaches planning.
+
+**CSS trap worth remembering:** the first pass put `#cineFade` next to a `.stage` rule that lives
+INSIDE an @media block, so it silently never applied — computed z-index stayed 'auto' and
+pointer-events 'auto'. Element existed, styles did not. Re-anchored at the top of the base
+stylesheet. Always check a new rule's computed style, not just that the element is in the DOM.
+
+Regression: 10 all-AI matches, 2850 draw frames, zero exceptions.
+
+**STILL OPEN — the real-time resolve itself.** Movement during resolve is still DISCRETE: a whole
+slot executes in one tick and troopers arrive instantly. Making them actually march/shoot in real
+time means not taking the hard early return at the top of updateSim
+(`if(rt.phase==='turns'){...ease facing...;return;}` — TB deliberately runs no cooldowns, notice,
+auto-fire or AI think). The reusable pieces are the per-unit combat calls: cooldown ticking, the
+staggered notice loop, `stepUnit(i)`, `autoFireAll()`, and the objective checks — while SKIPPING the
+wave clock, regroup, pickup spawn and AI re-tasking. The open design question is whether auto-fire
+runs freely during the replay window (true real time, but it bypasses the "shoot costs an action"
+economy) or only planned shots fire. Not built pending Ian's call.
+
+## 2026-07-20 — The resolve is now a live MARCHING simulation
+
+Ian: "we should make it marching since that'll bring spacing into the equation and you can maneuver
+to keep an enemy at a certain distance for your advantage" + "a far march means you know that person
+will be there a couple turns". Fog confirmed correct as built: lifts for the sim, returns for planning.
+
+**The discrete slot queue is gone.** A trooper's planned move acts are joined into ONE continuous
+route and handed to the ordinary real-time mover. During `tb.phase==='resolve'` the REAL combat
+engine runs — cooldowns, staggered spotting, `stepUnit`, `autoFireAll`, objective checks — so
+troopers walk their routes and fight as they travel, and range/facing decide the firefight instead
+of a discrete hex swap. A planned shot becomes an AIM: `setUnitFocus` on the target, and autoFireAll
+pulls the trigger only when that target is genuinely in cone and in range.
+
+Implemented as surgical guards on a new `tbLive()` predicate rather than duplicating the combat
+body: updateSim's `rt.phase==='turns'` early-return, its `rt.phase!=='combat'` gate, the wave clock,
+the zomboid clear, pickup drops, and the AI command block are all now `!tbLive()`-gated. No AI
+re-tasking mid-replay — both sides committed during planning, and re-planning here would let the AI
+react to things it never saw when it decided.
+
+Replay ends when every trooper has stopped marching plus a settle beat (`tbSimSettle`, 900ms), never
+on a fixed count. The hang-guard cap is DERIVED from the longest route actually ordered
+(`longest*stepMs*2+2000`, floored by `tbSimMs`).
+
+**Two bugs found and fixed in test:**
+1. First cut used `tbSimMs` as a hard ceiling; a 6-hex march hit 7000ms still walking and the replay
+   cut away mid-move. Cap is now derived from the ordered routes.
+2. Setting `u.moveStepMs` when issuing the order was DEAD CODE — `stepUnit` recomputes its step time
+   from `tempoMs()` every step and overwrites it, so the replay still walked at 2250-3038ms/hex and a
+   6-hex march ate 31 seconds. The replay pace now lives inside `stepUnit` via `tbLive()`, dialed by
+   `tbMarchMul` (default .55). Verified stepTimes 33/924/924/1254/1683/1683 — sprint burst, base,
+   then the existing >=3-step penalty.
+
+New dials: `tbMarchMul` (replay march pace — the main lever on how long a round feels),
+`tbSimMs` (replay floor, auto-extended by route length), `tbSimSettle` (quiet beat before cutting away).
+
+Verified: all-AI simultaneous match ran **40 rounds** unattended — 1739 live-resolve ticks, 8
+concurrent tracers, real casualties, 0 exceptions. Regression: 14 matches (sim/seq x
+tdm/ctf/raid/redrover, teleport/march x 3 objectives), 4726 draw frames, 0 exceptions.
+
+**Balance note for Ian:** a full round now runs ~17s of replay because it waits for BOTH squads to
+finish marching, so a cycle is ~15s planning + ~17s watching. Only 1 casualty across 40 AI rounds —
+contact is rare at 2 actions with brisk marching. `tbMarchMul` is the dial to shorten the watch.
+
+NOT verified: nothing built to simulator or TestFlight. `lanes.html` still untouched.
+
+## 2026-07-20 — "They end one hex short": the plan preview was capped by an already-spent pool
+
+Ian: "They have a hexagon in front of them ... They end one hex short."
+
+Root cause, and it was a PLANNING bug, not a replay bug — the replay always marched the full route.
+`tbSimPlan` runs in this order: store the plan -> `tbSpend` (charge the team pool) -> `tbApplyProvisional`.
+`tbApplyProvisional` then re-capped the move with `tbMoveRange(u)`, which is derived from the pool
+that had JUST been charged. Because tbMoveRange is `max(free, free+step*pool)`, paying for the move
+collapses the range that is then used to validate it:
+
+| ordered | cost | pool after | re-computed cap | trooper actually walked |
+|---------|------|-----------|-----------------|-------------------------|
+| 2 hexes | 0    | 2         | 6               | 2  ok                   |
+| 4 hexes | 1    | 1         | 4               | 4  ok                   |
+| 5-6     | 2    | 0         | 2               | 2  WRONG                |
+
+So you paid for a 6-hex march, watched the trooper preview only 2 hexes, and then the replay ran the
+full 6 from the stored plan — preview, price and outcome all disagreeing. Sequential never had this:
+`tbOrderMove` caps BEFORE it spends.
+
+Fix: trim the path once in `tbSimPlan` BEFORE tbSpend (so plan, price and preview describe the same
+march), and drop the re-cap from `tbApplyProvisional` entirely — every caller now hands it an
+authoritative path.
+
+Verified at distances 1-6: preview lands on target, stored plan ends on target, replay lands on
+target, and preview matches replay, at every distance.
+Regression: 12 all-AI matches (sim/seq x tdm/ctf/raid/redrover, teleport/march x 2), 5380 draw
+frames, 9 rounds deep, 0 exceptions.
