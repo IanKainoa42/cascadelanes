@@ -1062,3 +1062,26 @@ Note for future debugging: every earlier probe showed marches arriving correctly
 because a clean solo march has no ZOC in play. The bug only appears when the
 destination is adjacent to a *known* enemy — i.e. exactly how the mode is actually
 played, and never in a synthetic route across empty ground.
+
+## 2026-07-20 — Harvested live dials baked, device build to ianPad
+
+Per the standing rule (harvest Ian's live values before any build that leaves this Mac,
+never overwrite his feel with ours), read `hsl_tune` off his session and baked the four
+dials that had drifted from shipped defaults:
+
+| dial | was | baked |
+|---|---|---|
+| boltLen | 1.05 | 0.55 |
+| bulletThick | 0.35 | 0.2 |
+| ringSpin | 270 | 220 |
+| hitAlpha | 0.55 | 0.35 |
+
+`hitAlpha` 0.55 -> 0.35 is him continuing the "less opaque result indicators" pass past
+where we left it. `hsl_bodypat`/`hsl_shardpat` were null — no trooper shape edits to
+preserve this time. The seven new turn-based dials (tbWarpLock, tbMarchMax, tbSlotMs,
+tbCineMs, tbSimMs, tbSimSettle, tbMarchMul) are not in his saved set yet, so they ship
+at our values and are his to turn.
+
+Built Debug and installed to **ianPad** (iPad Air 11-inch M3, iPadOS 27.0) via
+devicectl, signed "Apple Development: Created via API". Launched. This is a direct
+device install, NOT TestFlight — TestFlight still has build 89-era code.
