@@ -995,3 +995,36 @@ Verified at distances 1-6: preview lands on target, stored plan ends on target, 
 target, and preview matches replay, at every distance.
 Regression: 12 all-AI matches (sim/seq x tdm/ctf/raid/redrover, teleport/march x 2), 5380 draw
 frames, 9 rounds deep, 0 exceptions.
+
+## 2026-07-20 — One march, one action; distance is paid in turns
+
+Ian: "Make it so one long march costs only one. But it'll cost you next; you can't
+move that person for your next turn, or maybe two or three ... It should be one move,
+one cost one."
+
+The action price and the grounding used to come off the same curve (`tbWarpCost`), so
+distance was charged twice — once to the shared team pool, once to the mover. With a
+pool of 2 that meant a single deep march emptied the pool and auto-ready ended the
+round after ONE action, while short hops (free) allowed three. Round length swung on
+how far you happened to march.
+
+Split the curve in two:
+- `tbWarpTier(d)` — the old distance-band curve, now grounding-only.
+- `tbWarpCost(d)` — flat **1** for any march past the free range, 0 inside it.
+- `tbWarpLockTurns(d)` — unchanged numbers, priced off the tier.
+- `tbMoveRange(u)` — no longer pool-derived (`free+step*pool`). Pool>0 buys a march up
+  to the new `tbMarchMax` dial (default 6 = exactly the reach a full 2-action pool used
+  to give); pool 0 leaves only the free hop.
+
+Net: every commander gets the same number of decisions per round, and the long march
+is a commitment by that trooper rather than a tax on the squad.
+
+Verified live (127.0.0.1:8099, WEGO sim): cost is 0/0/1/1/1/1/1/1 for d=1..12; grounding
+0/0/1/1/2/2/3/5. Two full 6-hex marches now both fit in one round (pool 2→1→0, acts 1→2)
+where the first alone used to end it. A 6-hex march grounds for exactly 2 turns, can
+still fire throughout, recovers on turn 3.
+
+New dial `tbMarchMax` (TB march reach, 2–12). `tbWarpStep` relabelled "TB grounding band"
+— same lever, now paid in time rather than actions. The move log names the grounding at
+the moment of commitment ("marched 6 hexes (1 action) — grounded 2 turns"), since
+distance no longer shrinks the visible pool and would otherwise arrive as a surprise.
