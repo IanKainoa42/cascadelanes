@@ -1246,3 +1246,17 @@ is the iOS app on Apple Silicon ("Designed for iPad"), which is the same code �
 reaches him through a normal iOS build, not a Catalyst one.
 
 Built and installed to ianPad (launch reported Locked — device was locked).
+
+## 2026-07-20 — Build 98: mortar deleted, TB pinned to fast, ring whip un-inverted
+
+- **Mortar removed entirely**, not shelved. It was the only weapon with `arc`/`splash`, so the charge-then-burst subsystem went with it (`MORTAR_*`, `mortarBurst`, `mortarChargeTick`, `drawMortarCharges`, the shell-lob arc, the `mortarCharges` MP snapshot field) plus `mortar.mp3`. Historical comments in `WEAP`/`HIT_TABLE`/`SQUAD_PRESETS` were kept — they record why.
+- **Turn-based pins itself to fast tempo** (`TB_TEMPO` 1800) inside `tempoMs()`. Tempo is a real-time pressure dial; in turn-based a slow setting only slows the replay you watch. Forcing it at the one source catches march pace, glide durations and the replay hang-guard together. The Tempo row now hides under turn-based.
+- **Ring movement whip was inverted.** `r.a` is a WORLD angle, so `r.va -= turn` drove the ring backwards in world space instead of letting it lag. Now `+=`, with the spring-damper doing the return. The first step of a route had no prior heading and used a fixed arbitrary kick; it now derives from how sideways the step is relative to the sightline.
+- **Turn-based shots used a hardcoded `travelMs: 200+dist*80`**, bypassing the jolt/float dials — flat constant speed. Routed through `flightMs()` so TB rounds share the real-time slow-launch-then-accelerate curve.
+- **Wall borders 5x thicker**, `HEXR`-scaled, path inset by half the stroke so the border stays inside its hex.
+- **Ian's silhouettes re-harvested and baked** verbatim, five classes verified match-for-match. His `'sniper|c'` is inert (`bodyMaskMap` only reads `'|s'`) and deliberately not baked.
+- **The bullet-flight dials were mislabelled.** `joltMs` read "Jolt speed / lower = snappier crack" while driving the SLOW launch; `floatMs` read "floatier bullet time" while driving the FAST finish. Those descriptions were written for the original fast-then-floaty intent and never updated when the curve was re-tuned to slow-then-accelerate — so tuning by them yields the opposite of what they promise, which is how Ian's saved `40/170` came to exist. Relabelled **Launch pace / Finish pace / Knee**; keys unchanged so saved values still load. Ranges opened (`joltMs` 40-400, `floatMs` 15-800) because both baked values sat pinned at their old bounds with no travel left in the wanted direction.
+
+**Ship state:** build 98 uploaded to TestFlight (ASC app 6787243724). 97 was already taken on ASC even though the local file also said 97 — always check `fastlane ios asc_build_status` before bumping. Both `CURRENT_PROJECT_VERSION` and `Info.plist` `CFBundleVersion` set explicitly.
+
+**Verified:** headless 2v2 to completion with a stubbed virtual clock (shots fired/rendered, kills, wave advance), zero console errors, zero residual refs to removed identifiers, trio byte-identical, `DEV_IAP_STUB=false`, one rAF per `loop()`, both `new Peer()` calls carry `PEER_OPTS`. **Not verified: feel** — whip direction, TB pace and wall-border weight need Ian's eye on device.
