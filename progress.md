@@ -1260,3 +1260,16 @@ Built and installed to ianPad (launch reported Locked — device was locked).
 **Ship state:** build 98 uploaded to TestFlight (ASC app 6787243724). 97 was already taken on ASC even though the local file also said 97 — always check `fastlane ios asc_build_status` before bumping. Both `CURRENT_PROJECT_VERSION` and `Info.plist` `CFBundleVersion` set explicitly.
 
 **Verified:** headless 2v2 to completion with a stubbed virtual clock (shots fired/rendered, kills, wave advance), zero console errors, zero residual refs to removed identifiers, trio byte-identical, `DEV_IAP_STUB=false`, one rAF per `loop()`, both `new Peer()` calls carry `PEER_OPTS`. **Not verified: feel** — whip direction, TB pace and wall-border weight need Ian's eye on device.
+
+## 2026-07-20 — Build 99: enemy deploy zones sealed, CTF reads as score-at-enemy-base
+
+- **Anti-spawn-camp.** New `deployLocked(h,ui)` vetoes movement into an enemy deployment zone. In **Raid** every base corner is off-limits to enemies — fallen raiders respawn into their own corner (`raidRespawnTick`), so a squatter was killing people as they materialised; tokens sit `raidTokenOut` hexes out toward the middle, so contesting one never requires stepping into a base. In **Red Rover** only the *offense* corner seals — defender end zones stay wide open, since an offense trooper standing in one is literally how you score (`rrScoredZoneOwner`), and sealing them would make the mode unwinnable.
+- It hooks into `zocBlocked`, **not `canStand`** — respawn and the ring-cascade slide both go through `canStand` and must still be able to place a trooper in its own corner.
+- **CTF was teaching the opposite of its own rule.** Every base drew `HOME`, but you score at an *enemy* base. Bases now label from the viewer's side: `GOAL` on enemy bases, `DEFEND` on your own — the same RUN/END ZONE trick Red Rover already uses.
+- The base you are actually running the flag to gets a **second outline ring**, one clear tier above the other enemy bases — expressed as another sparse outline, not more light.
+- The carrier gets an **outline chevron** aimed at that base, and flag pickup names the destination **by team colour** in the status line. All four cues read off `ctfGoalHex`, the same helper the scoring test uses, so they cannot drift apart from the rule.
+- **Fog gate dropped on base rings.** A base is fixed, known map geometry like a Red Rover end zone, not intel — hiding the objective until you happened to spot it made the mode unreadable.
+
+**Ship state:** build 99 uploaded to TestFlight (ASC app 6787243724). 98 was already on ASC, matching the local file this time. Both `CURRENT_PROJECT_VERSION` and `Info.plist` `CFBundleVersion` set to 99 explicitly.
+
+**Verified:** trio byte-identical, `DEV_IAP_STUB=false`, `RELEASE_HIDE_MP=false`, one rAF registration inside `loop()`, archive + export + upload clean. **Not verified: feel or play** — no match was run against this build. The deploy-zone veto and every CTF cue need Ian's eye on device.
