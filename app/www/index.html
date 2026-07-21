@@ -1247,7 +1247,24 @@ function cameraUnits(){if(!S)return[];let teams=[];
   else if(tbOn()&&tb&&isHumanTeam(tb.seat))teams=[tb.seat];
   else teams=humanTeamsAlive();
   const groups=new Set(teams.map(allyOf));return units.filter(u=>u.alive&&(teams.includes(u.team)||groups.has(allyOf(u.team))));}
-function viewCamera(){const full={z:viewZoom(),x:cx,y:cy,sx:cx,sy:cy,mode:'full'};if(cameraMode==='full'||!S||tbWaiting())return full;   // waiting out another seat -> pull back to the whole map so you see everything going on
+function tbFitCam(){const f=cameraFrame();let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;
+  for(let h=0;h<centers.length;h++){if(fallenRing(h))continue;const c=centers[h];if(!c)continue;mnx=Math.min(mnx,c.x-HEXR);mxx=Math.max(mxx,c.x+HEXR);mny=Math.min(mny,c.y-HEXR);mxy=Math.max(mxy,c.y+HEXR);}
+  if(mxx<mnx)return{z:viewZoom(),x:cx,y:cy,sx:cx,sy:cy,mode:'full'};
+  const pad=HEXR*.35,w=(mxx-mnx)+pad*2,hh=(mxy-mny)+pad*2,fw=f.right-f.left,fh=f.bottom-f.top;
+  return{z:Math.max(.05,Math.min(fw/w,fh/hh)),x:(mnx+mxx)/2,y:(mny+mxy)/2,sx:(f.left+f.right)/2,sy:(f.top+f.bottom)/2,mode:'tbfit'};}
+/* TURN-BASED FRAMES THE WHOLE BOARD, ALWAYS (Ian 2026-07-20: "in full screen on Mac Catalyst ... my team's cut off out of frame. For turn-based, if the whole map is in frame the whole time, that would not bother me").
+   Two separate things were cutting the squad off, and only fixing both works:
+   1. Squad framing zoomed to the troopers' positions, so anything outside that box was off-screen by design.
+   2. viewZoom's desktop path scales by Math.MAX(CW/_arW, CH/_arH) -- that is COVER, not contain. It fills the
+      canvas on the limiting axis and CROPS the other one, which is exactly what a wide Catalyst fullscreen window
+      does to the top and bottom of the board. Deliberate elsewhere (Ian: "the outside of the battlefield should
+      never be centered" -- cover keeps dead ring-space out of frame), so it is left alone for real-time.
+   This fit uses Math.MIN -- contain -- against the MEASURED usable frame, so the whole live board lands between the
+   top pods and the dock rather than behind them. Fallen rings are excluded, so a shrinking arena still tightens up
+   instead of framing void. Letterboxing is the trade he explicitly accepted for turn-based. */
+function viewCamera(){const full={z:viewZoom(),x:cx,y:cy,sx:cx,sy:cy,mode:'full'};if(!S)return full;
+  if(tbOn())return tbFitCam();
+  if(cameraMode==='full'||tbWaiting())return full;   // waiting out another seat -> pull back to the whole map so you see everything going on
   if(rt.phase==='setup'){   /* DEPLOYMENT (Ian 2026-07-16: "portrait deployment sucks"): frame the placement CORNER, not the squad's weapon reach -- a sniper's range spans the whole board and used to zoom the camera all the way out with the squad floating in a corner. Fill the screen with the deploy zone instead. */
     const myTeams=mp.active?[mp.myTeam]:humanTeamsAlive();const zc=[];for(const t of myTeams){const z=deploymentZoneFor(t);if(z)for(const h of z.cells)zc.push(h);}
     for(const u of units){if(u.dummy&&u.alive)zc.push(u.hex);else if(u.alive&&isMyTeam(u.team))zc.push(u.hex);}   // frame the practice range AND my roaming squad -- the deploy-only box left dummies (and wandered troopers) off-screen

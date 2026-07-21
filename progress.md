@@ -1209,3 +1209,40 @@ clears the flag; (4) against a board edge it travels 1 and still stuns — the s
 correctly terrain-limited; (5) both turn-based (1 lost turn) and teleport (1200ms).
 
 Built and installed to ianPad.
+
+## 2026-07-20 — Turn-based frames the whole board
+
+Ian: "During turn-based, I am in full screen on Mac Catalyst, and I don't see the entire
+screen, and my team's cut off out of frame. For turn-based, if the whole map is in frame
+the whole time, that would not bother me."
+
+TWO things were cutting the squad off, and only fixing both works:
+
+1. **Squad framing.** The camera framed trooper POSITIONS + ~2.5 hexes, so anything outside
+   that box was off-screen by design.
+2. **Cover-scaling.** `viewZoom()`'s desktop path (`_deskFill()` — pointer:fine and aspect
+   >= 1.05, i.e. exactly a wide Mac window) scales by `base * Math.MAX(CW/_arW, CH/_arH)`.
+   `max` is COVER, not contain: it fills the limiting axis and CROPS the other. Deliberate
+   elsewhere (Ian: "the outside of the battlefield should never be centered" — cover keeps
+   dead ring-space out of frame), so real-time keeps it.
+
+New `tbFitCam()` bounds every non-fallen hex and fits it into the MEASURED usable frame with
+`Math.MIN` — contain — anchored at the frame centre, so the board lands between the top pods
+and the dock rather than behind them. A shrinking arena still tightens up instead of framing
+void. Letterboxing is the trade he explicitly accepted.
+
+Verified by simulating a Catalyst-fullscreen usable frame (aspect 2.08), since the automated
+browser window refused to resize:
+
+| | zoom | board off-frame | units off-frame |
+|---|---|---|---|
+| old cover-scale | 2.10 | 92 of 271 hexes (34%) | 6 |
+| new contain fit | 1.13 | 0 | 0 |
+
+**Mac Catalyst does not actually build here.** `SUPPORTS_MACCATALYST = YES` in the pbxproj,
+but Capacitor's Capacitor.xcframework and Cordova.xcframework ship no Catalyst slice, so
+`-destination 'platform=macOS,variant=Mac Catalyst'` fails. What Ian is running on the Mac
+is the iOS app on Apple Silicon ("Designed for iPad"), which is the same code — so the fix
+reaches him through a normal iOS build, not a Catalyst one.
+
+Built and installed to ianPad (launch reported Locked — device was locked).
