@@ -1,0 +1,305 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Hex Squad Tactics — App Store Preview</title>
+<style>
+  :root{
+    --bg:#f5f5f7; --card:#ffffff; --text:#1d1d1f; --sub:#6e6e73; --line:#e5e5e7; --blue:#0071e3;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,'Helvetica Neue',Arial,sans-serif; }
+  .topbar { background:#fff; border-bottom:1px solid var(--line); padding:14px 24px; font-size:13px; color:var(--sub); }
+  .tabs { display:flex; gap:8px; padding:16px 24px 0; background:#fff; border-bottom:1px solid var(--line); }
+  .tab { padding:10px 18px; border-radius:10px 10px 0 0; cursor:pointer; font-size:14px; font-weight:600; color:var(--sub); border:1px solid transparent; }
+  .tab.active { color:var(--text); background:var(--bg); border:1px solid var(--line); border-bottom-color:var(--bg); }
+  .tab .badge { display:inline-block; margin-left:6px; font-size:10px; padding:2px 6px; border-radius:20px; background:#ff3b30; color:#fff; font-weight:700; letter-spacing:.3px; }
+  .tab .badge.opt { background:#0071e3; }
+  .page { max-width:980px; margin:0 auto; padding:32px 24px 80px; display:none; }
+  .page.active { display:block; }
+  .header { display:flex; gap:24px; align-items:flex-start; }
+  .icon { width:170px; height:170px; border-radius:38px; box-shadow:0 4px 20px rgba(0,0,0,0.12); flex-shrink:0; }
+  .titleblock h1 { font-size:30px; margin:0 0 4px; }
+  .titleblock .subtitle { font-size:17px; color:var(--sub); margin:0 0 10px; }
+  .titleblock .cat { font-size:13px; color:var(--blue); margin:0 0 14px; }
+  .get-btn { background:var(--blue); color:#fff; border:none; padding:10px 34px; border-radius:20px; font-size:15px; font-weight:700; cursor:default; }
+  .stars { font-size:13px; color:var(--sub); margin-top:10px; }
+  .promo { max-width:980px; margin:28px auto 0; padding:0 24px; font-size:14px; color:var(--text); line-height:1.5; }
+  .carousel-wrap { margin-top:26px; }
+  .carousel-label { font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--sub); padding:0 24px 10px; max-width:980px; margin:0 auto; }
+  .carousel { display:flex; gap:16px; overflow-x:auto; padding:0 24px 12px; scroll-snap-type:x mandatory; }
+  .carousel img { height:520px; border-radius:22px; box-shadow:0 6px 24px rgba(0,0,0,0.18); scroll-snap-align:start; flex-shrink:0; border:1px solid var(--line); }
+  .carousel .flag { position:relative; }
+  .composite-tag { position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; padding:4px 8px; border-radius:6px; font-weight:700; letter-spacing:.3px; }
+  .section { max-width:980px; margin:36px auto 0; padding:0 24px; }
+  .section h2 { font-size:19px; margin:0 0 12px; }
+  .desc { font-size:14px; line-height:1.6; white-space:pre-wrap; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .info-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .info-cell { padding:16px 18px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .info-cell:nth-child(4n) { border-right:none; }
+  .info-cell .k { font-size:11px; text-transform:uppercase; color:var(--sub); margin-bottom:4px; letter-spacing:.4px; }
+  .info-cell .v { font-size:14px; font-weight:600; }
+  .ratings-note { font-size:13px; color:var(--sub); margin-top:10px; }
+  details.meta { margin-top:30px; background:#fafafa; border:1px dashed var(--line); border-radius:12px; padding:14px 18px; font-size:12px; color:var(--sub); }
+  details.meta summary { cursor:pointer; font-weight:600; color:var(--text); }
+  details.meta .row { margin-top:8px; }
+  details.meta code { background:#eee; padding:1px 5px; border-radius:4px; }
+  .flagbox { background:#fff8e6; border:1px solid #f0d488; border-radius:12px; padding:16px 18px; margin-top:20px; font-size:13px; line-height:1.55; }
+  .flagbox b { color:#8a6100; }
+  .whatsnew { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; font-size:13px; white-space:pre-wrap; line-height:1.55; }
+</style>
+</head>
+<body>
+
+<div class="topbar">Local preview only — not deployed. Mimics apps.apple.com layout using real repo assets. Screenshots current as of the raw capture set (dated 2026-07-15); see flags at the bottom of each tab.</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('shipping')">Current listing.md <span class="badge">SHIPPING DRAFT</span></div>
+  <div class="tab" onclick="showTab('opt1')">Option 1 <span class="badge opt">Hex Squad Tactics</span></div>
+  <div class="tab" onclick="showTab('opt2')">Option 2 <span class="badge opt">Flankline</span></div>
+</div>
+
+<!-- ============ SHIPPING (current store/listing.md) ============ -->
+<div class="page active" id="page-shipping">
+  <div class="header">
+    <img class="icon" src="../../app/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png">
+    <div class="titleblock">
+      <h1>Hex Squad Tactics</h1>
+      <p class="subtitle">Flank, cover, hold the grid</p>
+      <p class="cat">Games · Strategy</p>
+      <button class="get-btn">GET</button>
+      <div class="stars">★★★★★ No ratings yet</div>
+    </div>
+  </div>
+
+  <div class="promo">Command a squad on a hex grid. Angle your cones, work the cover, catch them on the flank. Chill real-time tactics — or take your time in turn-based.</div>
+
+  <div class="carousel-wrap">
+    <div class="carousel-label">iPhone 6.9"</div>
+    <div class="carousel">
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/01_iphone_realtime-turnbased.png"></div>
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/02_iphone_lineofsight.png"></div>
+      <img src="../../store/screenshots/iphone-6.9/02-battle.png">
+    </div>
+    <div class="carousel-label" style="margin-top:18px;">iPad 13"</div>
+    <div class="carousel">
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/01_ipad_realtime-turnbased.png"></div>
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/02_ipad_lineofsight.png"></div>
+      <img src="../../store/screenshots/ipad-13/02-board.png">
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Description</h2>
+    <div class="desc">Hex Squad is a relaxed real-time tactics game about maneuver and angles. You command a small squad across a hex grid — where you point each trooper matters as much as where you move them.
+
+Every trooper sees down a weapon cone. Fog of war hides what no one is looking at. Bullets travel slowly enough that moving is a real dodge, so a fight is decided by positioning: get the angle, use the cover, and catch the enemy where their armor isn't.
+
+FEATURES
+• Real-time or turn-based — play in relaxed continuous time, or take it slow, turn by turn.
+• Free facing and weapon cones — line of sight is a cone you aim, not a stat. Flanking is the kill.
+• Cover, walls, and fog — read the battlefield, brace against walls, and control the lanes.
+• Automatic reaction fire — your troopers spot and defend themselves; you play the general.
+• Distinct classes — sniper, rifle, shotgun, shield, and burst, each with its own reach and role.
+• Waves and regroup — hold ground as the arena tightens around you.
+• Fast to pick up, no accounts, no ads, no timers, no nonsense. Just tactics.
+
+Point your squad, hold the angles, and win the ground.</div>
+  </div>
+
+  <div class="section">
+    <h2>Information</h2>
+    <div class="info-grid">
+      <div class="info-cell"><div class="k">Seller</div><div class="v">Ian Richardson</div></div>
+      <div class="info-cell"><div class="k">Category</div><div class="v">Games — Strategy</div></div>
+      <div class="info-cell"><div class="k">Compatibility</div><div class="v">iPhone, iPad · iOS 15.0+</div></div>
+      <div class="info-cell"><div class="k">Price</div><div class="v">Free — <s>"No in-app purchases"</s></div></div>
+    </div>
+    <div class="ratings-note">No ratings yet — pre-launch.</div>
+  </div>
+
+  <div class="flagbox">
+    <b>⚠ This tab is the literal current draft in <code>store/listing.md</code>.</b> Its class list still says "sniper, rifle, shotgun, shield, and burst" — <b>shotgun no longer exists</b> (renamed SMG), and the App Review Notes in the same file claim <b>"No in-app purchases"</b> and <b>"multiplayer is not enabled… planned for a future update."</b> Both are false against the live code (RevenueCat <code>hexsquad_pro_unlock</code> $3.99 IAP is live; multiplayer ships in v1). Submitting this draft as-is risks an App Review compliance rejection for an undeclared IAP. See Option 1 / Option 2 tabs for corrected copy.
+  </div>
+
+  <details class="meta">
+    <summary>ASO meta (keywords — not customer-visible)</summary>
+    <div class="row">Keywords (100/100): <code>tactics,strategy,hex,squad,turn based,tactical,grid,skirmish,war,combat,real time,indie,wargame</code></div>
+    <div class="row">Source: store/listing.md, unchanged from the build-62 draft.</div>
+  </details>
+</div>
+
+<!-- ============ OPTION 1 ============ -->
+<div class="page" id="page-opt1">
+  <div class="header">
+    <img class="icon" src="../../app/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png">
+    <div class="titleblock">
+      <h1>Hex Squad Tactics</h1>
+      <p class="subtitle">Real-time fog of war combat</p>
+      <p class="cat">Games · Strategy</p>
+      <button class="get-btn">GET</button>
+      <div class="stars">★★★★★ No ratings yet</div>
+    </div>
+  </div>
+
+  <div class="promo">Play free—real-time &amp; turn-based, plus online multiplayer. One $3.99 Pro unlock adds 6-player free-for-alls, custom squads &amp; 4 objective modes. No ads, no gacha.</div>
+
+  <div class="carousel-wrap">
+    <div class="carousel-label">iPhone 6.9"</div>
+    <div class="carousel">
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/01_iphone_realtime-turnbased.png"></div>
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/02_iphone_lineofsight.png"></div>
+      <img src="../../store/screenshots/iphone-6.9/02-battle.png">
+    </div>
+    <div class="carousel-label" style="margin-top:18px;">iPad 13"</div>
+    <div class="carousel">
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/01_ipad_realtime-turnbased.png"></div>
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/02_ipad_lineofsight.png"></div>
+      <img src="../../store/screenshots/ipad-13/02-board.png">
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Description</h2>
+    <div class="desc">Where each trooper looks matters as much as where it stands.
+
+Hex Squad Tactics is a calm real-time squad game of angles, cover, and the flank. Every trooper sees down a weapon cone, fog of war hides whatever no one is watching, and slow-traveling bolts make moving a genuine dodge — so fights are won by position, not by trading raw firepower.
+
+BREAK THEIR ARMOR FROM THE SIDE
+Units aren't health bars. Each is a triangular silhouette built from shard plates: shatter the outer armor before you can wound the inner core, so the flank isn't a bonus — it's the kill. A free-spinning armor ring swings an intact plate toward whoever fired last, so a second shooter on another angle is the answer.
+
+PLAY IT YOUR WAY
+• Real-time or turn-based — relaxed continuous play, or a turn-based mode where every commander plans at once and the whole board resolves together. Both are free.
+• Weapon-cone line of sight + fog of war — vision you aim, not a stat.
+• Five distinct classes — Sniper, Rifle, SMG, Shield, and Burst, each with its own reach, cone, and role.
+• Objective modes — Team Wreck, Capture the Flag, Raid, endless-horde Zomboids survival, and round-based Red Rover attack/defense.
+• Online multiplayer — host or join a room with a 4-letter code and take an open team; the rest play as AI.
+• Solo vs. AI with selectable difficulty — a fair fight (difficulty tunes the AI, never the hit roll).
+• No accounts, no ads, no gacha, no energy timers. Buy once, own it.
+
+FREE VS PRO
+Free: 2-team battles, preset squads, Team Wreck, the full turn-based mode, and online multiplayer.
+Pro — a one-time $3.99 unlock: 3–6 player free-for-alls, the custom squad builder, and four objective modes (Capture the Flag, Raid, Zomboids, Red Rover), online included. One purchase, no subscriptions, no loot boxes.
+
+Point your squad, hold the angles, and win the ground.</div>
+  </div>
+
+  <div class="section">
+    <h2>What's New — Version 1.0</h2>
+    <div class="whatsnew">Version 1.0 — the first release of Hex Squad Tactics.
+
+• Real-time and turn-based squad combat on a hex grid
+• Weapon-cone line of sight, fog of war, and the core-kill shard armor model
+• Five classes: Sniper, Rifle, SMG, Shield, Burst
+• Objective modes: Team Wreck, Capture the Flag, Raid, Zomboids, Red Rover
+• Online multiplayer by room code
+• Optional one-time Pro unlock for larger formats, custom squads, and all objective modes
+
+Thanks for playing. Feedback and bug reports: iankainoa42@gmail.com</div>
+  </div>
+
+  <div class="section">
+    <h2>Information</h2>
+    <div class="info-grid">
+      <div class="info-cell"><div class="k">Seller</div><div class="v">Ian Richardson</div></div>
+      <div class="info-cell"><div class="k">Category</div><div class="v">Games — Strategy</div></div>
+      <div class="info-cell"><div class="k">Compatibility</div><div class="v">iPhone, iPad · iOS 15.0+</div></div>
+      <div class="info-cell"><div class="k">Price</div><div class="v">Free — In-App Purchases</div></div>
+    </div>
+    <div class="ratings-note">No ratings yet — pre-launch. In-App Purchases: "Pro Unlock" $3.99</div>
+  </div>
+
+  <div class="flagbox">
+    <b>Naming note:</b> keeps the working title (17/30 chars) and stacks three high-relevance keywords (hex+squad+tactics). ASO specialist judged the "Hexadot" name collision <b>tolerable, not fatal</b> — see Option 2 if you'd rather remove the adjacency entirely. Brand strategist separately flagged that the real Hexadot collision risk is the <b>current app icon</b> (a dot-hub motif that reads as a Hexadot sibling), not the name — see BRAND.md §6/§7 for the proposed shard/armor-ring icon replacement.
+  </div>
+
+  <details class="meta">
+    <summary>ASO meta (keywords — not customer-visible)</summary>
+    <div class="row">Keywords (99/100): <code>strategy,tactical,skirmish,grid,wargame,line,sight,cover,flank,wave,defense,turn,based,capture,flag</code></div>
+    <div class="row">Full rationale + Option 2 pairing: <code>marketing/aso/metadata.md</code></div>
+  </details>
+</div>
+
+<!-- ============ OPTION 2 ============ -->
+<div class="page" id="page-opt2">
+  <div class="header">
+    <img class="icon" src="../../app/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png">
+    <div class="titleblock">
+      <h1>Flankline: Squad Tactics</h1>
+      <p class="subtitle">Real-time hex combat, fog</p>
+      <p class="cat">Games · Strategy</p>
+      <button class="get-btn">GET</button>
+      <div class="stars">★★★★★ No ratings yet</div>
+    </div>
+  </div>
+
+  <div class="promo">Play free—real-time &amp; turn-based, plus online multiplayer. One $3.99 Pro unlock adds 6-player free-for-alls, custom squads &amp; 4 objective modes. No ads, no gacha.</div>
+
+  <div class="carousel-wrap">
+    <div class="carousel-label">iPhone 6.9"</div>
+    <div class="carousel">
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/01_iphone_realtime-turnbased.png"></div>
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/02_iphone_lineofsight.png"></div>
+      <img src="../../store/screenshots/iphone-6.9/02-battle.png">
+    </div>
+    <div class="carousel-label" style="margin-top:18px;">iPad 13"</div>
+    <div class="carousel">
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/01_ipad_realtime-turnbased.png"></div>
+      <div class="flag"><span class="composite-tag">FRAMED LEAD</span><img src="../screenshots/en-US/02_ipad_lineofsight.png"></div>
+      <img src="../../store/screenshots/ipad-13/02-board.png">
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Description</h2>
+    <div class="desc">Where each trooper looks matters as much as where it stands.
+
+Hex Squad Tactics is a calm real-time squad game of angles, cover, and the flank. Every trooper sees down a weapon cone, fog of war hides whatever no one is watching, and slow-traveling bolts make moving a genuine dodge — so fights are won by position, not by trading raw firepower.
+
+BREAK THEIR ARMOR FROM THE SIDE
+Units aren't health bars. Each is a triangular silhouette built from shard plates: shatter the outer armor before you can wound the inner core, so the flank isn't a bonus — it's the kill. A free-spinning armor ring swings an intact plate toward whoever fired last, so a second shooter on another angle is the answer.
+
+PLAY IT YOUR WAY
+• Real-time or turn-based — relaxed continuous play, or a turn-based mode where every commander plans at once and the whole board resolves together. Both are free.
+• Weapon-cone line of sight + fog of war — vision you aim, not a stat.
+• Five distinct classes — Sniper, Rifle, SMG, Shield, and Burst, each with its own reach, cone, and role.
+• Objective modes — Team Wreck, Capture the Flag, Raid, endless-horde Zomboids survival, and round-based Red Rover attack/defense.
+• Online multiplayer — host or join a room with a 4-letter code and take an open team; the rest play as AI.
+• Solo vs. AI with selectable difficulty — a fair fight (difficulty tunes the AI, never the hit roll).
+• No accounts, no ads, no gacha, no energy timers. Buy once, own it.
+
+FREE VS PRO
+Free: 2-team battles, preset squads, Team Wreck, the full turn-based mode, and online multiplayer.
+Pro — a one-time $3.99 unlock: 3–6 player free-for-alls, the custom squad builder, and four objective modes (Capture the Flag, Raid, Zomboids, Red Rover), online included. One purchase, no subscriptions, no loot boxes.
+
+Point your squad, hold the angles, and win the ground.</div>
+  </div>
+
+  <div class="section">
+    <h2>Information</h2>
+    <div class="info-grid">
+      <div class="info-cell"><div class="k">Seller</div><div class="v">Ian Richardson</div></div>
+      <div class="info-cell"><div class="k">Category</div><div class="v">Games — Strategy</div></div>
+      <div class="info-cell"><div class="k">Compatibility</div><div class="v">iPhone, iPad · iOS 15.0+</div></div>
+      <div class="info-cell"><div class="k">Price</div><div class="v">Free — In-App Purchases</div></div>
+    </div>
+    <div class="ratings-note">No ratings yet — pre-launch. In-App Purchases: "Pro Unlock" $3.99</div>
+  </div>
+
+  <div class="flagbox">
+    <b>Mismatch this preview reveals:</b> the wordmark on the home-screen screenshot itself still reads "HEX SQUAD / TACTICS" (baked into the splash art) — shipping this name would require new splash/icon art before the screenshots and in-app branding agree with the store listing. That's real production work Option 1 avoids. <b>Trade-off:</b> loses "hex" as a name-field keyword; spends equity on an unproven term.
+  </div>
+
+  <details class="meta">
+    <summary>ASO meta (keywords — not customer-visible)</summary>
+    <div class="row">Keywords (99/100): <code>strategy,tactical,skirmish,grid,wargame,line,sight,cover,flank,wave,defense,turn,based,capture,flag</code></div>
+    <div class="row">Identical keyword list to Option 1 — deliberately avoids words in either name/subtitle pairing.</div>
+  </details>
+</div>
+
+<script>
+function showTab(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+</script>
+</body></html>

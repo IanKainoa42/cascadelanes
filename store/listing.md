@@ -27,8 +27,9 @@ FEATURES
 • Free facing and weapon cones — line of sight is a cone you aim, not a stat. Flanking is the kill.
 • Cover, walls, and fog — read the battlefield, brace against walls, and control the lanes.
 • Automatic reaction fire — your troopers spot and defend themselves; you play the general.
-• Distinct classes — sniper, rifle, shotgun, shield, and burst, each with its own reach and role.
+• Distinct classes — sniper, rifle, SMG, shield, and burst, each with its own reach and role.
 • Waves and regroup — hold ground as the arena tightens around you.
+• Play online — host a room with a 4-letter code and take on a friend, or fight the AI solo. Real-time or turn-based, both work online.
 • Fast to pick up, no accounts, no ads, no timers, no nonsense. Just tactics.
 
 Point your squad, hold the angles, and win the ground.
@@ -37,11 +38,23 @@ Point your squad, hold the angles, and win the ground.
 
 ## Review notes (App Review Information → Notes)
 ```
-Single-player game vs. AI. No account or login required — launch and tap "Play".
-No in-app purchases, no ads, no data collection.
-(Online multiplayer is not enabled in this version; it is planned for a future update.)
+Stylized squad-tactics game. No account or login required — launch and tap "Play".
+Play solo vs. AI, or online against a friend.
+
+Multiplayer is peer-to-peer (PeerJS). In-game chat is PRESET-ONLY: players tap from a
+fixed, built-in whitelist of phrases. There is NO free-text chat and no other
+user-generated content, so there is nothing for a user to type or upload.
+
+In-app purchase: one optional non-consumable unlock, "Pro" (hexsquad_pro_unlock, $3.99).
+The core game is fully playable free (2-team battles, preset squads, Wreck/TDM, turn-based,
+and online 1v1 Wreck). Pro unlocks extra content: 3–6 player free-for-all, custom squads,
+and the CTF / Raid / Zomboids / Red Rover objective modes (online too). Purchases run
+through RevenueCat / StoreKit; a Restore Purchase button is provided on the paywall.
+
+No ads. No data collection (no accounts, no analytics, no tracking — settings stay on device).
 ```
 - Demo account: not needed (no login).
+- To review Pro-gated content without buying: use a StoreKit sandbox account on the $3.99 unlock, or reach out for a promo code.
 - Contact: iankainoa42@gmail.com
 
 ---
@@ -69,12 +82,35 @@ Answer the violence questions honestly for a stylized squad-combat game:
 ## App Privacy answers (App Store Connect → App Privacy)
 - Do you collect data from this app? **No — "Data Not Collected."**
   (No accounts, no analytics, no ads, no tracking. Local settings never leave the device.)
+  Note: RevenueCat/StoreKit handle the Pro purchase. Apple processes the transaction; the app
+  itself stores no personal data. Confirm RevenueCat's SDK data-collection disclosure if ASC flags it.
+
+---
+
+## In-app purchases (App Store Connect → Features → In-App Purchases)
+Configure ONE in-app purchase to match the shipping build:
+- **Type:** Non-Consumable
+- **Reference Name / Product ID:** `hexsquad_pro_unlock`
+- **Price:** $3.99 (Tier accordingly)
+- **RevenueCat:** entitlement `pro`; public SDK key already wired in code (`RC_API_KEY`, appl_…).
+- **Display name (suggested):** `Hex Squad Tactics — Pro Unlock`
+- **Description (suggested):** `One-time unlock. Adds 3–6 player free-for-all, custom squads, and the CTF, Raid, Zomboids, and Red Rover objective modes — playable solo and online.`
+- The IAP must be **submitted/approved alongside the app build**, or the paywall shows an empty offering.
+
+### Free vs. Pro (what the code actually gates — `PRO_GATES`)
+| | Free | Pro ($3.99, one-time) |
+|---|---|---|
+| Teams | 2-team only | 3 / 4 / 5 / 6-player free-for-all |
+| Squads | Preset loadouts | Custom squads |
+| Objectives | Wreck / TDM | CTF, Raid, Zomboids, Red Rover |
+| Turn-based | ✅ Free | (free) |
+| Multiplayer | ✅ Free — content capped at 1v1 Wreck | All formats/modes online |
 
 ## Export Compliance
 Already handled in Info.plist: `ITSAppUsesNonExemptEncryption = false` — no encryption questions at submission.
 
 ## Pricing
-**Free** — DECIDED (Ian). No in-app purchases, no ads. Set price tier to "Free" in ASC → Pricing and Availability. Monetize depth in a later update (multiplayer 1.1, Cascade mode, or cosmetic IAP).
+**Freemium** — Free to download and play the core game; one optional **$3.99 non-consumable IAP ("Pro", `hexsquad_pro_unlock`)** unlocks the extra formats, custom squads, and objective modes (see the In-app purchases section above). Set the app price tier to "Free" in ASC → Pricing and Availability; the Pro depth is sold via the IAP. (Multiplayer ships in this version — it is NOT deferred to 1.1.)
 
 ---
 
@@ -85,4 +121,4 @@ Minimum sets for a universal iPhone/iPad app:
 Aim for 4–6 each: a real-time firefight, the cone/fog board, the regroup/wave moment, class select/setup, turn-based. (Capture from the simulator — separate step.)
 
 ## Version
-Set **Version = 1.0**, attach build **62**, submit.
+Set **Version = 1.0** and attach the **current** TestFlight build (the local pbxproj/Info.plist have lied before — the "build 62" that used to be written here is stale; the code is well past it). **Verify the live build number first with `fastlane ios asc_build_status` in `app/ios/App`**, then submit. Submit the Pro IAP (`hexsquad_pro_unlock`) in the same review.
