@@ -38,6 +38,8 @@ The generated iOS project is **SPM, not CocoaPods** — there is no `.xcworkspac
 
 TestFlight ships run through fastlane in `app/ios/App` (`ship_upload`). Because `app/ios` is git-ignored, the build number lives only in the pbxproj — and `Info.plist`'s `CFBundleVersion` has drifted out of sync with `CURRENT_PROJECT_VERSION` before, so set both explicitly. Check the real App Store Connect build state before bumping; the local file has lied.
 
+**Standing policy (confirmed 2026-07-26): auto-ship to TestFlight after building.** Once a feature/fix is verified (simulator, device, or headless test), bump the build number, commit, push, and run `ship_upload` automatically — don't wait to be asked. This is archive+upload to TestFlight ONLY. **Never auto-submit for App Store review** — that stays an explicit per-instance ask regardless of this policy. State the shipped build number plainly in any "done" summary.
+
 Smoke test after any change: load the local URL, start a match, move units, fire, enter regroup. If networking changed, test host + a second joiner tab. For Capacitor-facing changes, `ios:sync` then launch in Xcode. Simulator installs verify *your* work only — Ian tests on TestFlight on real devices, so every "done" summary must state plainly what is on TestFlight vs. what is local-only.
 
 ## Architecture (app/www/index.html)
