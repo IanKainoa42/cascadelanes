@@ -31,6 +31,10 @@
   #home,#battle{position:fixed;inset:0}
   body[data-screen="home"] #battle{visibility:hidden}
   body[data-screen="battle"] #home{display:none}
+  body[data-screen="lobby"] #battle{visibility:hidden}
+  body[data-screen="lobby"] #home{display:none}
+  #lobby{display:none}
+  body[data-screen="lobby"] #lobby{display:flex}
   /* ============ HOME (1c: hero hex + bottom nav) ============ */
   #home{display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;box-sizing:border-box;padding-bottom:calc(72px + var(--sab));overflow:hidden;
     background:radial-gradient(560px 560px at 50% 36%,rgba(167,139,250,.14),transparent 62%),radial-gradient(900px 560px at 12% -10%,#11203f 0%,transparent 55%),radial-gradient(800px 500px at 112% 8%,#2a1033 0%,transparent 50%),var(--bg)}
@@ -158,11 +162,6 @@
   #mpBanner.show{display:inline-flex}
   #mpBanner.ok{background:rgba(14,44,26,.92);border-color:rgba(90,224,150,.5);color:#a8f0c8}
   #mpBanner i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;flex:none;animation:liveWarn 1s ease-in-out infinite}
-  #mpPending{margin-top:9px;display:none;align-items:center;gap:9px;padding:9px 13px;border-radius:12px;background:rgba(20,30,44,.5);border:1px solid rgba(94,224,240,.28);font-size:12px;color:#bfe6f2}
-  #mpPending.show{display:flex}
-  #mpPending.joined{background:rgba(14,44,26,.5);border-color:rgba(90,224,150,.4);color:#a8f0c8}
-  #mpPending .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(94,224,240,.3);border-top-color:#5ee0f0;flex:none;animation:mpSpin .8s linear infinite}
-  #mpPending.joined .spin{border-color:transparent;animation:none}
   @keyframes mpSpin{to{transform:rotate(360deg)}}
   .icon-btn{appearance:none;border:1px solid rgba(255,255,255,.14);background:rgba(19,27,48,.8);color:#cfe0ff;border-radius:9px;width:34px;height:30px;cursor:pointer;font-size:13px;line-height:1}
   .icon-btn.has-unread{border-color:rgba(94,224,240,.8);box-shadow:0 0 12px -4px #22d3ee;color:#5ee0f0}
@@ -255,26 +254,52 @@
   /* ============ bottom sheets (setup wizard + multiplayer) ============ */
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(105%);transition:transform .28s ease;background:#101728;border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:8px 16px calc(12px + var(--sab));max-height:92dvh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
   .sheet.show{transform:translateY(0)}
-  body.sheet-open .event-feed,body.mp-open .event-feed,body.sheet-open #keyBtn,body.mp-open #keyBtn,body.mp-open #dock{display:none}   /* the paused-status feed was bleeding through the sheets */
+  body.sheet-open .event-feed,body.sheet-open #keyBtn{display:none}   /* the paused-status feed was bleeding through the sheets */
   .wstep{display:flex;gap:4px;align-items:center}
   .stepchip{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:5px 10px;font:600 10.5px/1 inherit;cursor:pointer;letter-spacing:.04em}
   .stepchip.active{color:#04121a;background:var(--acc);border-color:var(--acc);font-weight:800}
   #wizDeployNow{width:100%;margin-top:8px;padding:11px;border-radius:12px;flex:0 0 auto}
-  .mp-blocks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .mp-block{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
-  .mp-block>b{font-size:13.5px}.mp-block>span{font-size:11px;color:var(--muted);line-height:1.4;min-height:30px}
-  .mp-block>.btn{width:100%;padding:11px;border-radius:10px}
-  .mp-joinrow{display:flex;gap:7px}.mp-joinrow input{flex:1;min-width:0;width:0}.mp-joinrow .btn{flex:0 0 auto;width:auto;padding:11px 16px}
-  #mpCodeHero{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel2);border:1px solid rgba(94,224,240,.35);border-radius:12px;padding:13px;box-shadow:0 0 18px -8px var(--acc)}
-  #mpCodeHero span{font-size:9.5px;letter-spacing:.16em;color:var(--muted)}
-  #mpCodeHero b{font-size:30px;letter-spacing:.3em;color:var(--acc);text-indent:.3em;line-height:1.1}
-  @media (max-width:430px){.mp-blocks{grid-template-columns:1fr}.mp-block>span{min-height:0}}
   .grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:2px auto 10px;flex:0 0 auto}
+  /* ============ multiplayer lobby screen ============ */
+  #lobby{position:fixed;inset:0;z-index:30;flex-direction:column;align-items:center;overflow-y:auto;background:var(--bg);padding:calc(12px + var(--sat)) 18px calc(18px + var(--sab))}
+  .lobby-shell{width:100%;max-width:430px;display:flex;flex-direction:column;gap:12px;margin:auto}
+  .lobby-head{display:flex;align-items:center;gap:10px}
+  .lobby-head h2{margin:0;font-size:14px;letter-spacing:.2em;flex:1;text-align:center;font-weight:800}
+  .lobby-head i{width:36px;flex:0 0 auto}   /* spacer opposite the back button keeps the title optically centered */
+  #lobbyBack{appearance:none;border:1px solid var(--line);background:var(--panel2);color:#cfe0ff;border-radius:9px;width:36px;height:33px;cursor:pointer;font-size:15px;line-height:1;flex:0 0 auto}
+  #lobbyEntry,#lobbyRoom{display:flex;flex-direction:column;gap:12px}
+  .lobby-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+  .lobby-lab{font-size:9.5px;letter-spacing:.18em;color:var(--muted);font-weight:800}
+  #lobbyCreateBtn{display:flex;flex-direction:column;gap:3px;align-items:center;width:100%;padding:16px;font-size:15px;border-radius:16px;box-shadow:0 0 22px -6px rgba(34,211,238,.55)}
+  #lobbyCreateBtn span{font-weight:600;font-size:10.5px;letter-spacing:.06em;opacity:.75;text-transform:none}
+  .lobby-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:9.5px;letter-spacing:.18em;font-weight:800}
+  .lobby-or i{flex:1;height:1px;background:var(--line)}
+  .lobby-coderow{display:flex;gap:8px}
+  #lobbyCodeIn{flex:1;min-width:0;width:0;font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-transform:uppercase;font-weight:800;letter-spacing:.34em;text-indent:.34em;text-align:center;font-size:22px}
+  #lobbyCodeIn:focus{outline:none;border-color:rgba(94,224,240,.55)}
+  #lobbyPasteBtn{flex:0 0 auto;padding:12px 16px;border-radius:12px}
+  .lobby-codecard{align-items:center;border-color:rgba(94,224,240,.35);gap:5px}
+  #lobbyCode{font-size:40px;letter-spacing:.34em;text-indent:.34em;color:var(--acc);line-height:1.1;font-weight:800}
+  #lobbyShareBtn{width:100%;margin-top:5px;padding:12px;font-size:13px;border-radius:12px}
+  #lobbySeats{display:flex;flex-direction:column;gap:7px}
+  .lobby-seat{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+  .lobby-seat .dot{width:9px;height:9px;border-radius:999px;flex:0 0 auto}
+  .lobby-seat .nm{font-weight:800;font-size:13px}
+  .lobby-seat .st{margin-left:auto;font-size:11px;color:var(--muted);text-align:right}
+  .lobby-seat .st.live{color:#5ae096}.lobby-seat .st.warn{color:#ff9d6a}
+  #lobbyConfig{font-size:12.5px;color:#dce6fb}
+  #lobbyConfigBtn{width:100%;padding:10px;border-radius:11px}
+  #lobbyStartBtn{width:100%;padding:14px;font-size:14px;border-radius:14px;box-shadow:0 0 22px -6px rgba(34,211,238,.65)}
+  #lobbyWait{display:flex;align-items:center;justify-content:center;gap:9px;padding:12px;border:1px solid rgba(94,224,240,.28);border-radius:14px;color:#bfe6f2;font-size:12.5px}
+  #lobbyWait .spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(94,224,240,.3);border-top-color:#5ee0f0;flex:none;animation:mpSpin .8s linear infinite}
+  #lobbyLeaveBtn{width:100%;padding:11px;border-radius:12px}
+  #lobbyStatus{color:var(--muted);font-size:12px;text-align:center;min-height:16px;line-height:1.45}
+  #lobbyStatus b{color:var(--ink)}
   .sheet-head{display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap}
   .sheet-head h3{margin:0;font-size:14px;flex:0 1 auto;min-width:0;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wstep{color:var(--muted);font-size:11px;flex:1 0 100%;order:9;justify-content:flex-start}   /* the section tabs live in .wstep; give them their own full-width row so they can't squeeze the title into "Match for…" (Ian) */
   .sheet-x,#wizBack{appearance:none;border:1px solid var(--line);background:var(--panel2);color:#cfe0ff;border-radius:9px;width:34px;height:31px;cursor:pointer;font-size:14px;line-height:1;flex:0 0 auto}
-  #wizBody,#mpBody{overflow-y:auto;padding:10px 2px 2px;display:flex;flex-direction:column;gap:8px}
+  #wizBody{overflow-y:auto;padding:10px 2px 2px;display:flex;flex-direction:column;gap:8px}
   .scroll-hint{display:none;align-self:center;margin-top:3px;color:#8eddeb;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
   .scroll-hint.show{display:block}
   .wcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
@@ -298,10 +323,6 @@
   .rule-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:#dce6fb;font-size:11px;margin-top:6px}
   .rule-card b{color:#fff}.rule-card .meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--muted);font-size:10px;margin-top:1px;line-height:1.35}
   #wizNext{width:100%;margin-top:7px;padding:11px;font-size:14px;border-radius:12px;box-shadow:0 0 22px -6px rgba(34,211,238,.65);flex:0 0 auto}
-  .mp-status{color:var(--muted);font-size:12.5px}.mp-status b{color:var(--ink)}
-  .mp-actions{display:flex;gap:8px;flex-wrap:wrap}
-  #mpCode{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 9px}
-  #mpCode{text-transform:uppercase;font-weight:800;letter-spacing:.18em;text-align:center;font-size:16px}
   .chat-panel{position:absolute;right:calc(10px + var(--sar));top:calc(76px + var(--sat));z-index:21;display:none;width:min(320px,calc(100vw - 20px - var(--sal) - var(--sar)));background:rgba(9,13,26,.92);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}   /* the squad-fit camera keeps troopers out from underneath the panel (cameraFrame). NEVER use double-slash comments in this file -- in CSS they swallow the NEXT rule (this one ate .chat-panel.show and the chat could not open at all) */
   .chat-panel.show{display:block}
   .chat-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.chat-head b{flex:1;font-size:12.5px}
@@ -404,6 +425,27 @@
     <button data-nav="rules"><i>?</i>Guide</button>
     <button data-nav="setup"><i>⬢</i>Arena</button>
   </nav>
+</div>
+
+<!-- ===================== MULTIPLAYER lobby — full pre-battle screen ===================== -->
+<div id="lobby">
+  <div class="lobby-shell">
+    <div class="lobby-head"><button id="lobbyBack" aria-label="Back">←</button><h2>MULTIPLAYER</h2><i></i></div>
+    <div id="lobbyEntry">
+      <button class="btn" id="lobbyCreateBtn">CREATE ROOM<span>get a 4-letter code friends join with</span></button>
+      <div class="lobby-or"><i></i><span>OR JOIN A FRIEND</span><i></i></div>
+      <div class="lobby-coderow"><input id="lobbyCodeIn" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn ghost" id="lobbyPasteBtn">PASTE</button></div>
+    </div>
+    <div id="lobbyRoom" style="display:none">
+      <div class="lobby-card lobby-codecard"><span class="lobby-lab">ROOM CODE</span><b id="lobbyCode">—</b><button class="btn" id="lobbyShareBtn">SHARE INVITE</button></div>
+      <div class="lobby-card"><span class="lobby-lab">COMMANDERS</span><div id="lobbySeats"></div></div>
+      <div class="lobby-card"><span class="lobby-lab">BATTLE</span><div id="lobbyConfig">—</div><button class="btn ghost" id="lobbyConfigBtn">Change battle setup</button></div>
+      <button class="btn" id="lobbyStartBtn">START BATTLE</button>
+      <div id="lobbyWait" style="display:none"><span class="spin"></span><span>Waiting for the host to start the battle…</span></div>
+      <button class="btn ghost" id="lobbyLeaveBtn">Leave room</button>
+    </div>
+    <div id="lobbyStatus"></div>
+  </div>
 </div>
 
 <!-- ===================== FIRST-RUN ONBOARDING — commander briefing ===================== -->
@@ -538,22 +580,6 @@
   <button class="btn ghost" id="wizDeployNow" style="display:none">Deploy now ▶</button>
 </div>
 
-<!-- ===================== MULTIPLAYER sheet ===================== -->
-<div class="sheet" id="mpSheet">
-  <div class="grab"></div>
-  <div class="sheet-head"><h3>Multiplayer</h3><button class="sheet-x" id="mpClose" aria-label="Close">✕</button></div>
-  <div id="mpBody">
-    <div class="mp-blocks" id="mpSetup">
-      <div class="mp-block"><b>⬢ Host a room</b><span>Start a room and get a 4-letter code to share.</span><button class="btn" id="mpHostBtn">HOST GAME</button></div>
-      <div class="mp-block"><b>◌ Join a room</b><span>Enter the code your friend sent you.</span><div class="mp-joinrow"><input id="mpCode" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn ghost" id="mpJoinBtn">JOIN</button></div></div>
-    </div>
-    <div id="mpCodeHero" style="display:none"><span>ROOM CODE — SHARE THIS</span><b id="mpCodeHeroCode">—</b></div>
-    <div id="mpPending"><span class="spin"></span><span id="mpPendingTxt">Waiting for a friend to join…</span></div>
-    <div class="mp-actions"><button class="btn ghost" id="mpCopyInviteBtn" style="display:none">Copy invite</button><button class="btn ghost" id="mpChatOpenBtn" style="display:none">Room chat</button><button class="btn ghost" id="mpLeaveBtn" style="display:none">Leave room</button></div>
-    <div id="mpStatus" class="mp-status">Play a friend over the internet — host a room, send them the 4-letter code, they join from the same app.</div>
-  </div>
-</div>
-
 <!-- ===================== battle menu + rules overlays ===================== -->
 <div class="overlay" id="menuOverlay"><div class="ov-card menu-card">
   <h3 style="margin:2px 0 6px">Battle menu</h3>
@@ -637,7 +663,7 @@
       <li><b>AI skill.</b> On the <b>Squad</b> step: <b>Recruit</b>, <b>Regular</b> or <b>Veteran</b>. It does not touch the dice -- every trooper's hit chance is identical at all three. What changes is how well the enemy is <i>run</i>: how often it re-tasks its squad, how many troopers it can redirect at once, how long it must hold you in view before it may fire, and how quickly it reacts once it has. Veteran squads flow; Recruit squads are slow to notice you and slower to answer. Real-time only -- turn-based runs a different AI.</li>
       <li><b>Service record.</b> Your wins, losses, kills and best Zomboids wave are kept on this device and shown under the wordmark on the home screen. Zomboids never counts as a loss -- it is endless, so it logs your best wave instead. Nothing is uploaded anywhere; <b>Reset record</b> at the bottom of this guide wipes it.</li>
       <li><b>Blast knockback.</b> Optional and experimental: when a unit drops to 0 HP, the impact shoves adjacent enemies one hex away if there is room.</li>
-      <li><b>Multiplayer.</b> Host a room to get a 4-letter code, share it, and whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI). The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. The connection now watches itself: if a phone lock or app switch kills the link (it dies silently — nobody gets a disconnect event), both sides notice within seconds — the joiner auto-rejoins the same room (their seat is held and handed back), and until they return their team plays as AI. A room chat is built in. <b>Turn-based works online too:</b> the host picks Mode: Turn-based (in setup, or mid-room via ⋯ → Battle setup) — each player takes their turn from their own device, with their own fog, and the host resolves everything.</li>
+      <li><b>Multiplayer.</b> Create a room to get a 4-letter code, then tap SHARE INVITE — friends open the link or type the code and appear in your lobby. Whoever joins takes the next open team (up to as many teams as the Format allows; the rest stay AI); the host starts the battle when everyone's in. The host is the only device actually running the battle -- everyone else just sends move/focus/ready requests and watches the result. The connection now watches itself: if a phone lock or app switch kills the link (it dies silently — nobody gets a disconnect event), both sides notice within seconds — the joiner auto-rejoins the same room (their seat is held and handed back), and until they return their team plays as AI. A room chat is built in. <b>Turn-based works online too:</b> the host picks Mode: Turn-based (in setup, or mid-room via ⋯ → Battle setup) — each player takes their turn from their own device, with their own fog, and the host resolves everything.</li>
       <li><b>Event feed.</b> The scrolling panel above the field logs recent shots, hits, and captures, not just the single latest line in the status bar.</li>
     </ul>
     <div id="statsRef" class="stats-ref"></div>
@@ -1040,7 +1066,7 @@ function renderExpPanel(){const host=document.getElementById('expBody');if(!host
 let N=7,HEXR=32,cells=[],coordsG=[],coordIndex=new Map(),adj=[],centers=[],boardRad=0,homes=[],deploymentZones=[],units=[],flag=null,raid=null,rr=null,S=null;
 let pickups=[];
 let simClock=0,reachMap=new Map(),hoverHex=-1,_selLaneSet=new Set(),pathDrag=false,dragPath=[],down=null,downUnit=false,downUnitIndex=-1,pivotPoint=null,boxSel=false,boxCur=null,busy=false,fx=[],warpFx=[],shotFx=[],lastEvent='',rt={running:false,last:0,step:0,think:0,ui:0,clockUi:0,phase:'setup',phaseMs:0,wave:0,shrink:0,ready:new Set()};
-let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false},_rehostT=0,_hostEpoch=0,eventLog=[],lastEventSeen='';   // _rehostT lives OUTSIDE mp: mpHostCode->mpLeave rebuilds the mp object, and a throttle stored on it got wiped every attempt -> 1/sec rehost hammering that collided with its own previous broker registration (perpetual unavailable-id)   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
+let mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false,stage:null},_rehostT=0,_hostEpoch=0,eventLog=[],lastEventSeen='';   /* stage: 'lobby' = room open, pre-battle lobby screen; 'live' = battle underway. Host-authoritative like everything else -- it rides mpSnap and guests' screens follow it. */   // _rehostT lives OUTSIDE mp: mpHostCode->mpLeave rebuilds the mp object, and a throttle stored on it got wiped every attempt -> 1/sec rehost hammering that collided with its own previous broker registration (perpetual unavailable-id)   // host-authoritative real-time MP: only the host ever runs updateSim(); everyone else renders whatever the host last broadcast. one writer -> no reentrancy guard needed
 let wizStep=1,_wizAdvOpen=false,_dockSig='',cameraMode='team',_camNow=null,_arW=0,_arH=0;   // shell/dock render state; cameraMode defaults to squad focus, with a menu toggle for full-map reads. _camNow = the eased on-screen camera that glides toward viewCamera()'s target. _arW/_arH = arena pixel extent, set by layout(), read by viewZoom() for the desktop crop-to-fill
 let guideState={dismissed:false,moved:false,aimed:false};try{const _g=localStorage.getItem('hsl_guidance_v1');if(_g)guideState={...guideState,...JSON.parse(_g)};}catch(e){}
 /* SERVICE RECORD (2026-07-19) -- the first thing in this game that outlives the session. Everything else in localStorage is a setting or a cosmetic; nothing remembered that you had actually PLAYED, so session 10 looked identical to session 1. Local-only and device-only on purpose: no account, no leaderboard, no server. ZOMBOIDS is deliberately excluded from W/L -- it is endless and always ends in OVERRUN, so counting it would bury a real win record under guaranteed losses; it contributes games/kills/bestWave instead. */
@@ -2782,15 +2808,17 @@ function closeOnboarding(markSeen=true){const el=document.getElementById('onboar
 function advanceOnboarding(dir){const last=document.querySelectorAll('.onboard-panel').length-1;if(dir>0&&onboardStep===last){closeOnboarding();startFlow(1);return;}onboardStep=Math.max(0,Math.min(last,onboardStep+dir));renderOnboarding();}
 
 function setScreen(name){document.body.dataset.screen=name;if(typeof adaptCanvasResolution==='function')adaptCanvasResolution();if(typeof musicSet==='function'&&_musicMode!=null)musicSet(name==='battle'?'game':'menu');   // swap the soundtrack set when entering/leaving battle (only once music has started)
+  if(name==='battle'&&mp.active&&mp.isHost&&mp.stage==='lobby'){mp.stage='live';mpSync();chatSys('Battle started — deploy your squad.');}   /* ONE chokepoint flips the room live: however the host reaches the battlefield (Start Battle, Play, resume), guests' screens follow the stage in the next snapshot -- no separate "did we start yet" bookkeeping anywhere else */
   if(name==='home'){if(S&&!S.over&&rt.phase==='combat'&&rt.running&&(!mp.active||mp.isHost))toggleRun(false);   // stepping out mid-battle pauses the sim (host/local only -- a peer's board keeps streaming from the host)
-    const rc=document.getElementById('resumeChip');if(rc){const on=S&&!S.over&&rt.wave>0;rc.style.display=on?'':'none';if(on)rc.textContent=`RESUME BATTLE · WAVE ${rt.wave}`;}}}
+    const rc=document.getElementById('resumeChip');if(rc){const on=S&&!S.over&&rt.wave>0;rc.style.display=on?'':'none';if(on)rc.textContent=`RESUME BATTLE · WAVE ${rt.wave}`;}
+    const mc=document.getElementById('mpChip');if(mc&&!RELEASE_HIDE_MP)mc.textContent=mp.active?`ROOM ${(mp.roomCode||'').toUpperCase()} · RETURN`:'MULTIPLAYER';}   // the home chip doubles as the way back to an open room
+  if(name==='lobby')renderLobby();}
 function startFlow(step){setScreen('battle');if(mp.active&&!mp.isHost)return;openSheet(step);}   // joiners never see the wizard -- their battle streams from the host
-function openSheet(step){closeMpSheet();if(S&&S.over&&(!mp.active||mp.isHost))newGame();wizStep=step||1;document.body.classList.add('sheet-open');document.getElementById('setupSheet').classList.add('show');renderWizard();updatePhaseUI();}   /* sheets are EXCLUSIVE -- opening setup dismisses multiplayer (they used to stack on top of each other) */   // configuring after a finished battle starts from a fresh board -- otherwise the results screen lingers behind the sheet
-function closeSheet(){document.body.classList.remove('sheet-open');document.getElementById('setupSheet').classList.remove('show');updatePhaseUI();}
-function openMpSheet(){if(RELEASE_HIDE_MP)return;closeSheet();document.body.classList.add('mp-open');document.getElementById('mpSheet').classList.add('show');mpRtcGate();}   /* RELEASE_HIDE_MP kills every path into multiplayer (chip, Room nav, invite-link, reconnect) in one place for v1 */
-function mpRtcGate(){if(RTC_OK)return;const s=document.getElementById('mpSetup');if(s&&!s.dataset.rtcGated){s.dataset.rtcGated='1';s.innerHTML='<div class="mp-block" style="grid-column:1/-1"><b>▲ Multiplayer needs a browser on this Mac</b><span>Apple leaves WebRTC out of Mac app web views, so rooms can\'t connect from inside this app. Same game, same rooms — open it in Safari or Chrome:</span><button class="btn" id="mpOpenWebBtn">OPEN '+WEB_PLAY_URL.replace('https://','')+'</button></div>';const b=document.getElementById('mpOpenWebBtn');if(b)b.addEventListener('click',()=>{location.href=WEB_PLAY_URL;});   /* top-level nav to an external host: Capacitor cancels it in-webview and opens the system browser (window.open('_blank') gets silently swallowed) */mpSetStatus('Host or join from the browser on this Mac — your friends on iPhone/iPad connect to the same rooms.');}}
-function closeMpSheet(){document.body.classList.remove('mp-open');document.getElementById('mpSheet').classList.remove('show');}
-function openChatPanel(){if(!mp.active){openMpSheet();return;}const p=document.getElementById('mpChatPanel');if(p)p.classList.add('show');const b=document.getElementById('chatBtn');if(b)b.classList.remove('has-unread');chatBadge(0);chatToastHide();}
+function openSheet(step){if(S&&S.over&&(!mp.active||mp.isHost))newGame();wizStep=step||1;document.body.classList.add('sheet-open');document.getElementById('setupSheet').classList.add('show');renderWizard();updatePhaseUI();}   // configuring after a finished battle starts from a fresh board -- otherwise the results screen lingers behind the sheet
+function closeSheet(){document.body.classList.remove('sheet-open');document.getElementById('setupSheet').classList.remove('show');updatePhaseUI();if(document.body.dataset.screen==='lobby')renderLobby();}   // a host editing Battle setup from the lobby sees the summary card refresh the moment the wizard closes
+function openLobby(){if(RELEASE_HIDE_MP)return;closeSheet();if(mp.active&&mp.stage!=='lobby'){setScreen('battle');return;}setScreen('lobby');mpRtcGate();renderLobby();}   /* RELEASE_HIDE_MP kills every path into multiplayer (chip, Room nav, invite-link, reconnect) in one place. Mid-battle the Room paths RETURN you to the fight, not to a lobby that no longer exists. */
+function mpRtcGate(){if(RTC_OK)return;const s=document.getElementById('lobbyEntry');if(s&&!s.dataset.rtcGated){s.dataset.rtcGated='1';s.innerHTML='<div class="lobby-card"><b>▲ Multiplayer needs a browser on this Mac</b><span style="color:var(--muted);font-size:12px;line-height:1.5">Apple leaves WebRTC out of Mac app web views, so rooms can\'t connect from inside this app. Same game, same rooms — open it in Safari or Chrome:</span><button class="btn" id="mpOpenWebBtn">OPEN '+WEB_PLAY_URL.replace('https://','')+'</button></div>';const b=document.getElementById('mpOpenWebBtn');if(b)b.addEventListener('click',()=>{location.href=WEB_PLAY_URL;});   /* top-level nav to an external host: Capacitor cancels it in-webview and opens the system browser (window.open('_blank') gets silently swallowed) */mpSetStatus('Host or join from the browser on this Mac — your friends on iPhone/iPad connect to the same rooms.');}}
+function openChatPanel(){if(!mp.active){openLobby();return;}const p=document.getElementById('mpChatPanel');if(p)p.classList.add('show');const b=document.getElementById('chatBtn');if(b)b.classList.remove('has-unread');chatBadge(0);chatToastHide();}
 function closeChatPanel(){const p=document.getElementById('mpChatPanel');if(p)p.classList.remove('show');}
 function showOverlay(id,on){document.getElementById(id).classList.toggle('show',!!on);}
 function renderStatsRef(){const host=document.getElementById('statsRef');if(!host)return;
@@ -2807,15 +2835,15 @@ function renderStatsRef(){const host=document.getElementById('statsRef');if(!hos
   host.innerHTML='<p class="srnote">Generated live from this build\'s actual constants — regenerated every time you open this panel, never hand-typed, never stale.</p>'+core+acc;}   // reads WEAP/HIT_TABLE/UNIT_HP directly, so a balance pass can never leave this reference stale -- the artifact version had to be hand-regenerated by hand and drifted within a day
 function renderViewButton(){const b=document.getElementById('mView');if(b)b.textContent=cameraMode==='team'?'Zoom out: Full map':'Zoom in: Team';}
 function toggleViewMode(){cameraMode=cameraMode==='team'?'full':'team';renderViewButton();draw();}
-function openMenu(){showOverlay('menuOverlay',true);document.body.classList.add('menu-open');renderViewButton();const peer=mp.active&&!mp.isHost;['mSetup','mRematch'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=peer?'none':'';});}   /* body.menu-open hides the setup/regroup READY toasts so they can't overlap or block the battle-menu card (Ian: "the Ready Up button is blocking my battle setup menu") -- most obvious on a narrow/landscape phone where the setup banner goes full-width */
+function openMenu(){showOverlay('menuOverlay',true);document.body.classList.add('menu-open');renderViewButton();const peer=mp.active&&!mp.isHost;['mSetup','mRematch'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=peer?'none':'';});const mb=document.getElementById('mMp');if(mb)mb.textContent=mp.active?'Leave room':'Multiplayer';}   /* in a room the menu's MP entry is the way OUT of it -- the old flow buried Leave inside a sheet the battle no longer opens */   /* body.menu-open hides the setup/regroup READY toasts so they can't overlap or block the battle-menu card (Ian: "the Ready Up button is blocking my battle setup menu") -- most obvious on a narrow/landscape phone where the setup banner goes full-width */
 function initShell(){
   const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener('click',fn);};
   const wizBody=document.getElementById('wizBody');if(wizBody)wizBody.addEventListener('scroll',updateWizardScrollHint,{passive:true});
   on('playHex',()=>{if(!openOnboarding())startFlow(1);});
   document.querySelectorAll('.home-nav button').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.nav;
-    if(n==='rules')openOnboarding(true);else if(n==='room')openMpSheet();else if(n==='squad')startFlow(2);else if(n==='setup')startFlow(3);else if(!openOnboarding())startFlow(1);}));
+    if(n==='rules')openOnboarding(true);else if(n==='room')openLobby();else if(n==='squad')startFlow(2);else if(n==='setup')startFlow(3);else if(!openOnboarding())startFlow(1);}));
   on('resumeChip',()=>setScreen('battle'));
-  on('mpChip',openMpSheet);
+  on('mpChip',openLobby);
   if(RELEASE_HIDE_MP){const mc=document.getElementById('mpChip');if(mc)mc.style.display='none';const rn=document.querySelector('.home-nav button[data-nav="room"]');if(rn)rn.style.display='none';}   /* v1: no visible way into multiplayer */
   on('onboardSkip',()=>closeOnboarding());
   on('onboardBack',()=>advanceOnboarding(-1));
@@ -2827,7 +2855,6 @@ function initShell(){
   on('wizBack',()=>{if(wizStep>1){wizStep--;renderWizard();}});
   on('wizClose',closeSheet);
   on('wizDeployNow',()=>{newGame();closeSheet();});
-  on('mpChatOpenBtn',()=>{closeMpSheet();openChatPanel();});
   on('pass',()=>toggleRun());
   on('readyBtn',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
   regroupReadyBtn.addEventListener('click',()=>{if(mp.active&&!mp.isHost){mpSendInput({action:'ready'});return;}markReady();});
@@ -2847,7 +2874,7 @@ function initShell(){
   on('mResume',closeMenu);
   on('mView',()=>{toggleViewMode();closeMenu();});
   on('mSetup',()=>{closeMenu();if(!mp.active||mp.isHost)openSheet(1);});
-  on('mMp',()=>{closeMenu();openMpSheet();});
+  on('mMp',()=>{closeMenu();if(mp.active)mpLeave();else openLobby();});   // mid-room this button reads "Leave room" (see openMenu); mpLeave's newGame() hands you a fresh local board in place
   on('mRules',()=>{closeMenu();showOverlay('rulesOverlay',true);});
   on('mRematch',()=>{closeMenu();newGame();});
   on('mHome',()=>{closeMenu();setScreen('home');});
@@ -2857,11 +2884,17 @@ function initShell(){
   on('mExp',()=>{closeMenu();renderExpPanel();showOverlay('expOverlay',true);});
   const eo=document.getElementById('expOverlay');eo.addEventListener('click',e=>{if(e.target===eo)eo.classList.remove('show');});
   on('expClose',()=>eo.classList.remove('show'));
-  on('mpClose',closeMpSheet);
-  on('mpHostBtn',mpHost);
-  on('mpJoinBtn',mpJoin);
-  on('mpLeaveBtn',()=>mpLeave());
-  on('mpCopyInviteBtn',copyInvite);
+  on('lobbyBack',()=>setScreen('home'));   // leaving the SCREEN is not leaving the ROOM -- an open room keeps running and the home chip reads "ROOM ABCD · RETURN"
+  on('lobbyCreateBtn',mpHost);
+  on('lobbyShareBtn',shareInvite);
+  on('lobbyStartBtn',()=>{if(mp.active&&mp.isHost)setScreen('battle');});   // the setScreen chokepoint flips mp.stage to 'live' and syncs -- guests follow in the next snapshot
+  on('lobbyLeaveBtn',()=>mpLeave());
+  on('lobbyConfigBtn',()=>{if(!mp.active||mp.isHost)openSheet(1);});
+  on('lobbyPasteBtn',async()=>{let t='';try{t=await navigator.clipboard.readText();}catch(e){mpSetStatus('Clipboard blocked — type the code instead.');return;}
+    const code=(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(-4);   /* slice(-4): an invite MESSAGE ends with the ?room=CODE link, so the last 4 alphanumerics are the code even when the whole text was pasted */
+    if(code.length===4){const ie=document.getElementById('lobbyCodeIn');if(ie)ie.value=code;mpJoin();}else mpSetStatus('No room code on the clipboard.');});
+  {const ie=document.getElementById('lobbyCodeIn');if(ie){ie.addEventListener('input',()=>{const v=ie.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);if(ie.value!==v)ie.value=v;if(v.length===4&&!mp.active){ie.blur();mpJoin();}});   // auto-join on the 4th character -- no JOIN button to hunt for
+    ie.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mpJoin();}});}}
   renderQuickChat();
 }
 
@@ -2948,12 +2981,24 @@ function renderMpBanner(){const el=document.getElementById('mpBanner'),tx=docume
     else if(!el.classList.contains('ok'))el.classList.remove('show');
     return;}
   if(!el.classList.contains('ok'))el.classList.remove('show');}
-/* host lobby: pending card flips from "waiting" spinner to "opponent connected" the instant a seat fills */
-function mpLobbyRefresh(){const el=document.getElementById('mpPending'),tx=document.getElementById('mpPendingTxt');if(!el||!tx)return;
-  if(!mp.active||!mp.isHost){el.classList.remove('show','joined');return;}
-  const joined=mp.conns.filter(c=>c&&c.open&&c._team!=null).length;el.classList.add('show');
-  if(joined>0){el.classList.add('joined');tx.textContent=joined===1?'✓ Opponent connected — start when ready':`✓ ${joined} players connected — start when ready`;}
-  else{el.classList.remove('joined');tx.textContent='Waiting for a friend to join…';}}
+/* the LOBBY SCREEN: code hero, live seat rows, battle summary, start/waiting state. Rebuilt from the same
+   presence data the battle HUD uses; called on every snapshot apply via renderScore, so it early-returns
+   unless the lobby is actually the visible screen and only touches the DOM when a row really changed. */
+let _lobbySeatsHtml='';
+function renderLobby(){if(document.body.dataset.screen!=='lobby')return;
+  const codeEl=document.getElementById('lobbyCode');if(codeEl)codeEl.textContent=(mp.roomCode||'—').toUpperCase();
+  const seats=document.getElementById('lobbySeats');
+  if(seats){let h='';
+    if(mp.active&&S){const pres=mpSeatStatus()||[];
+      for(let t=0;t<S.players;t++){const p=pres[t]||{st:S.ai[t]?'ai':'open'},pm=mpPresMeta(p),open=(p.st==='ai'||p.st==='open');
+        h+=`<div class="lobby-seat"><span class="dot" style="background:${COLORS[t].c}"></span><span class="nm" style="color:${COLORS[t].c}">${COLORS[t].n}</span><span class="st ${open?'':pm.cls}">${p.st==='you'?(mp.isHost?'You · host':'You'):(open?'open — plays as AI':pm.txt)}</span></div>`;}}
+    if(h!==_lobbySeatsHtml){seats.innerHTML=h;_lobbySeatsHtml=h;}}
+  const cfg=document.getElementById('lobbyConfig');if(cfg)cfg.textContent=`${settings.players} commanders · ${objectiveLabel()} · ${settings.mode==='turns'?'Turn-based':(settings.mode==='sling'?'Slingshot':'Real-time')}`;
+  const isHost=mp.active&&mp.isHost,sb=document.getElementById('lobbyStartBtn'),wt=document.getElementById('lobbyWait'),cfb=document.getElementById('lobbyConfigBtn');
+  if(sb){sb.style.display=isHost?'':'none';if(isHost)sb.textContent=mp.conns.filter(c=>c&&c.open&&c._team!=null).length>0?'START BATTLE':'START VS AI';}   // no joiner yet? the room stays open behind an AI match and friends drop in mid-battle
+  if(wt)wt.style.display=isHost?'none':'';
+  if(cfb)cfb.style.display=isHost?'':'none';}
+function mpLobbyRefresh(){renderLobby();}   // legacy call sites (renderScore, presence churn) all funnel into the one lobby renderer
 /* one-shot green beat (join handoff / reconnect) that survives the next few renders, then fades */
 function mpFlashOk(text){const el=document.getElementById('mpBanner'),tx=document.getElementById('mpBannerTxt');if(!el||!tx)return;el.classList.add('ok','show');tx.textContent=text;clearTimeout(mp._bannerT);mp._bannerT=setTimeout(()=>el.classList.remove('show','ok'),2600);}
 function renderLiveIndicator(){const el=document.getElementById('liveIndicator'),lab=document.getElementById('liveLabel');if(!el)return;
@@ -3508,6 +3553,7 @@ function loop(ts=0){requestAnimationFrame(loop);if(ts-(rt._frameT||0)<FRAME_MS-1
   const dt=rt.last?Math.min(80,ts-rt.last):0;rt.last=ts;rt._frameT=ts;
   const onHome=document.body.dataset.screen==='home';
   if(onHome)drawHomeShowcase(dt);   // ambient trooper exhibition behind the PLAY hex (only path that renders on the home screen)
+  if(onHome&&mp.active&&mp.isHost){mp.syncMs=(mp.syncMs||0)+dt;if(mp.syncMs>=250){mp.syncMs=0;mpSync();}}   /* the home screen skips updateSim entirely -- which is where the 11Hz broadcast lives. A host idling on home (now a normal hop via lobby ← → home) must keep a slower heartbeat going or every guest trips the 6s staleness alarm and starts panic-rejoining a perfectly healthy room. */
   if(!onHome){const _pp0=EXP.perfHud?performance.now():0;const _ffN=ffActive()?FF_RATE:1;for(let _s=0;_s<_ffN;_s++){updateSim(dt);tickShotClock(dt);}if(EXP.perfHud)_perfSim=_perfSim*.9+(performance.now()-_pp0)*.1;renderWaitState();   /* FAST-FORWARD sub-steps the sim instead of scaling dt: every per-tick gate (step commit, cooldown drain, reaction windows) still sees a normal frame delta, so behaviour is identical to real time just compressed. Scaling dt would blow past the min(80,..) clamp above and let units skip hexes. */
     let active=rt.running||(rt.countdownMs||0)>0||cascadeActive()||_camEasing||shotFx.length||warpFx.length||fx.length||hitFx.length||plateFx.length||coreKillFx.length||booms.length||_forceDraw;
     if(!active&&units)for(const u of units){if(u.alive&&(u.animTo!=null||u.glidePath||(u.moveCooldown||0)>0||u.eyeT0!=null||(u.stunMs||0)>0||(u.shakeMs||0)>0)){active=true;break;}}
@@ -3547,16 +3593,17 @@ function renderEventFeed(){const host=document.getElementById('eventFeed');if(!h
    host runs updateSim() and periodically broadcasts full state; everyone else only ever applies what
    they receive and sends discrete input requests (move/focus/ready) back to the host. */
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function mpSetStatus(h){const el=document.getElementById('mpStatus');if(el)el.innerHTML=h;}
+function mpSetStatus(h){const el=document.getElementById('lobbyStatus');if(el)el.innerHTML=h;}
 function mpIsLocalPage(){const h=location.hostname;return location.protocol==='file:'||!h||h==='localhost'||h==='127.0.0.1'||h==='::1'||h.endsWith('.local');}
-function mpPublicHint(code){return mpIsLocalPage()?`<br><b>Link issue:</b> this page is local, so a friend on another network cannot open this URL. Put the game on a public HTTPS page, then share room code <b>${code}</b>.`:`<br>Use <b>Copy invite</b> to send a join link, or share room code <b>${code}</b>.`;}
-function mpInviteUrl(code){const u=new URL(location.href);u.searchParams.set('room',code.toUpperCase());return u.href;}
-function mpShowRoom(on){const hero=document.getElementById('mpCodeHero');if(hero){hero.style.display=(on&&mp.roomCode)?'':'none';const cc=document.getElementById('mpCodeHeroCode');if(cc)cc.textContent=(mp.roomCode||'—').toUpperCase();}const ids=['mpLeaveBtn','mpCopyInviteBtn','mpChatOpenBtn'],hideIds=['mpSetup'];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';});hideIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=on?'none':'';});const cb=document.getElementById('chatBtn');if(cb){cb.style.display=on?'inline-flex':'none';if(!on)cb.classList.remove('has-unread');}if(!on){closeChatPanel();chatBadge(0);chatToastHide();}renderLiveIndicator();mpLobbyRefresh();}   // in a room, the battle HUD grows a corner chat button; host/join stays in the multiplayer sheet
+function mpInviteUrl(code){try{const u=new URL(mpIsLocalPage()?WEB_PLAY_URL:location.href);u.searchParams.set('room',code.toUpperCase());return u.href;}catch(e){return WEB_PLAY_URL+'?room='+code.toUpperCase();}}   /* NATIVE APP FIX: inside Capacitor the page origin is localhost, so a location.href link was garbage nobody could open -- the invite now always points at the public web build, which speaks the same clanes-* rooms. On the web build itself the page's own URL is the right base. */
+function mpShowRoom(on){const entry=document.getElementById('lobbyEntry'),room=document.getElementById('lobbyRoom');if(entry&&(RTC_OK||!on))entry.style.display=on?'none':'';if(room)room.style.display=on?'':'none';const cb=document.getElementById('chatBtn');if(cb){cb.style.display=on?'inline-flex':'none';if(!on)cb.classList.remove('has-unread');}if(!on){closeChatPanel();chatBadge(0);chatToastHide();}renderLiveIndicator();renderLobby();}   // in a room the lobby shows the room card and the battle HUD grows a corner chat button
 function copyText(text){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');return Promise.resolve();}catch(e){return Promise.reject(e);}finally{ta.remove();}}
-function copyInvite(){if(!mp.roomCode){mpSetStatus('Host or join a room first.');return;}const code=mp.roomCode.toUpperCase(),local=mpIsLocalPage(),text=local?code:mpInviteUrl(code);copyText(text).then(()=>mpSetStatus(local?`Copied room code <b>${code}</b>. This page is local, so send them a public game URL separately.`:`Copied invite link for room <b>${code}</b>.`)).catch(()=>mpSetStatus(local?`Room code: <b>${code}</b>. This local page URL will not work for someone else.`:`Invite link: <b>${escapeHtml(text)}</b>`));}
+function shareInvite(){if(!mp.roomCode){mpSetStatus('Create or join a room first.');return;}const code=mp.roomCode.toUpperCase(),url=mpInviteUrl(code),text=`Join my Hex Squad Tactics battle — room code ${code}`;
+  if(navigator.share){navigator.share({text,url}).catch(()=>{});return;}   /* native share sheet (Messages/WhatsApp/AirDrop) wherever the webview provides it; a cancelled sheet is not an error */
+  copyText(`${text} — ${url}`).then(()=>mpSetStatus(`Invite copied — send it to a friend. Code <b>${code}</b>.`)).catch(()=>mpSetStatus(`Room code <b>${code}</b> · ${escapeHtml(url)}`));}
 function roomFromUrl(){try{const v=new URL(location.href).searchParams.get('room');return v?String(v).trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4):'';}catch(e){return'';}}
-function applyRoomFromUrl(){if(RELEASE_HIDE_MP)return;const code=roomFromUrl();if(!code)return;const input=document.getElementById('mpCode');if(input)input.value=code;openMpSheet();if(mpIsLocalPage()){mpSetStatus(`Room <b>${code}</b> is in the link, but this is a local file URL. Your friend needs a public HTTPS game URL plus this code.`);return;}mpSetStatus(`Joining room <b>${code}</b> from invite link…`);setTimeout(()=>{if(!mp.active)mpJoinCode(code,false);},250);}
-function mpSnap(){return{now:performance.now(),
+function applyRoomFromUrl(){if(RELEASE_HIDE_MP)return;const code=roomFromUrl();if(!code)return;const input=document.getElementById('lobbyCodeIn');if(input)input.value=code;openLobby();mpSetStatus(`Joining room <b>${code}</b> from your invite link…`);setTimeout(()=>{if(!mp.active)mpJoinCode(code,false);},250);}
+function mpSnap(){return{now:performance.now(),stage:mp.stage||'live',
   settings:{...settings,seats:settings.seats.slice()},
   rt:{running:rt.running,phase:rt.phase,phaseMs:rt.phaseMs,wave:rt.wave,shrink:rt.shrink||0,combatMs:rt.combatMs||0,ready:[...rt.ready]},
   cells:cells.map(c=>[c.wall?1:0,c.wtype||0,c.dmg||0,c.hard?1:0]),homes:homes.slice(),deploymentZones:deploymentZones.map(z=>({team:z.team,corner:z.corner,center:z.center,radius:z.radius,cells:z.cells.slice()})),
@@ -3572,6 +3619,7 @@ function tbGuestBeginPlan(snap){if(!tb)tb={picking:null};tb.sim=true;tb.round=sn
   tb.snap=tbSnapshot();tb.seat=isHumanTeam(mp.myTeam)?mp.myTeam:snap.tb.seat;S.current=tb.seat;tbResetTurnLog(tb.seat);S.sel=tbOrderedUnits(tb.seat).find(i=>tbUnitCanAct(units[i]))??tbOrderedUnits(tb.seat)[0]??null;
   tbUpdateIntel();if(isMyTeam(tb.seat))playTurnTone();lastEvent=`Round ${tb.round} — plan ${COLORS[tb.seat].n}: ${tbBudget()===Infinity?'unlimited':tbBudget()} team actions, ⊙ sight free, then READY.`;refreshReach();renderStatus();}   // SIM online: the guest plans its OWN seat locally off the host's round-start snapshot (needs a 2-device smoke test)
 function mpApply(snap){const clockOffset=performance.now()-snap.now;   // rebase the host's clock onto ours so elapsed-time animations (movement glide, tracers, fx) read correctly instead of using the sender's unrelated page-load epoch
+  mp.stage=snap.stage||'live';if(!mp.isHost&&document.body.dataset.screen==='lobby'&&mp.stage==='live')setScreen('battle');   /* a guest's screen FOLLOWS the host's stage: the moment the host starts the battle, everyone waiting in the lobby lands on the deploy phase together. Only the lobby screen is yanked -- a guest browsing home stays put (the home chip is their way back). Hosts running builds without the stage field read as 'live', which is exactly today's behavior. */
   Object.assign(settings,snap.settings);settings.seats=snap.settings.seats.slice();
   if(N!==settings.board||!coordsG.length||coordsG.length!==snap.cells.length){N=settings.board;layout();}
   // GUEST + SIM PLANNING: run your own provisional plan locally; the host's 11Hz snapshots would otherwise stomp your board. Freeze unit/tb application while you're mid-plan on the same round.
@@ -3620,38 +3668,38 @@ function mpHostReceive(conn,msg){
     else if(action==='tbready'&&tb&&tb.sim&&tb.phase==='plan'&&isHumanTeam(msg.team)&&!tb.ready.has(msg.team)){if(Array.isArray(msg.plan))tb.plans[msg.team]=tbSanitizePlan(msg.plan,msg.team);tbSimReady(msg.team);}}   // SIM: host takes the peer's whole plan, then records the ready and resolves when all are in
   else if(msg.t==='chat'){chatReceive(msg.team,msg.text);mpSendAll(msg,conn);}
   else if(msg.t==='ping'){}}   // ping = pure liveness; the receive time was already noted
-function mpHost(){const lk=mpContentLocked(settings);if(lk){openPaywall(lk.key);return;}if(!RTC_OK){openMpSheet();return;}if(typeof Peer==='undefined'){mpSetStatus('▲ network library failed to load (need internet).');return;}
-  mpHostCode(Math.random().toString(36).slice(2,6).toUpperCase(),false);}
+function mpHost(){const lk=mpContentLocked(settings);if(lk){openPaywall(lk.key);return;}if(!RTC_OK){openLobby();return;}if(typeof Peer==='undefined'){mpSetStatus('▲ network library failed to load (need internet).');return;}
+  mpSetStatus('Opening a room…');mpHostCode(Math.random().toString(36).slice(2,6).toUpperCase(),false);}
 const PEER_OPTS={host:'0.peerjs.com',port:443,secure:true,path:'/'};   // FORCE secure WSS to the broker -- inside the native app the page scheme isn't https:, so PeerJS would otherwise fall back to ws:// which iOS/macOS App Transport Security blocks ("couldn't reach the room server")
 function mpRoomId(code,ep){return 'clanes-'+code.toLowerCase()+(ep>0?'-e'+ep:'');}   // ROOM EPOCHS: the public PeerJS broker holds a dead room id essentially forever (verified: unclaimable 100s+ after a clean destroy), so a suspended-and-resumed host can never re-claim its original id. Instead the room lives at epoch N (clanes-code, clanes-code-e1, ...) and guests probe all epochs when (re)joining. Same 4-letter code for the humans.
-function mpHostCode(code,rehost){mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;mp.everHuman=new Set([0]);if(!rehost)_hostEpoch=0;if(rehost)mpSetStatus(`▲ re-opening room <b>${code}</b>…`);
+function mpHostCode(code,rehost){const prevStage=mp.stage;mpLeave(true,rehost);mp.isHost=true;mp.myTeam=0;mp.active=true;mp.roomCode=code;mp.hostOpen=false;mp.stage=rehost?(prevStage||'live'):'lobby';mp.everHuman=new Set([0]);if(!rehost)_hostEpoch=0;if(rehost)mpSetStatus(`▲ re-opening room <b>${code}</b>…`);   /* a rehost mid-battle must NOT drag everyone back to a lobby -- it re-claims the room id at whatever stage the room was already in */
   mp.peer=new Peer(mpRoomId(code,_hostEpoch),PEER_OPTS);
-  mp.peer.on('open',()=>{mp.roomCode=code;mp.hostOpen=true;mpSetStatus(`Hosting — code <b style="color:#5ee0f0;letter-spacing:.12em">${code}</b>. Up to ${settings.players-1} can join.${mpPublicHint(code)}`);mpShowRoom(true);
+  mp.peer.on('open',()=>{mp.roomCode=code;mp.hostOpen=true;mpSetStatus(`Room open — share the invite. Up to ${settings.players-1} can join; empty seats play as AI.`);mpShowRoom(true);
     if(rehost){chatSys(`Room ${code} re-opened — waiting for players to rejoin.`);return;}   // a REHOST (dead peer after a long suspend) keeps the current board/seats and just re-claims the room id
-    settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);closeMpSheet();closeSheet();setScreen('battle');});   // hosting drops you straight onto the battlefield; Battle setup stays in the ⋯ menu
+    settings.seats=settings.seats.map((s,i)=>i===0?false:true);newGame();chatSys(`Room ${code} opened.`);closeSheet();setScreen('lobby');});   // hosting lands you in the LOBBY -- share the code, watch seats fill, start when ready
   mp.peer.on('connection',conn=>{conn.on('open',()=>{const nowT=performance.now();for(const c of mp.conns.slice())if(!c.open||nowT-(c._lastRecv||nowT)>4000){try{c.close();}catch(e){}mpDrop(c);}   // a knock at the door reaps silent corpses first, so a rejoining player gets their old seat back instead of "room full"
       const team=mpNextTeam();if(team<0){conn.send({t:'full'});setTimeout(()=>conn.close(),300);return;}
       conn._team=team;conn._lastRecv=performance.now();mp.conns.push(conn);(mp.everHuman||(mp.everHuman=new Set())).add(team);S.ai[team]=false;settings.seats[team]=false;if(rt.phase==='setup')rt.ready.delete(team);
       conn.send({t:'assign',team,snap:mpSnap()});renderScore();renderSeats();
-      mpSetStatus(`Hosting — code <b style="color:#5ee0f0">${mp.roomCode}</b> · ${mp.conns.length} joined.${mpPublicHint(mp.roomCode)}`);chatSys(`${COLORS[team].n} joined the room.`);});
+      mpSetStatus(`${COLORS[team].n} joined — ${mp.conns.length} in the room.`);chatSys(`${COLORS[team].n} joined the room.`);});
     conn.on('data',msg=>{mpNoteRecv(conn);mpHostReceive(conn,msg);});
     conn.on('close',()=>mpDrop(conn));conn.on('error',()=>mpDrop(conn));});
   mp.peer.on('disconnected',()=>{try{mp.peer.reconnect();}catch(e){}});   // broker blip: re-attach quietly (live data channels don't need it, but rejoins do)
   mp.peer.on('error',e=>{const t=e&&e.type||'connection error';
     if(t==='unavailable-id'){_hostEpoch=(_hostEpoch+1)%10;mpSetStatus(`▲ room id busy — rotating to a fresh channel (${code})…`);return;}   // the broker won't give our old id back -> hop to the next epoch; the 5s healer retries with it and guests probe every epoch on rejoin
     mpSetStatus(mp.hostOpen?('▲ '+t):`▲ couldn't reach the room server (${t}). Check your connection, then tap Host to try again.`);});}
-function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('▲ network library failed to load (need internet).');return;}
-  const code=(document.getElementById('mpCode').value||'').trim();if(!code){mpSetStatus('Enter a room code first.');return;}
-  mpJoinCode(code,false);}
-function mpJoinCode(code,rejoin){if(!RTC_OK){openMpSheet();return;}const tries=rejoin?(mp._rejoinTries||0):0,rt0=rejoin?mp._rejoinT0:null;mpLeave(true,rejoin);mp.active=true;mp.isHost=false;mp.roomCode=code;mp._rejoinTries=tries;mp._rejoinT0=rt0;mp.lastRecv=performance.now();   // each (re)join attempt gets one full staleness window before the next retry can fire; the rejoin clock survives the reset like the try counter does
-  mp.peer=new Peer(PEER_OPTS);
-  mp.peer.on('open',()=>{const cands=[];   // probe EVERY room epoch (see mpRoomId) -- a resumed host may live on -e1/-e2/... because the broker never freed its old id. First epoch that answers wins.
-    for(let ep=0;ep<=5;ep++){const conn=mp.peer.connect(mpRoomId(code,ep),{reliable:true});cands.push(conn);
+function mpJoin(){if(typeof Peer==='undefined'){mpSetStatus('▲ network library failed to load (need internet).');return;}if(mp.active){mpSetStatus(mp.isHost?'You are hosting — leave this room first.':'Already in a room.');return;}
+  const code=(document.getElementById('lobbyCodeIn').value||'').trim();if(code.length<4){mpSetStatus('Enter the 4-letter room code.');return;}
+  mpSetStatus(`Looking for room <b>${escapeHtml(code.toUpperCase())}</b>…`);mpJoinCode(code,false);}
+function mpJoinCode(code,rejoin){if(!RTC_OK){openLobby();return;}const tries=rejoin?(mp._rejoinTries||0):0,rt0=rejoin?mp._rejoinT0:null;mpLeave(true,rejoin);mp.active=true;mp.isHost=false;mp.roomCode=code;mp._rejoinTries=tries;mp._rejoinT0=rt0;mp.lastRecv=performance.now();   // each (re)join attempt gets one full staleness window before the next retry can fire; the rejoin clock survives the reset like the try counter does
+  const peerRef=mp.peer=new Peer(PEER_OPTS);
+  mp.peer.on('open',()=>{if(mp.peer!==peerRef)return;const cands=[];   /* STALE-EVENT GUARD: leaving (or re-joining) nulls/replaces mp.peer, but the broker can still emit a late 'open' on the old instance -- dereferencing the global here then NPEs. The lobby's Leave button makes leave-while-connecting a normal path, not an edge. */   // probe EVERY room epoch (see mpRoomId) -- a resumed host may live on -e1/-e2/... because the broker never freed its old id. First epoch that answers wins.
+    for(let ep=0;ep<=5;ep++){const conn=peerRef.connect(mpRoomId(code,ep),{reliable:true});cands.push(conn);
     conn.on('open',()=>{if(mp.conns.length){try{conn.close();}catch(e){}return;}
       mp.conns=[conn];mp.lastRecv=performance.now();mpSetStatus('Connected — waiting for your seat…');mpShowRoom(true);for(const c of cands)if(c!==conn&&c!==mp.conns[0])try{c.close();}catch(e){}});
     conn.on('data',msg=>{if(mp.conns[0]!==conn)return;mpNoteRecv(conn);
       if(msg.t==='assign'){const lk=mpContentLocked(msg.snap&&msg.snap.settings);if(lk){mpLeave();openPaywall(lk.key);afterProChange('That room is running Pro content — free multiplayer is 1v1 Wreck.');return;}   /* checked on ASSIGN, before mpApply adopts the host's settings. KNOWN GAP: a host who switches to Pro content mid-room is not re-checked -- kicking someone out of a live match was judged worse than the leak. */
-        mp.myTeam=msg.team;mp._rejoinTries=0;mp._rejoinT0=null;mp._reconActive=false;mpApply(msg.snap);mpSetStatus(`Joined as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>. Room <b>${code.toUpperCase()}</b>. Chat is in the top-right bubble.`);if(rejoin)chatSys('Reconnected.');else{closeMpSheet();closeSheet();mpFlashOk(`✓ Connected as ${COLORS[msg.team]?COLORS[msg.team].n:'player'}`);}setScreen('battle');}
+        mp.myTeam=msg.team;mp._rejoinTries=0;mp._rejoinT0=null;mp._reconActive=false;mpApply(msg.snap);mpSetStatus(`Joined room <b>${code.toUpperCase()}</b> as <b style="color:${COLORS[msg.team].c}">${COLORS[msg.team].n}</b>.`);if(rejoin)chatSys('Reconnected.');else{closeSheet();mpFlashOk(`✓ Connected as ${COLORS[msg.team]?COLORS[msg.team].n:'player'}`);}setScreen(mp.stage==='lobby'?'lobby':'battle');}   /* land where the room actually is: lobby if the host hasn't started, straight into the battle if it's already live (mid-match joins and rejoins) */
       else if(msg.t==='state')mpApply(msg.snap);
       else if(msg.t==='chat')chatReceive(msg.team,msg.text);
       else if(msg.t==='full'){mpSetStatus(rejoin?'▲ seat not freed yet — retrying…':'Room is full.');}
@@ -3676,8 +3724,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pageshow',mpResume);
 window.addEventListener('pagehide',()=>{if(mp.active&&mp.isHost)try{mpSendAll({t:'away'});}catch(e){}});   // best-effort heads-up to guests as the host backgrounds -- they show "host switched apps" instead of a scary connection error
 function mpDrop(conn){const i=mp.conns.indexOf(conn);if(i<0)return;mp.conns.splice(i,1);const team=conn._team;
-  if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI. Code <b>${mp.roomCode}</b>.${mpPublicHint(mp.roomCode)}`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
-function mpLeave(silent,keepChat){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false};mpShowRoom(false);if(!keepChat){const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';}if(!silent){mpSetStatus('Left the room.');newGame();}}
+  if(team!=null&&S){S.ai[team]=true;settings.seats[team]=true;renderScore();renderSeats();mpSetStatus(`A player left — ${COLORS[team].n} is now AI.`);chatSys(`${COLORS[team].n} left — now AI-controlled.`);mpSync();}}
+function mpLeave(silent,keepChat){try{if(mp.peer)mp.peer.destroy();}catch(e){}mp={active:false,isHost:false,peer:null,conns:[],myTeam:0,roomCode:null,syncMs:0,hostOpen:false,stage:null};mpShowRoom(false);if(!keepChat){const log=document.getElementById('mpChatLog');if(log)log.innerHTML='';}if(!silent){mpSetStatus('Left the room.');newGame();}}
 function chatAppend(html,unread=true){const log=document.getElementById('mpChatLog');if(!log)return;const d=document.createElement('div');d.className='chat-msg';d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;const panel=document.getElementById('mpChatPanel'),btn=document.getElementById('chatBtn');if(unread&&btn&&(!panel||!panel.classList.contains('show')))btn.classList.add('has-unread');}
 function chatSys(text){chatAppend(`<span class="chat-sys">${escapeHtml(text)}</span>`);}
 let chatUnreadN=0,chatToastT=null;
@@ -3694,7 +3742,7 @@ function sendQuickChat(text){if(!mp.active||!QUICK_CHAT.includes(text))return;co
 (function(){const rb=document.getElementById('recReset');if(!rb)return;let armed=0,t=null;
   rb.addEventListener('click',()=>{if(!armed){armed=1;rb.textContent='Tap again to erase';rb.classList.add('armed');clearTimeout(t);t=setTimeout(()=>{armed=0;rb.textContent='Reset record';rb.classList.remove('armed');},4000);return;}
     clearTimeout(t);armed=0;rb.classList.remove('armed');resetRecord();rb.textContent='Record cleared';setTimeout(()=>{rb.textContent='Reset record';},1600);});})();
-initShell();newGame();setScreen('home');updateMuteBtn();renderRecord();renderStatsRef();initIAP();   /* renderStatsRef() had no caller anywhere in the file -- the Guide panel's weapon reference table has been silently blank since it was written. One call, and the table the markup already reserves space for actually fills in. */mpSetStatus(mpIsLocalPage()?'This page is local. A file:// or localhost link will not work for a friend on another network; use a public HTTPS page plus the room code.':'Host a room, then share the invite link or room code.');applyRoomFromUrl();if(!onboardingSeen())requestAnimationFrame(()=>openOnboarding());requestAnimationFrame(loop);
+initShell();newGame();setScreen('home');updateMuteBtn();renderRecord();renderStatsRef();initIAP();   /* renderStatsRef() had no caller anywhere in the file -- the Guide panel's weapon reference table has been silently blank since it was written. One call, and the table the markup already reserves space for actually fills in. */mpSetStatus('Create a room and share the invite — friends join from the app or any browser.');applyRoomFromUrl();if(!onboardingSeen())requestAnimationFrame(()=>openOnboarding());requestAnimationFrame(loop);
 </script>
 </body>
 </html>
