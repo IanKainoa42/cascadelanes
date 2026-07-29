@@ -203,7 +203,7 @@
     background:rgba(11,16,32,.94);border-top:1px solid rgba(255,255,255,.12);overflow-x:auto;overscroll-behavior:contain}
   #dock.show{display:flex}
   .dchip{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:5px 8px;color:var(--muted);cursor:pointer;min-height:42px}
-  .dchip:active,.dact:active,.dmulti-chk:active{filter:brightness(1.35)}
+  .dchip:active:not(:has(.dact:active,.dmulti-chk:active)),.dact:active,.dmulti-chk:active{filter:brightness(1.35)}
   .dchip .dmark{font-weight:800;font-size:11px;color:var(--tc)}
   .dchip .dhp{width:26px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
   .dchip .dhp b{display:block;height:100%;background:var(--tc);transition:width .2s}
