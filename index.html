@@ -198,6 +198,8 @@
   .event-feed .ef-danger{color:#ff9a80}.event-feed .ef-ok{color:#9ecbff}.event-feed .ef-t{color:#5a6584;margin-right:5px}
   /* field key: collapsed into a ? pod */
   #keyBtn{position:absolute;right:calc(10px + var(--sar));bottom:calc(88px + var(--sab));z-index:12}
+  /* map/team view toggle: sits directly left of the ? pod, same anchor logic, offset by keyBtn's own width + gap */
+  #viewBtn{position:absolute;right:calc(50px + var(--sar));bottom:calc(88px + var(--sab));z-index:12;width:auto;padding:0 8px;font-size:9.5px;font-weight:800;letter-spacing:.04em}
   #keyCard{position:absolute;right:calc(10px + var(--sar));bottom:calc(126px + var(--sab));z-index:13;display:none;flex-direction:column;gap:7px;background:rgba(8,12,24,.9);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font-size:11px;color:#b8c5e2}
   #keyCard.show{display:flex}
   #keyCard span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#keyCard i{display:inline-block;flex:0 0 auto}
@@ -285,7 +287,7 @@
   /* ============ bottom sheets (setup wizard + multiplayer) ============ */
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(105%);transition:transform .28s ease;background:#101728;border-top:1px solid rgba(255,255,255,.14);border-radius:20px 20px 0 0;padding:8px 16px calc(12px + var(--sab));max-height:92dvh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
   .sheet.show{transform:translateY(0)}
-  body.sheet-open .event-feed,body.sheet-open #keyBtn{display:none}   /* the paused-status feed was bleeding through the sheets */
+  body.sheet-open .event-feed,body.sheet-open #keyBtn,body.sheet-open #viewBtn{display:none}   /* the paused-status feed was bleeding through the sheets */
   .wstep{display:flex;gap:4px;align-items:center}
   .stepchip{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:5px 10px;font:600 10.5px/1 inherit;cursor:pointer;letter-spacing:.04em}
   .stepchip:active{filter:brightness(1.35)}
@@ -433,6 +435,8 @@
     .event-feed{bottom:calc(8px + var(--sab));width:min(44vw,360px)}
     #keyBtn{right:calc(176px + var(--sar));bottom:calc(8px + var(--sab))}
     body.dock-left #keyBtn{right:calc(12px + var(--sar));left:auto}
+    #viewBtn{right:calc(216px + var(--sar));bottom:calc(8px + var(--sab))}
+    body.dock-left #viewBtn{right:calc(52px + var(--sar));left:auto}
     #keyCard{right:calc(176px + var(--sar));bottom:calc(46px + var(--sab))}
     body.dock-left #keyCard{right:calc(12px + var(--sar));left:auto}
     #setupBanner{top:calc(64px + var(--sat));bottom:auto;left:calc(10px + var(--sal));right:calc(176px + var(--sar));transform:none;max-width:none}
@@ -443,7 +447,7 @@
   }
   /* ============ portrait: the bottom dock WRAPS, it does not scroll ============ */
   @media (orientation:portrait){
-    #coachTip,#setupBanner.anchor-bottom,.event-feed,#keyBtn{bottom:calc(var(--dockh, 78px) + 12px + var(--sab))}
+    #coachTip,#setupBanner.anchor-bottom,.event-feed,#keyBtn,#viewBtn{bottom:calc(var(--dockh, 78px) + 12px + var(--sab))}
     #keyCard{bottom:calc(var(--dockh, 78px) + 50px + var(--sab))}   /* WRAPPING MADE THE DOCK A VARIABLE HEIGHT (78px with a duo, 219px with a fireteam), so every bottom-anchored overlay that used to clear it with a hardcoded 88px now needs the live number -- the coach tip was the one that went under. mpDockHeightVar() keeps --dockh in sync; the 78px fallback is the old single-row height for any frame before the observer has measured. */
     #dock{flex-wrap:wrap;justify-content:center;row-gap:7px;overflow-x:visible;overflow-y:auto;max-height:46vh}   /* Ian: "the end-turn button and other things are out of frame, so you have to scroll -- I want all the buttons visible, there's plenty of space." The dock's contents were 1131px wide inside a 430px viewport (measured), so END TURN sat 700px off-screen behind a horizontal scroll nobody discovers. Wrapping spends the empty band above the dock -- which portrait has in abundance -- instead of hiding controls. max-height + overflow-y is a backstop for an absurd roster, never the normal path: three rows of chips still land around 200px. */
     #dock>button.dock-action{flex:0 1 auto}   /* wrapped rows keep natural widths but may shrink a hair to avoid a lone orphan on the last row */
@@ -595,6 +599,7 @@
   <div class="wait-veil" id="waitVeil"><div class="wait-pill"><span class="wait-dot"></span><b id="waitLabel">Waiting…</b><i id="waitSub"></i></div></div>
   <div class="event-feed" id="eventFeed"></div>
 
+  <button class="icon-btn" id="viewBtn" aria-label="Toggle map view">MAP</button>
   <button class="icon-btn" id="keyBtn" aria-label="Field key">?</button>
   <div id="keyCard">
     <span><b>MOVE</b>&nbsp; tap green · drag a route</span>
@@ -2968,7 +2973,7 @@ function renderStatsRef(){const host=document.getElementById('statsRef');if(!hos
   for(const t of types){const w=WEAP[t],row=HIT_TABLE[t]||[];acc+=`<tr><td class="wpn">${marks[t]} ${w.label}</td>`;for(let d=0;d<maxCols;d++)acc+=`<td>${row[d]!=null?row[d]+'%':'—'}</td>`;acc+='</tr>';}
   acc+='</tbody></table></div>';
   host.innerHTML='<p class="srnote">These numbers come straight from the current build.</p>'+core+acc;}   // reads WEAP/HIT_TABLE/UNIT_HP directly, so a balance pass can never leave this reference stale -- the artifact version had to be hand-regenerated by hand and drifted within a day
-function renderViewButton(){const b=document.getElementById('mView');if(b)b.textContent=cameraMode==='team'?'Zoom out: Full map':'Zoom in: Team';}
+function renderViewButton(){const b=document.getElementById('mView');if(b)b.textContent=cameraMode==='team'?'Zoom out: Full map':'Zoom in: Team';const v=document.getElementById('viewBtn');if(v){v.textContent=cameraMode==='team'?'MAP':'TEAM';v.setAttribute('aria-label',cameraMode==='team'?'Switch to full map view':'Switch to team view');}}   /* corner MAP/TEAM chip mirrors the menu's Zoom row -- same cameraMode, same toggle, just a one-tap version next to the field-key ? pod for a quick peek without opening the battle menu */
 function toggleViewMode(){cameraMode=cameraMode==='team'?'full':'team';renderViewButton();draw();}
 function openMenu(){showOverlay('menuOverlay',true);document.body.classList.add('menu-open');renderViewButton();const peer=mp.active&&!mp.isHost;['mSetup','mRematch'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=peer?'none':'';});const mb=document.getElementById('mMp');if(mb)mb.textContent=mp.active?'Leave room':'Multiplayer';}   /* in a room the menu's MP entry is the way OUT of it -- the old flow buried Leave inside a sheet the battle no longer opens */   /* body.menu-open hides the setup/regroup READY toasts so they can't overlap or block the battle-menu card (Ian: "the Ready Up button is blocking my battle setup menu") -- most obvious on a narrow/landscape phone where the setup banner goes full-width */
 function initShell(){
@@ -3004,6 +3009,7 @@ function initShell(){
   on('chatToast',openChatPanel);
   on('chatClose',closeChatPanel);
   on('keyBtn',()=>document.getElementById('keyCard').classList.toggle('show'));
+  on('viewBtn',toggleViewMode);renderViewButton();
   on('bannerBtn',()=>tutorial.match?startTutorial(true):newGame());
   on('homeBtn',()=>setScreen('home'));
   const mo=document.getElementById('menuOverlay');const closeMenu=()=>{mo.classList.remove('show');document.body.classList.remove('menu-open');};
