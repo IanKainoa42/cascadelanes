@@ -401,14 +401,18 @@
     #dock .dchip.sel .dinfo{flex:1 1 100%!important;width:100%!important;min-width:0}   /* the class name + stat block gets a full-width row of its own -> the stat line wraps to ~2 lines instead of a squeezed one-word-per-line column. !important beats the element's inline flex:1 which otherwise let the action buttons share its row. */
     #dock .dchip.sel .dact{flex:1 1 100%!important;width:100%!important;margin:4px 0 0!important;text-align:center}   /* each GUARD/SUPPRESS/RIGHT stacks on its OWN full-width row -> no indent, no clip. !important is required: the buttons carry an inline flex:none (for the portrait bottom dock) that would otherwise win over this rule and crowd them onto the stat row. */
     .ddetail{white-space:normal;line-height:1.35}
-    #dock>button.dock-action{margin-left:0;width:100%;min-height:36px;flex-shrink:0;font-size:10.5px;padding:7px 8px;letter-spacing:.2px;white-space:normal;line-height:1.12}   /* full-width rail buttons WRAP instead of clipping -- "ALL SQUAD" / "DOCK LEFT" flow to two lines rather than losing their last letter */
-    #dock>button.dock-action:first-of-type{margin-top:auto}
+    #dock.show{display:grid;grid-template-columns:1fr 1fr;align-content:start;align-items:start;gap:5px}   /* align-items:start is load-bearing, not tidying: the default `stretch` sized the selected chip's row BEFORE that chip's own flex children wrapped, so the box came out 22px short and clipped the ⇄ RIGHT button clean off. */   /* THE RAIL IS A GRID, NOT A COLUMN (Ian: "I want all the buttons visible"). Stacked one-per-row, the five global actions ran the rail 27px past the bottom with a trio and 115px past it with a fireteam -- END TURN/READY simply below the fold behind a scroll. Pairing the actions two-up reclaims two rows; the roster chips still span the full width via grid-column below. */
+    #dock.show>.dchip{grid-column:1 / -1}   /* full-width roster rows; leave align-self alone -- stretching a chip is what clipped it */
+    #dock.show>button.dock-action{align-self:stretch}   /* a pair sharing a row matches heights even when one label wraps to two lines ("ALL SQUAD") and its partner doesn't */
+    #dock>button.dock-action{margin-left:0;width:100%;min-height:32px;flex-shrink:0;font-size:10.5px;padding:6px 7px;letter-spacing:.2px;white-space:normal;line-height:1.12}   /* full-width rail buttons WRAP instead of clipping -- "ALL SQUAD" / "DOCK LEFT" flow to two lines rather than losing their last letter */
+    #dock>button.dock-action:first-of-type{margin-top:0}   /* was margin-top:auto, a flex trick to shove the actions to the bottom of the rail. Under the grid above it does nothing useful and the floating gap it opened is exactly the space the roster now needs -- actions sit directly under the last chip. */
     .stage{padding-bottom:calc(6px + var(--sab));padding-right:calc(168px + var(--sar));padding-left:calc(8px + var(--sal))}
     body.dock-left .stage{padding-right:calc(8px + var(--sar));padding-left:calc(168px + var(--sal))}
     canvas{width:100%;height:100%;max-width:none;max-height:none}
     #scorePod{right:calc(176px + var(--sar));top:calc(10px + var(--sat))}
     body.dock-left #scorePod{right:calc(12px + var(--sar));left:auto;top:calc(10px + var(--sat))}
     body.dock-left #phasePod{left:calc(176px + var(--sal))}   /* DOCK-LEFT: slide the Wave/clock pod clear of the left control rail (Ian: "the wave counter gets overlapped when you dock left") -- mirrors the scorePod handling */
+    .espn{left:calc((100vw - 176px - var(--sar)) / 2)}   /* DOCK-RIGHT (the default) needs the same treatment the dock-left rule below has always had: centered on the whole window, the scoreboard drifts right until its edge slides under #scorePod and eclipses the SOUND button (measured: 8px of overlap at 932x430, and the pod sits at a LOWER z-index so the buttons are the ones that lose). Center it on the BOARD -- the space left of the rail -- and the two can never meet. */
     body.dock-left .espn{left:calc((176px + var(--sal) + 100vw) / 2);}   /* re-center the ESPN scoreboard in the space RIGHT of the left rail so it isn't shoved under it */
     .chat-panel,.chat-toast{right:calc(176px + var(--sar));top:calc(58px + var(--sat))}
     body.dock-left .chat-panel, body.dock-left .chat-toast{right:calc(12px + var(--sar));left:auto;top:calc(58px + var(--sat))}
@@ -424,6 +428,16 @@
     body.dock-left #setupBanner{left:calc(176px + var(--sal));right:calc(10px + var(--sar))}
     #coachTip{left:calc(10px + var(--sal));right:calc(176px + var(--sar));bottom:calc(8px + var(--sab));width:auto}
     body.dock-left #coachTip{left:calc(176px + var(--sal));right:calc(10px + var(--sar))}
+  }
+  /* ============ portrait: the bottom dock WRAPS, it does not scroll ============ */
+  @media (orientation:portrait){
+    #coachTip,#setupBanner.anchor-bottom,.event-feed,#keyBtn{bottom:calc(var(--dockh, 78px) + 12px + var(--sab))}
+    #keyCard{bottom:calc(var(--dockh, 78px) + 50px + var(--sab))}   /* WRAPPING MADE THE DOCK A VARIABLE HEIGHT (78px with a duo, 219px with a fireteam), so every bottom-anchored overlay that used to clear it with a hardcoded 88px now needs the live number -- the coach tip was the one that went under. mpDockHeightVar() keeps --dockh in sync; the 78px fallback is the old single-row height for any frame before the observer has measured. */
+    #dock{flex-wrap:wrap;justify-content:center;row-gap:7px;overflow-x:visible;overflow-y:auto;max-height:46vh}   /* Ian: "the end-turn button and other things are out of frame, so you have to scroll -- I want all the buttons visible, there's plenty of space." The dock's contents were 1131px wide inside a 430px viewport (measured), so END TURN sat 700px off-screen behind a horizontal scroll nobody discovers. Wrapping spends the empty band above the dock -- which portrait has in abundance -- instead of hiding controls. max-height + overflow-y is a backstop for an absurd roster, never the normal path: three rows of chips still land around 200px. */
+    #dock>button.dock-action{flex:0 1 auto}   /* wrapped rows keep natural widths but may shrink a hair to avoid a lone orphan on the last row */
+  }
+  @media (orientation:portrait) and (max-width:600px){
+    #scorePod{top:calc(100px + var(--sat))}   /* PHONE PORTRAIT: the centered ESPN scoreboard is 342px wide inside a 430px window, so nothing narrow enough to share row two with it exists -- it covered 93px of the pod (measured) and, being the higher z-index, hid SOUND completely and clipped the menu. renderEspn() already blanks the pod's duplicate score chips when the bar is up, so the pod here is only SOUND/Chat/menu: give it its own row UNDER the scoreboard, right-aligned, clear of the action log on the left. */
   }
 </style>
 <script src="peerjs.min.js"></script>
@@ -3121,13 +3135,14 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
   if(!show){host.innerHTML='';_dockSig='';return;}
   const sig=mine.join(',')+'|'+S.sel+'|'+(S.selGroup||[]).join(',')+'|'+(settings.dockSide||'right')+'|'+(tb?tb.seat+':'+tb.round+':pick'+(tb.picking?tb.picking.unit+':'+(tb.picking.dirs||[]).join('-'):'-')+':'+units.map(u=>(u.tbAp||0)+''+(u.tbActivated?1:0)+(u.ow?u.ow.length:0)).join('')+':undo'+(tb.undoStack?tb.undoStack.length:0):'rt'+(rtWatchPick==null?'':'#'+rtWatchPick)+(rtSuppressPick==null?'':'$'+rtSuppressPick)+units.map(u=>u.suppressing?'S':(u.supCoolMs>0?'c'+Math.ceil(u.supCoolMs/1000):'')).join(''));
   if(sig!==_dockSig){_dockSig=sig;host.innerHTML='';
-    for(const i of mine){const u=units[i],col=COLORS[u.team].c,sel=i===S.sel,isMulti=(S.selGroup&&S.selGroup.includes(i)),chip=document.createElement('div');
+    for(const i of mine){if(i!==S.sel)continue;   /* ONE CARD, THE SELECTED ONE (Ian: "we don't need the trooper cards -- just showing who's selected would be nice, I normally use the buttons"). The roster used to render a chip per living trooper, which is what pushed the dock past the viewport in the first place; selection happens on the board or via NEXT, so the chips were paying rent for a tap he doesn't make. */
+      const u=units[i],col=COLORS[u.team].c,sel=true,isMulti=(S.selGroup&&S.selGroup.includes(i)),chip=document.createElement('div');
       chip.className='dchip'+(sel?' sel':'');chip.style.setProperty('--tc',col);chip.dataset.unit=i;
       const chk=document.createElement('span');chk.className='dmulti-chk';
       chk.style.cssText='width:22px;height:22px;border-radius:6px;border:1px solid '+(isMulti?'var(--tc)':'rgba(255,255,255,.24)')+';background:'+(isMulti?'var(--tc)':'rgba(255,255,255,.05)')+';color:'+(isMulti?'#000':'rgba(255,255,255,.45)')+';display:flex;align-items:center;justify-content:center;font:800 13px ui-sans-serif;margin-right:4px;flex-shrink:0;cursor:pointer';
       chk.innerHTML=isMulti?'✓':'+';chk.title='Add/remove from multi-select group';
       chk.addEventListener('click',ev=>{ev.stopPropagation();toggleMultiSelect(i);});
-      chip.appendChild(chk);
+      void chk;   /* built but NOT appended: the +/checkmark only ever meant "add THIS chip's trooper to the group", and with a single always-selected card there is no other chip to add. ALL SQUAD still selects the whole squad. */
       if(sel){const infoBox=document.createElement('span');infoBox.className='dinfo';infoBox.style.cssText='display:flex;flex-direction:column;flex:1;min-width:0;cursor:pointer';
         infoBox.innerHTML=`<span style="display:flex;align-items:center;gap:6px"><span class="davatar" style="background:${col}">${MARKS[u.type]||'?'}</span><b style="color:var(--tc);font-size:12px">${WEAP[u.type].label}</b></span><span class="ddetail" style="margin-top:2px">${dockDetail(u)}</span>`;
         infoBox.addEventListener('click',ev=>{if(ev.target.tagName!=='BUTTON')selectUnit(i,true);});chip.appendChild(infoBox);
@@ -3138,9 +3153,7 @@ function renderDock(){const host=document.getElementById('dock');if(!host)return
         const sCool=Math.ceil((u.supCoolMs||0)/1000),sTxt=sA?'▶ TAP…':u.suppressing?'▶ ON':(sCool>0?'▶ ⟳'+sCool+'s':'▶ SUPPRESS'),sCol=u.suppressing?'255,122,90':(sCool>0?'120,124,140':'255,122,90');
         mkb(sTxt,sA||u.suppressing,sCol,()=>{if(u.suppressing){endSuppress(u);return;}if((u.supCoolMs||0)>0)return;rtWatchPick=null;rtSuppressPick=rtSuppressPick===i?null:i;});
         mkb('⇄ '+(u.hand==='L'?'LEFT':'RIGHT'),false,'176,190,255',()=>orderFlip(i));}}
-      else{const span=document.createElement('span');span.style.cssText='display:flex;align-items:center;gap:8px;flex:1;cursor:pointer';
-        span.innerHTML=`<span class="dmark">${MARKS[u.type]||'?'}</span><i class="dhp"><b></b></i>`;span.addEventListener('click',()=>selectUnit(i,true));chip.appendChild(span);}
-      host.appendChild(chip);}
+      host.appendChild(chip);}   /* the old `else` branch here drew the compact mark+HP chip for every UNSELECTED trooper -- unreachable now that the loop skips them, so it is gone rather than left to rot */
     const mkAction=(txt,title,col,bg,bd,fn)=>{const b=document.createElement('button');b.type='button';b.className='dock-action';b.textContent=txt;b.title=title;b.style.cssText=`color:${col};background:${bg};border-color:${bd};font-weight:800;letter-spacing:.4px;min-height:36px;cursor:pointer`;b.addEventListener('click',fn);host.appendChild(b);return b;};
     if(tbCanUndo())mkAction('↶ UNDO MOVE','Take back your last move — shots can\'t be undone','#8ef6b1','rgba(142,246,177,.16)','rgba(142,246,177,.5)',()=>tbUndo());
     mkAction('⟩⟩ NEXT','Next trooper','#fff','rgba(255,255,255,.08)','rgba(255,255,255,.24)',()=>cycleTrooper(1));
@@ -3833,6 +3846,8 @@ function mpRejoin(){if(!mp.active||mp.isHost||mp._rejoining)return;const code=mp
   mpSetStatus(`▲ host away — holding your seat in <b>${code}</b>, reconnecting… (${leftS}s before auto-leave)`);if(mp._rejoinTries===1)chatSys('Connection lost — the host may have switched apps. Holding your seat…');
   mp._reconActive=true;mp._rejoining=true;try{mpJoinCode(code,true);}finally{mp._rejoining=false;}}
 function mpResume(){if(!mp.active)return;if(!mp.isHost&&!(mp.conns[0]&&mp.conns[0].open))return;const t=performance.now();mp.lastRecv=t;mp.liveMs=0;for(const c of mp.conns)c._lastRecv=t;}   // waking from a lock/suspend: reset every liveness clock — a dead link re-trips detection within seconds, a live one just carries on. A guest with NO adopted pipe skips the reset: refreshing lastRecv there just postponed its own rejoin every time the app regained focus
+function dockHeightVar(){const d=document.getElementById('dock');if(!d)return;const h=d.classList.contains('show')?Math.round(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dockh',h+'px');}
+function watchDockHeight(){const d=document.getElementById('dock');if(!d)return;dockHeightVar();if(typeof ResizeObserver==='undefined')return;new ResizeObserver(dockHeightVar).observe(d);}   /* the portrait dock wraps, so its height moves with roster size, selection and orientation. Every bottom-anchored overlay reads --dockh instead of guessing; a ResizeObserver covers show/hide too (display:none measures 0). */
 function pauseAllAudio(){try{const b=document.getElementById('bgm');if(b&&!b.paused)b.pause();}catch(e){}try{if(_actx&&_actx.state==='running')_actx.suspend();}catch(e){}}   // app backgrounded (Ian: "music continues to play even when I close the app") -- stop the loop + suspend the WebAudio graph so SFX/voice can't fire silently either
 function resumeAllAudio(){try{if(_actx&&_actx.state==='suspended')_actx.resume();}catch(e){}try{applyAudioVol();}catch(e){}}   // foregrounded again -- resume the audio graph and re-apply the current music/mute dial
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){mpResume();resumeAllAudio();}else{pauseAllAudio();mpSaveRoom();if(mp.active&&mp.isHost)try{mpSendAll({t:'away'});}catch(e){}}});   /* going away: write the room code to disk NOW, because iOS may never let this page run again (content-process kill -> reload). The host's 'away' heads-up is sent from here as well as from 'pagehide' below -- pagehide does NOT fire when a WKWebView is merely backgrounded, so on device that message had been reaching guests essentially never. Both listeners stay: pagehide still covers a real navigation/teardown, and the worst case of firing twice is a duplicate chat line. */
@@ -3857,7 +3872,7 @@ function sendQuickChat(text){if(!mp.active||!QUICK_CHAT.includes(text))return;co
 (function(){const rb=document.getElementById('recReset');if(!rb)return;let armed=0,t=null;
   rb.addEventListener('click',()=>{if(!armed){armed=1;rb.textContent='Tap again to erase';rb.classList.add('armed');clearTimeout(t);t=setTimeout(()=>{armed=0;rb.textContent='Reset record';rb.classList.remove('armed');},4000);return;}
     clearTimeout(t);armed=0;rb.classList.remove('armed');resetRecord();rb.textContent='Record cleared';setTimeout(()=>{rb.textContent='Reset record';},1600);});})();
-initShell();newGame();setScreen('home');updateMuteBtn();renderRecord();renderStatsRef();initIAP();   /* renderStatsRef() had no caller anywhere in the file -- the Guide panel's weapon reference table has been silently blank since it was written. One call, and the table the markup already reserves space for actually fills in. */mpSetStatus('Create a room and share the invite — friends join from the app or any browser.');applyRoomFromUrl();requestAnimationFrame(loop);   /* first launch stays on the home screen; PLAY enters the interactive opening battle instead of auto-covering the game with an instruction carousel */
+initShell();watchDockHeight();newGame();setScreen('home');updateMuteBtn();renderRecord();renderStatsRef();initIAP();   /* renderStatsRef() had no caller anywhere in the file -- the Guide panel's weapon reference table has been silently blank since it was written. One call, and the table the markup already reserves space for actually fills in. */mpSetStatus('Create a room and share the invite — friends join from the app or any browser.');applyRoomFromUrl();requestAnimationFrame(loop);   /* first launch stays on the home screen; PLAY enters the interactive opening battle instead of auto-covering the game with an instruction carousel */
 </script>
 </body>
 </html>
