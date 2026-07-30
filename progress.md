@@ -1512,3 +1512,18 @@ Three same-day requests from Ian on top:
 All verified headlessly (Playwright/Chrome against the live file, zero console/page errors): 8-section batch suite + ranges/table coherence, stats-ref render, ring-catch lands one ring inward with occupancy consistent, TB tdm wipe ends the match on the production path (the earlier "R2 anomaly" was a harness artifact — the test called `tbStart()` without `cullLobbyDummies()`, so checkWipe correctly saw the practice dummies as a second live team). Trio synced byte-identical, committed as d205ea4.
 
 Note: a parallel session shipped **build 129** (opening-battle tutorial) at 12:35 PM and separately committed the help-text unhide as 328ce02; this session's work went up as **build 130**.
+
+## 2026-07-30 — Rooms survive the app being swiped away
+
+Ian: "every time I swipe away from the app and return, the room disappears and I have to make a new room and send a new invite code." Root cause: **iOS kills a backgrounded WKWebView's content process under memory pressure and reloads the page on return.** Every recovery mechanism this file already had — `mpResume`, the destroyed-peer rehost healer, the guest's 2-minute `mpRejoin` window — lives inside the in-memory `mp` object, so a reload wipes all of them at once and the room is gone with no trace of the code. That is why the loop was 100% reproducible for him and invisible to the existing healing.
+
+Fix is a disk-backed room record (`hsl_room_v1`, 20-minute TTL refreshed every 10s while the link is genuinely alive) plus a one-tap **REJOIN ROOM XXXX** offer in two places: the home chip row beside RESUME BATTLE, and the top of the lobby entry card (where CREATE ROOM steps down to the quiet ghost style so only one button glows). The load-bearing property is that the restore re-claims the **same 4-letter code** — the invite already sent keeps working, which is the actual thing that was breaking.
+
+Details that matter:
+- Restore hosts with `rehost=false` on purpose. `rehost=true` is for healing a room still in memory and preserves `mp.stage`; after a reload there is no stage, so it would default to `'live'` and send guests into `setScreen('battle')` for a match that doesn't exist. Cold restore = fresh board, lobby stage, same code.
+- Broker epochs are deliberately **not** persisted — guests probe `clanes-CODE-e0..e5`, so a restored host starting at epoch 0 and rotating on `unavailable-id` is still found.
+- Only the Leave button clears the record. `mpLeave()` itself must never clear it: it's called internally by `mpHostCode`, `mpJoinCode`, the guest 2-minute auto-leave and the no-answer timeout — i.e. by exactly the paths whose whole point is to come back.
+- Nothing is remembered until the room actually connected (host `hostOpen`, guest `conns[0].open`), so a mistyped code is never offered back.
+- The host's `{t:'away'}` heads-up moved from `pagehide` to the `visibilitychange` hidden branch. `pagehide` does not fire when a WKWebView is merely backgrounded, so on device that message had been sent essentially never; guests saw a bare connection error instead of "host switched apps."
+
+Verified end-to-end in a real browser against the live file: host room IEUO → record on disk → full `location.reload()` (the iOS kill) → home chip reads REJOIN ROOM IEUO → tap re-opens IEUO → a second tab joining the **original** `?room=IEUO` invite link connects and is seated as Rose → guest reload → guest chip rejoins and gets its seat back → Leave clears the record and hides both entry points → an expired (25 min) record returns null. Trio synced byte-identical.
