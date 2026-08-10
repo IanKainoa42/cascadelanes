@@ -1616,3 +1616,946 @@ The adjacency-COUNT model is gone (it was: 1 adjacent = half bonus, 2+ = full). 
 Verified: step time 2250ms base → **1575 / 1800 / 2025 / 2250 / 2250** at ally distances 1/2/3/4/5, multipliers exactly .7/.8/.9/1/1; warp recharge follows the same curve (4185 alone → 3348 with an ally at 2, 3767 at 3). Five AI-vs-AI configs across realtime and teleport all reached a decision, no stalls, no console errors. Perf unchanged: sim 1.69ms, draw 1.29ms in a 4-FFA firefight.
 
 **Repo hygiene note.** Commit `064eb0b`, messaged "App: log the buff/debuff pass learnings", in fact contains no learnings at all — `.learnings/` is gitignored, and a blanket `git add -A` instead swept up four lines of **another session's concurrent edits** to `app/www/index.html` (a `from=u.hex` capture in `shockwave`, a march-easing condition losing its `tbLive()` guard, and two hex-edge angle computations moving `60*d-30` → `-60*d`, i.e. flat-top rotation work). Those shipped in builds 135 and 136 under my commit message. They are functionally exercised — every regression sweep ran against the combined file — but they were neither authored nor reviewed by this session, and the commit message is wrong. Flagged rather than rewritten, since the history is already pushed and shipped.
+
+## 2026-07-31 — The tips were invisible where it mattered; now they have diagrams
+
+Ian: *"I have yet to see any hints, graphics, or demonstrations showing me the mechanics."* Two separate failures behind that, both mine.
+
+**1. The in-match tip was `display:none` on his phone.** When the tip line was first added it went inside `.regroup-toast-text`, which is a CONTENT-SIZED flex column — a full sentence took the toast from 105px to **287px tall inside a 210px-wide column** on a 393px phone. Rather than fix the width I gave it `@media (max-width:430px){#regroupTip{display:none}}`, which meant that across builds 135-139 he saw **no in-match tips at all** on the device he actually plays on. The fix is a real width on `#regroupBanner` so the sentence wraps as a third line under a divider. An absolute-positioned variant anchored to `regroupBanner.offsetTop + offsetHeight` was tried and reverted — the banner's own `top` is set later by the measured-chrome layout pass, so that read a stale value (10 vs the real 152) and parked the tip *above* the toast.
+
+**2. The home tip never rotated.** `nextTip()` only advanced on entering the home screen, so a whole session showed exactly one line and it read as static furniture. It now auto-advances every 9s from the existing `loop()` onHome branch — no second `requestAnimationFrame`.
+
+**3. There were no graphics at all.** Text was the whole deliverable, which is not what "demonstrations showing me the mechanics" asks for. Every tip now carries a `d:` kind rendered as a small **animated outline diagram** in a card above the sentence: 18 kinds covering all three axes — `walls` (cone tightens, reload bar speeds up as walls appear), `cohesion` (ally walks 1→4 hexes, speed meter drains), `cone` (a watcher sweeps; the intruder lights rose only while genuinely inside the wedge, dashed line + × when not), `armor` (a bolt lands, *then* the bearing swings a fresh amber plate onto that arc — the delay is the ambush window), `march` (wide wandering cone vs planted tight one), plus `sprint`, `flinch`, `volley`, `suppress`, `pin`, `warp`, `cluster`, `shield`, `cover`, `exposed`, `travel`, `wallpush`, `muzzle`. Sparse outlines, one accent per idea, per the board visual language — the first `suppress` pass drew a solid amber slab and was redone as a hatched outline lane.
+
+All 18 were rendered to a contact sheet and reviewed rather than assumed: `cone` and `armor` both failed that review on the first pass (a bare V and a dashed ellipse) and were rewritten, and `cone`'s wedge was bounded so it cannot spill outside its 110px card.
+
+**Recovered from a self-inflicted near-disaster.** A scripted CSS swap built its target as `s[s.index(A):s.index(B)]`; the markers were not adjacent as assumed and the replace **deleted 3086 lines** — the whole script. `new Function()` still said "parses OK", because what was left was valid JS. Restored from `index.html`, which had been trio-synced minutes earlier. Logged in `.learnings/`: never index-slice this file, and always follow a scripted edit with a line-count and feature census, because a syntax gate cannot detect a missing half.
+
+Also of note: the parallel session committed this session's in-progress tip work in `052313c` and **labelled it** ("+ concurrent regroup-tip work") — the courtesy I failed to extend when my own `git add -A` swept their work into builds 135/136 under a wrong message.
+
+Verified at 393×852: in-match tip visible and inside the banner across five waves, banner ≤143px and fully in viewport, tip cleared in combat; home card in viewport with live ink on the canvas and a kind armed; zero console errors; trio byte-identical.
+
+## 2026-08-01 — Follow softened into a convenience rule; TB Raid respawn moved onto a turn clock (build 150)
+
+**Teammate follow was a leash, and the leash was pulling against Ian's own commands.** The rule fired every 900ms on any idle trooper more than `followDist` from a squadmate and walked it the *whole* path home. Worse, both places a player move completes — `stepUnit`'s arrival branch and `performWarp` — clear `userOrder` on the spot, so a trooper sent 11 hexes out was un-commanded the instant it landed and the very next follow check walked it back. A/B against the shipped rule: **first move 0.05 s** after the player's own warp. That is "off means off" broken for a chosen *position*, not just for aim.
+
+Four levers, all dialed (`followGraceS` 12 s post-order stand-down — the load-bearing one; `followWaitS` 2 s patience before the impulse is even eligible; `followChance` 0.5 per-check roll, which is literally Ian's "sometimes it should work, and sometimes it should not"; and a **2-hex drift** per impulse instead of the full path, so the squad ambles back together rather than being reeled in). Measured after: first move **14.45–16.25 s**, and it still converges — ends inside follow range every trial. `followChance:0` is a true off switch and Teammates: Hold still disables the rule outright.
+
+The `performWarp` stamp was a second pass: teleport is the shipped real-time mode, so `setMoveOrder` delegates to `performWarp` and `stepUnit` never runs for a normal player move. The warp recharge masked it for a few seconds on short hops, which is exactly why the original bug read as intermittent.
+
+**TB Raid respawn now counts turns, not seconds.** It was ticking the real-time clock between turns, so the death penalty was however long the table happened to dawdle — Ian read it as about two turns and wanted four or five. `TUNE.tbRaidRespawn` (default 4) counts the dead trooper's **own team's** turns. Verified 2→2, 4→4, 6→6 in sequential and 2→2, 4→4, 5→5 in simultaneous, and at 4-team FFA a dial of 4 still means 4 of *your* turns (14 seat-steps, round 5) rather than 4 global rounds. Real-time Raid is untouched — still exactly 20 s.
+
+**Found and fixed a live bug on the way: simultaneous mode never calls `tbEndTurn`.** WEGO advances the round in `tbSimBeginPlanning`, so `spawnProtTurns` and `tbIdleTurns` — both of which only decremented in `tbEndTurn` — never ticked there at all. The spawn protection shipped hours earlier meant a respawned trooper in WEGO was **permanently unseeable by the enemy** for the rest of the match. Instrumented `tbEndTurn` across 40 WEGO rounds: 0 calls. All three per-turn counters now tick in both round-advance sites; protection lasts exactly 1 turn in each.
+
+Verified: 70 FEEL DIALS sliders render with no blank/NaN values, a 2-minute 4-team FFA Raid runs clean (draw 1.03 ms, sim 1.45 ms/tick, no leaked counters, zero console errors), trio byte-identical, web build published to `cascadeian` and md5-verified live.
+
+**Addendum (build 151).** Three follow-up checks after 150 was up, two clean and one that found a real gap:
+
+- **MP is covered.** The stand-down only fires on `user`-flagged moves, so the question was whether a *joiner's* move keeps the flag when the host applies it. It does — the host's input handler runs `setMoveOrder(unit,path,true)`, so remote players get the same stand-down. Worth checking because the host is the only machine running `updateSim`.
+- **WEGO advances exactly one round per resolve.** There are two independent end-of-resolve paths that each schedule `tbSimBeginPlanning` (`tbSimStep` when the action queue empties, `tbSimFinish` on the settle/cap timer), and they share one `tb.resolveTimer` slot — a double-fire would have ticked every per-turn counter twice and halved the respawn penalty. Driven through the real pipeline on a virtual `setTimeout` scheduler: 12 rounds, 12 calls, monotonic. (rAF and real timers are throttled to nothing in a backgrounded browser tab, which is why the pipeline has to be driven rather than waited on.)
+- **Follow patience was banked across a player order.** A trooper already lagging when commanded kept its accumulated `followLag`, so it jumped the instant the grace lapsed — 3.05 s instead of the intended 4.85 s at 3 s grace + 2 s patience. `followLag` is now zeroed at both stamp sites, measured 3.05 s → 4.85 s.
+
+Also verified follow running against the *whole* game rather than a stubbed sim — human seat 0 vs AI in a 4-team FFA Raid, 2 minutes, with suppression, pins and reaction fire live: stand-down stamped at 12000 ms, patience counter genuinely exercised (peak lag 9), trooper survived, zero console errors.
+
+**12 s / 2 s / 0.5 are starting points, not harvested numbers** — these dial keys are new, so nothing in Ian's saved `hsl_tune` covers them and he gets the defaults on first load. The 2-hex drift is fixed in code rather than dialed. Red Rover's TB respawn is still on a wall clock, left deliberately since only Raid got a number.
+
+## 2026-08-01 — The yank was a stale selection, and follow becomes situational regroup (build 153)
+
+**Ian: "sometimes it works and sometimes it doesn't ... that doesn't seem like a follow command; it seems like an unprocessed command, a glitch, or a bug."** I had read that same sentence a build earlier as a design request and shipped a `followChance` dice roll. It was a bug report. Both halves are fixed here.
+
+### The bug: singling out one trooper didn't collapse the squad selection
+
+Board-tap dispatch prefers a group move (`if(S.selGroup&&S.selGroup.length>1){groupMove(h);return;}`) and sits *above* the single-unit branch. Four ways to select one trooper disagreed about clearing the group: the board tap and the 1–9 keys cleared it inline, **`⟩⟩ NEXT` and the dock trooper card did not**. So `ALL SQUAD` → `⟩⟩ NEXT` → tap a hex ran `groupMove`, led on `selGroup[0]` rather than the trooper you singled out, and sent everyone else to a *formation offset* from the lead's destination.
+
+Measured before the fix: all three troopers moved, the one the player picked ended **3 hexes from the tapped hex**, and *nobody* landed on the tap. After: one trooper moves, lands exactly on it. `groupMove` now also leads on `S.sel` when it's a member, so a deliberate group move honours which trooper you're looking at.
+
+### The mechanic: nucleus regroup, no dice
+
+Every gate is now a fact about the board — three runs on the same seeded map produce byte-identical position traces.
+
+**The nucleus is what inverts the anchor**, and it's the part a naive implementation gets backwards. If any trooper is under a player order or its stand-down, the nucleus is the centre of *those* troopers, not of the squad — so the hexes Ian chose become the squad's centre of gravity and the idle troopers come to *him*. Measured: commanding the lone trooper puts the nucleus **on its hex (0)** and 8 hexes off the pack. A plain centroid fails his own example (two troopers five apart are each only 2.5 from the midpoint, so nobody ever moves), and "distance to my nearest squadmate" never notices a squad splitting in two at all (two troopers standing together are each 1 hex from a mate).
+
+Verified: commanded trooper holds while teammates close 4→2 in 1–2 hex steps · a trooper 7 out drifts home in 3 marched steps, **zero warps**, first step at 3.65s · under fire / watching an enemy / suppressing / pinned / per-trooper HOLD each veto it and hold the quiet clock at zero · drift resumes once contact ends · gives up past `regroupMaxDist`, moves when inside it.
+
+Regrouping **marches, never warps** — `setMoveOrder` gained a `forceMarch` flag because it silently forks to `performWarp` in Teleport mode — and ambles at `TUNE.regroupPace`. New per-trooper **HOLD** button (amber when armed, appended to `_dockSig` or it would never repaint) with the usual host-authoritative MP route.
+
+Dials replaced rather than renamed — `followDist`/`followChance`/`followWaitS`/`followGraceS` out; `regroupBand`/`regroupIdleS`/`regroupGraceS`/`regroupMaxDist`/`regroupPace` in. New keys deliberately: a key whose *meaning* changes silently keeps the old saved value.
+
+**Noted, not fixed:** `checkSquadBounding` has a real `slice`/`splice` mismatch that would teleport an A-role trooper backward two hexes, and `boundId`/`boundRole` are never cleared — but it arms only when `!teleportOn()`, and `'realtime'` is commented out of the Mode options, so it is unreachable in shipped play.
+
+71 dials render with no blank/NaN values; 2-minute 4-team FFA Raid clean, `draw()` 1.24ms, sim 0.051ms/tick, zero console errors.
+
+## 2026-08-01 — Ian's 8-item punch list (build 154)
+
+One batch commit (`82b3a44`), trio + lanes synced, web build published to cascadeian and md5-verified live.
+
+- **Box selector REMOVED** (Ian: "useless and it gets in the way of aiming"). All 7 sites (`boxSel`/`boxCur` state, pointermove arm, pointerup dispatch, pointercancel reset, `selectBox()`, draw block). Multi-select survives via Select-All (E), dock chips, 1-9.
+- **Zomboids wave HUD**: pod reads `Wave N · X left`, clock slot shows `+Y out there` (amber) while `rt.zBudget` still owes spawns, `all in` once everything spawned. X = `zLive()+zBudget` — every kill still owed this wave.
+- **Trooper stat bars** in How-to-play, under the 3-step grid: Range / Damage (max per round) / Fire rate (rounds/sec, pellets folded in) / Accuracy (HIT_TABLE average). Generated from the live tables at boot (`renderWeapChart`), never hand-maintained.
+- **MP battle-start notice for guests**: the lobby→live *edge* in `mpApplySnapshot` now fires banner + chat line + shatter cue + `navigator.vibrate`, wherever the guest is parked. Previously a silent screen swap, and a guest on home learned nothing.
+- **CTF race to 6** (Ian: capture = 2 pts, deathmatch round win = 1 pt, first to 6). Round end resets Red-Rover-style: `rrRespawnUnit` for every trooper (it's objective-agnostic), `rebuildWalls()`, flag re-centered, TB restarts its engine (pending `resolveTimer` defused first — stale timer's guard passes against the NEW tb object). `ctf={round,score[]}` rides `mpSnap`/`mpApply`; banner + ESPN read points; **CTF no longer shrinks** (same rationale as Raid: fixed corners for respawn, the points race is the clock). `TUNE.ctfTarget` dial (2–12). Verified: full headless AI-vs-AI RT match — 6 rounds, wipe-win and capture paths both scored, clean 5–6 finish; TB reset verified by driving `ctfAward` live.
+- **Desktop web MAP toggle fixed**: `viewZoom()`'s crop-to-fill COVER boost put full-map at z 2.075 vs team 2.2 on 1280×720 — the toggle was a visible no-op and the board permanently cropped (Ian: "zoom doesn't work at all"). Explicit full-map on `_deskFill()` viewports now returns `tbFitCam()` — the same measured-frame CONTAIN fit TB already ships. Touch devices untouched.
+- **Phone-landscape HUD stack** (≤520px tall + landscape): ESPN bar drops to row two, `.tb-log` to row three. The centered ESPN bar's left edge was overlapping the Round/seat/clock pod by ~22px at 812×375 — worst in TB, which is Ian's "can't see the actions top-left".
+- **Shard core de-glitched**: inner body pieces each got a 1.6px dark stroke; at game zoom the strokes out-weigh the sliver triangles and the core read as stroke noise (A/B/C rendered side-by-side to confirm). Surviving inner pieces now batch into one `Path2D`, filled once, no internal seams. Broken-piece gaps + ghosts unchanged; outer plates keep strokes. With live armor on this is the entire body silhouette.
+
+**Zomboids wave-6 "bullets stop / weird team state" — NOT reproduced.** Headless virtual-clock run to wave 9: units[] recycles corpses (≤20), tracers fire throughout, no draw errors, no team-state corruption. Live FF soak also clean through wave 6+. Needs Ian's repro (solo? multiplayer co-op? device?) — flagged in the ship summary.
+
+**Split off as its own task:** invite deep-link → open the installed app (needs associated-domains entitlement + hosted AASA + device verification).
+
+## 2026-08-01 (later) — Zomboids co-op guest root cause: team-vs-alliance fog (build 155)
+
+Ian's repro context ("co-op, joining on the web") cracked the wave-6 report. Two exact-team checks that should have been ALLIANCE checks, plus a silent state change:
+
+1. `viewerOwnsTeamFx` was `isMyTeam(team)` — on a co-op guest the HOST PARTNER's bolts were classed as enemy fire and fog-gated. Now alliance-aware; opponents are never in your alliance, so versus privacy is byte-identical (verified: 1v1 guest still sees 0 opponent bolts/hexes).
+2. Real-time `visibleHexSet` built vision from `isMyTeam` units only — the partner's sightlines never lit the guest's board (TB has had alliance group vision since its fog slice; RT now matches). Wave 6 is when it bites: `zWaveSpec` doubles bite damage there, the guest squad gets cornered, and the partner's whole fight is suddenly out of the guest's own vision → "bullets stopped drawing".
+3. When the guest squad then wipes, fog lifts into spectator silently — that was the "glitched into a weird one-team state". New squad-down edge notice in `updatePhaseUI` (banner + chat + cue), flag on S, re-arms after CTF-round revives.
+
+Verified live with a mocked guest: partner bolts owned, horde bolts still gated, partner hexes lit 3/3, banner fires and clears, versus unchanged.
+
+## 2026-08-01 (later still) — Sheet audit + HINGED ARMOR experiment (build 156)
+
+Ian asked what the three design surfaces still do under the live armor ring, and to build a testable "each shard hinges from the body to protect its open gaps" alternative.
+
+**Audit findings (shipped config: shardArmor+liveArmor+lineFire):**
+- **Shape sheet INNER (●) pieces + muzzle ports: fully live.** Inner shards are the armor layer behind the ring (ring plate → body shard → core, `damageUnit` ray model); ports/fire-mode drive every shot.
+- **Shape sheet OUTER (○) pieces: dead as armor, alive as a LIABILITY.** With the ring on they aren't rendered and never defend (only `p.inner` is consulted), but they still fatten exposure sampling at the easiest-to-clip radius (r=.72, weight .55). Only the legacy welded-plate path (Live armor toggled off) uses them.
+- **Shard sheet: effectively dead.** `damageUnit` never reads `litM`; `shardGraze` (its one real consumer) early-outs whenever shardArmor is on; `shotLitM()` still walks the pattern on every landed shot and the result is discarded (dead computation, left in place — separate cleanup candidate). `shardRays` beam fan is hardcoded.
+- **Ring is design-blind by construction:** `armorInit` gives every trooper the same 12 plates; "holes only ever come from destroyed plates, never from the layout." Confirms Ian's observation exactly.
+
+**New EXP `hingeArmor` (default OFF, needs Shard combat + Live armor ring):** plates exist ONLY where the drawing put outer shards (`hingeMask`, BODYPAT device edits honored), bolted to the body (facet-snapping with the silhouette, eased by Plate follow), idle = the designed shape exactly. Under fire, after the shared Ring snap delay, a plate whose ADJACENT slot is open (designed-open or shot open) and more threat-side than its own seat swings toward it, capped at new dial **Hinge reach** (`TUNE.hingeLean`, default 1 shard). Both neighbors can close on one gap and the half-shard floor splits the doorway. Rides the whole ring pipeline (r.hp/r.pa, `ringPlateAt` collision incl. the no-free-kills-through-walls fallback, MP `rg` payload, TB freeze/settle) — mask-gated in `ringPlateAt`/`ringLeft`/draw so `armorInit`'s full-hp seed stays toggle-safe mid-match. This makes the shape sheet's outer ring MATTER again when the flag is on.
+
+**Verified headless (virtual clock):** hinge-ON AI battle to completion — 0 errors, mask never violated, kills flow; isolated unit test — idle deviation 0°, leans cap at exactly 30°, full return home after threat; hinge-OFF control battle — ring mode byte-identical behavior (12 plates, bearing spins, 0 errors). MP caveat: EXP flags are per-device — both devices should toggle it on when testing hinge in multiplayer (same precedent as Live armor's own toggle).
+
+## 2026-08-01 (cleanup) — Dead shotLitM walk cut from the landed-shot hot path (build 157)
+
+The build-156 sheet audit flagged it as a "separate cleanup candidate"; done now. `shotLitM()` re-walked the full weapon shard pattern (shardRays × beamHexes × shardPatternPieces) on EVERY landed shot — RT line-fire impact, RT legacy resolve, and TB — and `damageUnit` never read the `litM` it was handed (the 2026-07 ray model resolves on entry angle alone). Removed the three call-site `litM:` keys and the function itself; `shardGraze` — the pattern walk's one live consumer (Shard combat toggled off) — is untouched and is now the only `litM` producer left in the file.
+
+Verified headless (virtual clock + virtual setTimeout, fresh page per scenario): shipped flags — RT match to wipe, 24 damage events, zero `litM` keys; Live armor OFF — match to wipe on the legacy plate branch; Shard combat OFF + lineFire OFF — shardGraze called 41x, 6 graze damage events landed, grazeCd cycling; TB WEGO — 7 rounds to a finish, both bite-keyed damage calls applying plate/core damage. 0 console errors across all runs. Behavior unchanged by construction (the removed value had no reader); the win is pure CPU off every landed shot.
+
+## 2026-08-01 (night) — Body band + blocky tags (build 158)
+
+Ian, testing hinge on the sim: "the inner body armor is just a hexagon... i liked the idea of double layered armor", then "just a thin outline, thinner than the regular armor, so it reads like armor — when I went to edit the body armor it did take a chip out, it just didn't have an outline, barely visible."
+
+- **BODY BAND (render-only, LIVE armor modes):** surviving inner shards now draw as their own segmented hexagonal band (`ringWedgeInto`, scales BODY_R0 .26 → BODY_R1 .485 of HEXR*.95) between the core hub and the plate ring, batch-filled then stroked once per wedge at BODY_LW .8 — one tier thinner than the plates' 1.5, per Ian's ask. Trooper now reads: core dot → thin-outlined body ring → plate ring. A chipped body shard is a visible notch; its pale ghost and the flying break-FX both use the same band footprint (ghost pass + drawPlateFx LIVE branches). Non-live legacy mode keeps the solid batched fill — band wedges are chunky enough to stroke, the hub slivers that caused the old "glitchy core" starburst were not.
+- **Blocky trooper tags:** class letters now `800 ui-monospace,Menlo,Consolas,monospace` (was `700 ui-sans-serif`, which fell back to a SERIF outside WKWebView — visible at showcase scale). Explicit stack so every surface agrees.
+- Verified: pixel-sweep at band radius (60/72 cyan, seams dark), staged chip+destroyed-plate renders in both hinge and ring modes, headless virtual-clock hinge battle to completion with the new drawPlateFx branch exercised live — 0 errors. Sim rebuilt + relaunched for Ian mid-session.
+
+## 2026-08-01 (late night) — MP: scoreboard presence lights + callsigns, host-authoritative bullet feel (build 159)
+
+Ian, after an online session: bullets online "way slower than on the app", and "I can't see who's joined the party... a light next to the scoreboard... I can't tell if my one friend is playing or the other."
+
+- **Bullet speed:** per-shot `travelMs` was already host-computed, but the jolt/float CURVE (`shotFrac`) read the LOCAL device's TUNE — and more importantly the felt speed follows whoever HOSTS. New `mpSnap.tn=[joltHexes,joltMs,floatMs]` broadcasts the host's live flight dials; guests render through `flightDials()` (host dials when guest, own TUNE otherwise), clamped on apply. NOT fixed by this: a host that has never tuned (fresh web/Catalyst origin) still serves factory-default feel — flagged to Ian to either tune once on the hosting device or hand over values to bake as defaults (couldn't harvest: no Chrome game tab reachable).
+- **Presence lights:** the ESPN score bar (the thing visible in combat — the pchip roster with its existing presence dots hides once espn shows) now renders one dot per HUMAN seat per side: green=connected, amber=lag/away/reconnecting, grey=left; AI/open seats get nothing. `.epres`/`.ecs` CSS; callsign text hides under 600px, the light stays.
+- **Callsigns (who's who):** `CALLSIGNS` preset whitelist (12 entries, VIPER/WOLF/HAWK/...), picked via a cycle button on the lobby COMMANDERS card, persisted to `hsl_callsign`. Host-authoritative: guests send `{action:'callsign'}`, host validates against the whitelist (junk dropped, never stored), roster rides `mpSnap.names`, and every RECEIVING client re-validates against the same whitelist before storing (chatReceive pattern — a tampered build cannot paint free text on anyone's screen; innerHTML is safe because only whitelist strings ever render). Shown in lobby seat rows ("WOLF · You · host", "VIPER · live"), battle pchips, and next to the espn presence light.
+- Verified (mocked wire roundtrip, no network): host stores legit callsign + drops `<img onerror>` junk; snapshot carries names+tn; guest apply drops an injected `<script>` name, keeps whitelisted, applies tn; espn HTML contains lights + both callsigns; lobby renders both rows + button label; flightDials host/guest/solo all correct. Zero page errors.
+
+## 2026-08-02 (early) — CTF round 2: forever spawn-protection + missing 3-2-1 (build 160)
+
+Ian: "Capture the Flag round two... there isn't an official three, two, one start. It just starts, and then you can't shoot... no shots, nobody gets killed, whoever catches the flag wins."
+
+Two bugs, one round-reset path:
+- **The kill-switch:** `tbReviveActions` (run by EVERY respawn path, incl. `rrRespawnUnit` which CTF rounds use) handed every revived unit `spawnProtTurns` — a counter only the two TB round-advance sites ever decrement. In REAL-TIME nothing ticks it, so from round 2 on the entire board was spawn-protected forever: `spawnProtected()` blocks acquisition (tryNotice + unitKnownToTeam), nobody spots anybody, nobody ever fires. Same latent bug covered RT Raid respawns and RT Red Rover rounds. Fix: turns only in TB; RT gets `u.spawnProtMs` sized by the SAME `visionGraceS` dial the round-start blind window uses, drained in the per-unit sim tick; `spawnProtected()` honors either. Snapshots now carry `pt`/`pm` so MP guests hide protected enemies correctly too.
+- **No official start:** `ctfNextRound`'s RT branch went straight to `rt.running=true`. It now arms the same `armBattleCountdown()` 3-2-1 the match opener uses (running stays false until FIGHT).
+
+Verified headless (virtual clock, full AI-vs-AI CTF to completion): round 2 arms a 3.0s countdown; 6/6 respawned units protected at round start, 0 protected after the grace window; rounds 2+ produced 239 shots and 22 kills across a 7-round match ending 6–1 at first-to-6; zero errors. Sim rebuilt + relaunched.
+
+## 2026-08-02 — Permanent plasma bolts + formation freeze
+
+Ian made Plasma bolts permanent and reported two movement leaks: a trooper could dash during the opening 3-2-1 and could take a move during Regroup.
+
+- **Plasma graduated:** removed `plasmaArt` from defaults and the Experiments panel. The renderer now always uses the thicker energy streak, stronger 24px glow, larger tapered head, and mint-white hit core; saved device flags are inert.
+- **Movement freezes:** `playerMoveFrozen()` covers opening countdown and Regroup. It gates both local `orderMove` and authoritative `setMoveOrder`, so an online guest cannot bypass the host. Movement destinations disappear while frozen and return exactly on FIGHT / next-wave start. Aiming remains available during Regroup.
+- **Regroup copy:** now says “Aim and plan — movement resumes next wave” instead of claiming moves can be planned on the live board.
+- Verified in Chromium: countdown and Regroup rejected direct and normal move orders with no hex change and zero reachable movement cells; aiming still changed focus during Regroup; movement succeeded after FIGHT; removed plasma toggle stayed absent even with a stale saved-off value; permanent plasma and countdown captures visually inspected; zero page errors. Trio synced and all three inline scripts parse.
+
+## 2026-08-02 — Team Wreckmatch first to 21
+
+Ian set the permanent match rule: finish the current round, award one point per survivor, and play another complete round if no alliance has reached 21.
+
+- **Scoring separated:** takedowns remain literal `kills` for records/results and also add one Wreck `score` point; survivor bonuses add only to Wreck points.
+- **Complete-round threshold:** a wipe or sudden-death resolution awards survivors first, then checks 21. A sub-21 result restores the full arena, original bases and barricades, revives every squad, and starts the next Wreck round with the official 3-2-1 (or a fresh turn engine). The opening tutorial remains a one-round lesson.
+- **HUD + multiplayer:** the ESPN strip shows Wreck points plus `Rd N · to 21`; results report points; snapshots carry cumulative points and Wreck round; rules/setup summary state the complete-round first-to-21 rule.
+- Verified in Chromium: forced 16 + 3 survivors → 19 started round 2 with a full reset; forced 18 + 3 survivors → 21 ended only after the round; takedowns incremented kills and points separately; turn-based reset and tutorial exception passed; multiplayer snapshot carried points/round. A deterministic AI-vs-AI Duo played 11 complete rounds to a natural 24–20 finish in 9,541 sim ticks with zero page errors. Standard develop-web-game client passed and the round-2 scoreboard/countdown was visually inspected.
+
+## 2026-08-02 — Permanent objective/formation rules cleanup (source only)
+
+Ian graduated six feel dials into fixed rules: Raid death penalty 20 seconds, CTF first to 6, Red Rover first to 6, Red Rover rounds 100 seconds, Red Rover side depth 1, and comfortable squad spacing 4. Their `TUNE_DEFAULTS` keys, FEEL DIAL rows, and gameplay reads were removed; new matches and round resets read fixed constants instead, so old device-saved tune values can no longer override them. Ring Plate Toughness was separately set to a default of 4 but remains a visible, saved FEEL DIAL as requested.
+
+- Verified against deliberately stale saved tune values: new Red Rover state starts at exactly 100,000ms and the HUD reads `Rd 1 · to 6` / `100s`; Raid respawn initializes at exactly 20,000ms; CTF target resolves to 6; permanent side-depth/spacing constants are 1/4. The experiments panel contains none of the six retired keys or labels and still shows Ring Plate Toughness at 4. The required develop-web-game client produced two gameplay state captures with six live units and no console/page errors; the focused Playwright pass also inspected `render_game_to_text`, the full panel, and the scrolled Ring Plate control screenshot. All three shipped HTML surfaces parse and are byte-identical. Source only: iOS was not synced, built, archived, uploaded, or submitted.
+
+## 2026-08-02 — Permanent three-action / 20-second turn rule (source only)
+
+Turn-based play now permanently gives each participating player a three-action team pool. A sequential player turn ends when that player exhausts the pool or its 20-second deadline; a simultaneous round resolves when every participating player is exhausted/committed or the shared 20-second deadline arrives. The host owns both online deadlines, so an idle or disconnected guest cannot stall play. `Actions / turn` and `Shot clock` were removed from setup; stale saved values are ignored. The HUD, setup summary, event copy, and `render_game_to_text` expose the action count, time remaining, participating players, and end condition. Ring Plate Toughness remains a saved FEEL DIAL at default 4.
+
+- Verified with the required develop-web-game client and a focused Playwright pass: sequential exhaustion, sequential timeout, simultaneous wait-for-all exhaustion, simultaneous timeout, host closure of an online guest's exhausted/timed-out sequential turn, and host resolution with a missing simultaneous peer all passed. The gameplay screenshot was visually inspected with `Round 1 · 3/3 actions` and `Cyan · 15s` visible; render text reported a 3-action pool, 20,000ms timer, and matching end condition. No console/page errors.
+- TODO: no gameplay TODOs from this change. Per the explicit hold, do not sync iOS, build, archive, upload, submit, or deploy this source-only batch.
+
+## 2026-08-02 — Simultaneous-only turns + deterministic physical shots (source only)
+
+Turn-based is now one permanent simultaneous/WEGO ruleset. The Sequential setup choice, state/protocol fields, commands, undo/end-turn paths, and retired slot/probability dials are gone; stale `tbStyle`, `tb.sim`, `tbBite`, `tbDeep`, and `tbSlotMs` values are discarded at their save/wire boundaries. Existing rooms and device saves therefore fall forward to Simultaneous rather than failing. The settled 3-action player pool and host-authoritative 20-second shared deadline remain unchanged.
+
+Simultaneous replay now always uses Teleport's continuous physical ray and first-impact resolver, even if an old device has real-time Line fire switched off. The planning marker and launched projectile share one geometry builder. Accuracy determines a deterministic cone offset derived only from relevant shooter/target position, weapon, hand, and muzzle state; range, bearing, walls, intervening bodies, live armor orientation, body shards, and open core facets then determine the result. Identical state produces an identical ray. A repeated adjacent rifle line was verified to chip the same 4-HP ring plate 4→3→2→1→shattered, then break the body shard, then core the target—no probability roll and no DEFLECT stall.
+
+- Focused Playwright validation passed Simultaneous wait-for-all exhaustion, shared timeout, missing-online-peer timeout, old-command rejection/new-plan acceptance, stale snapshot migration, six identical repeat shots, true clear-after-target-move, and physical plate/body/core damage. `render_game_to_text` reports the permanent rules and the HUD shows `Round 1 · 3/3 actions`, `20s`, and the all-players-out condition. The required develop-web-game client and screenshot/console inspection completed with zero page or console errors.
+- Ring Plate Toughness remains a visible saved FEEL DIAL at default/value 4. No Capacitor sync, build, archive, upload, deploy, or submission was performed.
+
+## 2026-08-02 — TestFlight build 162
+
+The verified Simultaneous-only turn and deterministic physical-shot source at `054d4f5` was packaged with Capacitor and uploaded as TestFlight build 162. The archive's bundled `public/index.html` MD5 (`197c9a86c63a3efb71575b221ca145c8`) matches the committed App Store source exactly. App Store Connect reported build 162 `VALID` at 06:22 PDT. No App Review submission was made.
+
+## 2026-08-02 — Wreck result breakdown + push privacy
+
+The Wreck match threshold already used total alliance points and ended after a completed round at 21+, but the result tiles still rendered the older kills/lost/time summary. The result sheet now derives the viewer's alliance totals and exposes kills, surviving troopers, and total points separately. Wall-ram stun was aligned with the punt at 2,000ms. A pushed wall now remains in the advanced hex after striking a defender, hidden defenders are not named or auto-targeted, and the persistent PUSH tell was removed. Punt markers and hit testing now follow only the visible rendered trooper, preventing through-wall location leaks and missed taps during arrival animation.
+
+- Focused Playwright verification ended an actual Wreck round from 19 takedowns + 3 survivors at 22–20 and confirmed the visible `19 KILLS · 3 SURVIVORS · 22 TOTAL POINTS` result sheet plus matching `render_game_to_text`. A blind wall ram preserved the advanced wall, left the defender hidden/unfocused, and set both stun/move lock to exactly 2,000ms. A real pointer tap punted a target whose rendered body was 33px from its logical destination, while the same eligible target behind a wall produced no marker or tappable hit. The required develop-web-game client passed with the permanent 21-point Wreck rule, Simultaneous 3-action/20-second state, and zero console/page errors. Screenshots for the result sheet, hidden wall ram, and punt were visually inspected. Trio synced and all inline scripts parse.
+- TODO: no gameplay TODOs from this change. Source only; no Capacitor sync, archive, upload, deployment, or submission was performed.
+
+## 2026-08-02 — TestFlight build 163
+
+The Wreck result breakdown, 2,000ms wall-ram stun, hidden-contact privacy, and reliable rendered-position punt fixes at source commit `97e5361` were synced with Capacitor and uploaded as TestFlight build 163. The archive's bundled `public/index.html` MD5 (`a197902450a0682306257441df61a27d`) matches the committed App Store source exactly. App Store Connect reported build 163 `VALID` at 07:13 PDT. No App Review submission was made.
+
+## 2026-08-02 — Red Rover corner end zones + mode-specific results (source only)
+
+Red Rover now assigns every participating squad one complete seven-cell hex pressed into a distinct board corner; six-player matches occupy all six corners, and the same corner geometry is re-rolled with the existing role rotation each round. The retired side-strip implementation and its obsolete permanent depth constant are gone. Every valid floor hex is traversable, including every spawn/end zone. Routes may cross any zone, but cannot finish inside the mover's own end zone, and a trooper cannot fire from its own glow, so the starting corner cannot be used as a defensive bunker. The offense safe house no longer makes its cells physically impassable.
+
+The victory sheet now shows a full per-team/per-alliance breakdown using actual tracked match facts: Wreck points/kills/survivors; CTF points/captures/field wrecks/kills/survivors; Raid tokens/kills/survivors; Red Rover points/crossings/conceded/kills/survivors; and Zomboids waves/kills/survivors, with match time and round/wave count. CTF capture-versus-wreck totals and Red Rover crossing/concession totals are host-authoritative and included in multiplayer snapshots with safe zero defaults for older peers. `render_game_to_text` exposes the same results plus Red Rover corner geometry and movement rule.
+
+- Verified with the required develop-web-game client (two state captures, no console/page error file) and a focused Playwright pass: 6/6 unique corner slots, 42 non-overlapping zone cells, all squads starting inside their own corner, eight consecutive role/zone rotations, center-board non-score versus corner score, all-floor traversability, own-zone endpoint rejection/fire silence, and multiplayer snapshot/apply geometry all passed. Three complete six-team AI-vs-AI Red Rover matches reached first-to-6 decisions in 3, 6, and 9 rounds with no browser errors. Mode-specific result sheets passed for Wreck, CTF, Raid, Red Rover, and Zomboids. Full-map, desktop-results, and 390×844 phone-results screenshots were visually inspected; the six-team mobile breakdown fit without horizontal or vertical overflow.
+- TODO: no gameplay TODOs from this change. Source only; no Capacitor sync, build, archive, upload, deployment, or submission was performed.
+
+## 2026-08-02 — Turn playbook clarity + wall-push sequencing (source only)
+
+Turn planning now keeps the authoritative board frozen at round-start truth: routes, destination/facing ghosts, and wall add/remove outlines show the playbook, while units, walls, objectives, armor, and stun state change only during the magenta SIMULATING replay. This prevents a planned flag/token route or provisional wall collision from scoring, declaring victory, revealing/stunning a hidden defender, or consuming live cooldowns before opponents get their simultaneous response. Consecutive planned wall pushes resolve in order, and real-time wall pushes remain blocked by visible move/fire/stun cooldowns.
+
+The turn HUD now enlarges the three-action counter for the opening planning beat and briefly after decisions, continuously teaches shared-action costs versus free-to-team commands, and uses explicit PLANNING / SIMULATING labels plus distinct cyan/magenta field lighting. Multiplayer snapshots now carry the regular-match 3-2-1 countdown so guests see the same FIGHT cue as the host.
+
+- Focused Playwright verification reproduced the final-flag case at 4/6: planning left the carrier, flag, score, and match state unchanged; SIMULATING then moved the surviving carrier and awarded the 6-point victory. Two consecutive pushes and MOVE→PUSH both stayed ghost-only during planning, then moved the wall/defender and applied one lost planning round during resolution. A real-time push at 500ms fire cooldown was rejected without moving the wall, while the same push at zero cooldown succeeded. Shared 20-second expiry and all-player action exhaustion both resolved the round; Raid respawn remained exactly four rounds; host snapshot/application showed `2` then `FIGHT` to a guest. The required develop-web-game client produced two captures, planning/ghost/simulating screenshots were visually inspected, and focused browser testing found no console or page errors.
+- TODO: the optional future idea of scrubbing a ghost to an intermediate route checkpoint or discounting pre-planned moves is not implemented. Source only; no Capacitor sync, build, archive, upload, deployment, or submission was performed.
+
+## 2026-08-02 — Zomboid hunters + active regroup commands (source only)
+
+Zomboid waves now mix readable roles: sprinters move about twice as fast, brutes are slower with triple toughness and heavier wall claws, splitters burst into up to three fast swarm shards, and ordinary shamblers remain the baseline. Every hunter now follows a shared deterministic least-resistance field toward living prey: open floor is preferred, packs route around barricades when the detour is cheaper, and they attack a wall only when breaking through is the best available route. Variant state is included in host snapshots so online guests render the same bodies, health, speed, and bite behavior.
+
+Regroup is now a movement-only command window instead of a formation freeze. Human squads can warp or march back toward center; movement recharge, stun recovery, and facing continue, while hostile AI/Zomboids, weapons, bites, objectives, scoring, and the combat clock remain paused. The regroup banner explicitly tells commanders to move and reform near center.
+
+- Focused Playwright verification passed wave-6 role composition, per-role HP/speed/bite values, open detours around a direct wall, forced brute wall damage, a three-child splitter death, and multiplayer snapshot/apply for all five Zomboid bodies. Regroup accepted a direct warp to center and a forced march after stun recovery without changing score; weapon cooldown and the hostile Zomboid stayed frozen. `render_game_to_text` reported the wave/variant roster and hunter behavior; the variant and regroup screenshot was visually inspected; console and page errors were empty.
+- The required develop-web-game client completed two iterations. Both state captures parsed with the current permanent rules, and both screenshots were inspected; no console/page error artifact was produced. Source only; no Capacitor sync, build, archive, upload, deployment, or submission was performed.
+
+## 2026-08-02 — TestFlight build 164
+
+The complete source on `main` at `048ae03`—including detailed mode results, Red Rover corner zones, the frozen-board Simultaneous playbook, deterministic physical shots, Zomboid specialist hunters, and movement-enabled Regroup—was synced with Capacitor and uploaded as TestFlight build 164. The committed source, synced `App/public/index.html`, signed archive, and exported IPA all share MD5 `f059167032bd329d08770bae96ee685c`. The archive used stable Xcode 26.6 with both generated build-number locations set to 164. App Store Connect confirmed delivery `0a9d4d30-d762-4385-9201-0808032f6a3c` as `VALID`, `APP_STORE_ELIGIBLE`, and present on App Store Connect at 10:45 PDT. No App Review submission was made.
+
+## 2026-08-02 — Dependabot tooling remediation (source only)
+
+Resolved all four open dependency alerts in `app/package-lock.json`: the three vulnerable `brace-expansion` major lines now resolve to patched 1.1.18, 2.1.4, and 5.0.9 releases; `tar` is constrained to patched 7.5.22; and Capacitor Assets' pinned image processor is safely overridden from `sharp` 0.32.6 to 0.35.3. These are development-only tools and do not change shipped gameplay code.
+
+- Verified from a clean `npm ci`: full `npm audit` reports zero vulnerabilities, the resolved dependency tree contains only patched versions, Capacitor Assets successfully regenerated all iOS icon/splash variants, and `npm run ios:sync` completed with RevenueCat intact. The required web-game Playwright client produced two live tutorial-state captures, `render_game_to_text` remained populated, the gameplay canvas screenshot was visually inspected, and no console/page error artifact was emitted. The three shipped HTML surfaces remain byte-identical. No archive, TestFlight upload, deployment, or App Review submission was performed.
+- TODO: no gameplay TODOs from this dependency-only change.
+
+## 2026-08-02 — First play is Zomboids training (source only)
+
+The first press of Play now opens a real Zomboids Wave 1 instead of the retired scripted Wreck lesson. Three Cyan troopers face the normal seven-enemy opening wave, paused for planning, while a compact First Contact card and board clues teach the live controls in order: drag a short warp, aim a sight line, press Play, pause/re-plan, use crossfire and cover, then regroup after the actual wave clear. The lesson never replaces or blocks legal gameplay input, and a rejected cooldown move cannot advance its coaching step.
+
+Completion is saved only after the real wave is cleared (or Skip is chosen), so later Play presses open normal setup. Existing players receive the new Zomboids lesson once through its new versioned key. Free players can finish Wave 1 and then see a named Zomboids unlock; Pro players keep the same match and continue into Wave 2. Tutorial matches remain excluded from service records, and all prior settings are restored when a free player exits to setup.
+
+- Verified with the required develop-web-game client plus focused Playwright on desktop and 390×844 phone: real pointer move and aim, rejected-move guard, Play/Pause, live hunter navigation, wave-clear Regroup, free unlock, Pro Wave 2 continuation, and completion persistence all passed. `render_game_to_text` reported Zomboids/Teleport, three friendly troopers, seven Wave-1 enemies, full tutorial state, and a paused simulation. Full-page move/Play/Regroup/mobile captures were visually inspected; no console or page errors were emitted.
+- TODO: no gameplay TODOs from this change. Source only; no Capacitor sync, build, archive, upload, deployment, or submission was performed.
+
+## 2026-08-02 — TestFlight build 165
+
+The first-play Zomboids training source on `main` at `5caa504` was synced with Capacitor, archived using stable Xcode 26.6, and uploaded as TestFlight build 165. The committed App Store source, synced web payload, signed archive, and exported IPA all share MD5 `4fc6fc16d9c08af3ea2461fe8c8aecd5`; both generated iOS build-number locations were set to 165. App Store Connect confirmed delivery `d7a168e4-18c7-47cf-9c9c-5637dba93c48` as `VALID` and `APP_STORE_ELIGIBLE` at 17:20 PDT.
+
+A reported uniform-black launch frame did not reproduce with this exact payload: two native iOS 26.5 simulator launches reached the full home screen, and Capacitor logged a completed WebView load. No speculative source change was made. No App Review submission was made.
+
+## 2026-08-03 — Feel dials graduated: Ian's harvested values are the game now
+
+Ian sent his live iPad FEEL DIALS panel and asked to "make these changes permanent and remove from experiments. If irrelevant, remove entirely." Every dial in that range — Post-order stand-down down to AI max idle — was harvested into `TUNE_DEFAULTS` and its slider removed from `TUNE_META`. 34 rows left the panel (30 remain, mostly warp/turn-based economy and bullet flight); the graduated behavior is no longer tunable.
+
+Baked off their old shipped numbers: give-up distance 8→9, TB Raid respawn 4→3, music .05→.1, robot voices .1→.15, ring turn rate 220→230, ring sway 3→5, ripple wavelength .7→.95, bearing spring 6.5→11, bearing damping 2.7→4.9, movement whip 28.5→23.5, ring snap delay 190→280, impact stagger 210→190, hinge reach 1→1.5, verdict opacity .35→.45, TB cinematic fade 700→900, TB replay march pace .55→.65, and the whole light pass off its no-op defaults — reactor glow 1.56 size / 1.92 brightness, bolt halo 2.55 width / 2.3 brightness, wall impact light .86, background darkness .74. The dials he left on the shipped number (vision grace, SFX volume, plate toughness, ripple period, plate follow, TB replay floor/settle, TB warp grounding, AI max idle) baked at those values — leaving one alone is its own answer.
+
+Two dials were sitting on their no-op value and were deleted outright rather than baked: `regroupPace` (1 = the same pace as any other march, so the regroup amble multiplier is gone from `stepUnit` and regrouping simply marches) and `wallDark` (0, so pale slate is just what a wall looks like — the blend is out of `draw()`). Both are stripped from device saves by the existing retire block. A one-time `TUNE._grad1` migration re-seeds every graduated key from the baked defaults, because a value saved on a device would otherwise be frozen forever with no slider left to fix it.
+
+- Verified headless in Chromium on the App source and the web build: both load with zero console/page errors, run a full real-time match plus a forced regroup cascade into wave 2, run turn-based, and render. The panel now lists exactly 30 dials (App) / 39 (web, which still carries its own older legacy dials) with no graduated row left. A regrouping trooper and a normal trooper now march at an identical 17ms-resolution step time, confirming the retired multiplier. Board screenshot inspected: darker background reads, walls pale, armor rings and reactor glow intact.
+- The volume sliders (music / SFX / robot voices) went with the rest — the in-game control left is the SOUND/MUTED button. Say the word and they come back as player settings rather than dials.
+- Source only. No Capacitor sync, archive, TestFlight upload, or publish to `cascadeian` was performed (no macOS toolchain and no access to that repo from this session), so `lanes.html` here is updated but the live web build is unchanged.
+
+## 2026-08-03 — Second pass: the rest of the panel graduates too
+
+Ian sent the earlier half of the FEEL DIALS panel under the same instruction, so everything above Post-order stand-down was harvested and pulled out as well. `TUNE_META` is down to **seven** live dials — the four neutral-zone / TB-warp rows above the fold and the two AI-idle / respawn-protection rows below the captured range, none of which he sent a value for.
+
+Baked: path-cross patience 650→1000, TB march reach 6→8, RT warp base .06→.3 with per-hex .3→.1 (short dashes cost more, long ones scale flatter), raid token offset 3→4, bolt length .55→1.4, bullet thickness .2→.35, launch pace 205→260 with finish 60→95, camera zoom cap 2.2→1.5, trooper pace .75→.9, AI command gap 550→400, wall fire-rate .5→.7, aim spread 4→7°, cohesion .5 at 1 hex out to reach 4, round length 2→1.5, settle-before-regrouping 3→5. RT free warp 3, warp accel .1, knee 2 and sudden death 90 baked at the shipped number.
+
+Two screenshots covered the same rows with different numbers (cohesion reach 3 then 4, settle 3 then 5, launch/finish 230/145 then 260/95). The later capture wins — ordered by the battery percentage in the status bar, which runs 41% down to 32% across the ten shots.
+
+`tbSettleMs` went to **0**, which makes turn-based armour pure static chess. The dial is gone; `ringSettleTurn()` already early-returns on 0, so the settle code is left in place guarded and dead rather than deleted — it carries the MP-determinism rationale and is one number away from coming back if he wants it.
+
+- Verified headless in Chromium on both builds: zero console/page errors; full real-time matches under all five objectives (TDM, CTF, Raid, Zomboids, Red Rover), a turn-based match to 25k frames with settle at 0, a forced regroup cascade into wave 2, and `ringSettleTurn()` called directly to confirm the guard. Panel now renders 7 dials (App) / 16 (web, which still carries its own older legacy dials).
+- Source only. Still no Capacitor sync, archive, TestFlight upload, or `cascadeian` publish from this session.
+
+## 2026-08-03 — Third pass: the top of the panel, two dials left
+
+The head of the FEEL DIALS list arrived and graduated with the rest: TB free warp 2→3 and punt distance 5→7 baked off their shipped numbers; TB grounding band 2, neutral zone 1 and punt stun 2000 baked at the number he left them on. `TUNE_META` is now **two rows** — `aiIdleMaxTurns` and `spawnProtTurns`, the only dials below the captured range, still carrying their shipped values because no screenshot set them.
+
+The panel above the dials is unchanged: the experiment TOGGLES (`EXP_META`) were never in the screenshots and none of them moved.
+
+- Verified headless on both builds after the change: zero console/page errors, all five real-time objectives, turn-based to 25k frames, regroup cascade, and the panel rendering 2 dials (App) / 11 (web legacy extras).
+
+## 2026-08-03 — Active: simultaneous replay regression + Set Sight removal
+
+Direct request: fix the blocking simultaneous-turn regression where queued orders vanish at the first replay and the next planning round never unlocks; retain a focused first-round → second-round regression scenario covering manual ready, auto-ready, timeout, 0/1/3 actions, and host/guest plan handling. Also remove the separate Set Sight action and all of its UI, plan, saved/online, help, HUD, and runtime state while preserving the two ordinary aim controls (tap a direction and flip firing shoulder). Source only: do not Capacitor sync, build, archive, upload, deploy, or submit.
+
+- Reproduced in Chromium with three valid one-hex plans: all three plans serialized and auto-readied, `tbSimResolve()` assigned their real routes, then the selected-unit render path called `tbPlanTargets()` during SIMULATING. That planning-only preview restored `tb.snap`, erasing every route before the first simulation tick; the round remained stuck in `resolve` with no console/page errors. The minimal fix will make command/preview reads planning-only and keep render helpers from mutating live resolution state.
+- Fixed by making command affordances and destination-shot previews planning-only; `tbPlanTargets()` can no longer restore a planning snapshot during SIMULATING. A retained Playwright regression at `tools/test-turn-simultaneous.js` passes manual READY with 0 and 1 queued orders, three-order auto-ready, local and online-host 20-second expiry, two complete consecutive rounds with AP/input reset, the actual host `tbready` receive path, and the guest complete-plan send/wait path. Every non-empty replay kept its route after the exact render call that previously erased it and reached the planned destination.
+- Removed the separate multi-lane sight picker/button, picking state, plan field, wire field, HUD/help text, and replay branch. Turn-based sight now has only free tap-to-aim (stored on the frozen ghost and replayed deterministically) and the existing firing-shoulder flip. Legacy `sight` arrays are ignored by the host sanitizer, and retired aiming-picker settings are stripped from restored/tutorial/online configuration.
+- The required develop-web-game client completed two iterations with populated state captures and no error artifact. Focused PLANNING and SIMULATING captures were visually inspected: the planned route/facing ghost is visible, the magenta replay presentation says controls are locked, no Set Sight control appears, and the selected card reads SIMULATING/controls locked during replay. Focused browser tests emitted no console or page errors. The shipped HTML trio is byte-identical. Source only: no Capacitor sync, build, archive, upload, deployment, or submission was performed.
+- TODO: no gameplay TODOs from this change.
+
+## 2026-08-03 — Simultaneous replay fix: local iOS build
+
+The verified source on `main` at `8a0542d` was synced into the generated Capacitor iOS project and compiled as an unsigned Release simulator app with stable Xcode 26.6. The App Store source trio, synced `App/public/index.html`, and built `App.app/public/index.html` all share MD5 `77e8a751d42bb09551c3935799a3e2f9`; RevenueCat remained present in the Swift package graph. The local generated project still reports version 1.0 build 166; a later upload must use a new build number.
+
+- The retained simultaneous-turn Playwright regression passed manual READY with 0/1 orders, three-order auto-ready, local and host timeouts, two complete rounds, host/guest plan exchange, deterministic aim replay, and removal of legacy Set Sight state. The required develop-web-game client produced two populated Zomboids tutorial state captures; planning and tutorial screenshots were visually inspected; no console or page-error artifact was emitted.
+- TODO: no gameplay TODOs from this build. This was a local simulator compile only: no archive, upload, deployment, or App Review submission was performed.
+
+## 2026-08-03 — TestFlight build 167
+
+The simultaneous replay repair and Set Sight removal on `main` at `5beb950` were synced with Capacitor, archived using stable Xcode 26.6, and uploaded as TestFlight build 167. The committed App Store source trio, synced `App/public/index.html`, signed archive, and exported IPA all share MD5 `77e8a751d42bb09551c3935799a3e2f9`; both generated iOS build-number locations, the archive, and the IPA report version 1.0 build 167. App Store Connect confirmed delivery `71d89c63-ed0b-481a-9899-c22bdef31b09` as `VALID`, `APP_STORE_ELIGIBLE`, import valid, and present on App Store Connect at 09:41 PDT.
+
+- Final shipping validation: `npm audit` reported zero vulnerabilities; the focused simultaneous-turn suite passed three consecutive runs across manual ready, auto-ready, timeout, two-round replay, host/guest protocol, deterministic aim, and retired Set Sight state; the required develop-web-game client produced populated Zomboids tutorial state with no console/page-error artifact; planning and tutorial screenshots were visually inspected.
+- No App Review submission was made.
+
+## 2026-08-03 — Zomboids joins the free package (source only)
+
+Zomboids is now fully free because it is both the first-play training and the complete solo survival mode. It was removed from the shared objective Pro gate, which keeps normal setup and multiplayer host/join validation on the same rule. CTF, Raid, Red Rover, larger formats, and custom squads remain paid. The paywall and how-to copy now describe the actual split.
+
+First Contact no longer ejects a free player into setup and opens the paywall after Wave 1. Clearing the real opening horde dismisses the coaching layer in place, preserves the live arena, and lets every player ready directly into Wave 2 and the endless match.
+
+- Focused Playwright verification passed free setup selection, truthful paywall copy, retained CTF gating, free online-content validation, real Wave-1 tutorial graduation, Wave-2 continuation, and an ordinary free Wave-1 → Wave-2 match. The simultaneous-turn regression also remained green, and `npm audit` reported zero vulnerabilities. The required develop-web-game client produced two populated Zomboids training state captures. Setup and Wave-2 screenshots were visually inspected; console and page errors were empty.
+- Source only: no Capacitor sync, archive, TestFlight upload, deployment, or App Review submission was performed.
+
+## 2026-08-03 — TestFlight build 169
+
+The free-Zomboids source on `main` at `bf419a2` was synced with Capacitor, archived using stable Xcode 26.6, and uploaded as TestFlight build 169. Build 168 had reached App Store Connect seconds before the free-Zomboids merge, but its archived web payload did not match current `main`, so it was not treated as this release. The committed App Store source, synced `App/public/index.html`, signed archive, and exported IPA all share MD5 `a9017edb7a21a23baef896c64e5159d6`; both generated iOS build-number locations, the archive, and the IPA report build 169.
+
+App Store Connect confirmed delivery `4b6e8da6-86e0-4815-87d8-b63a9943a023` as `VALID`, `APP_STORE_ELIGIBLE`, import valid, and present on App Store Connect at 11:01 PDT. Preflight passed the focused free-Zomboids setup/tutorial/ordinary-wave/online checks, the complete simultaneous-turn regression, byte-identical source trio, release-gate audit, and `npm audit` with zero vulnerabilities. No App Review submission was made.
+
+## 2026-08-04 — Game speed dial: one virtual clock for sim and art
+
+Ian asked for "a gameplay speed dial ... if i wanted to play in half speed i could play at half speed with half speed animations and everything." Scaling `dt` alone could not deliver that: `stepUnit` writes the same number into `u.moveCooldown` (drained by `dt`) and `u.animDur` (measured against the wall clock), so at 0.5× a trooper would finish its glide and then sit frozen for the second half of its own cooldown. So the file now has a virtual game clock — `GT`, advanced once per frame in `loop()` by `dt * speedMul()`, read through `gnow()`. Every rendered lifetime and every interpolation moved onto it: unit march/warp/eye animation, shot tracers, plate and core-kill bursts, impact and score pulses, booms, pickups, the reveal fade, and the horde walk cycle — 89 call sites.
+
+What deliberately stayed on `performance.now()` is budgets, not animations: memo/cache freshness, multiplayer liveness and timeouts, perf-HUD measurement, localStorage throttles, HUD focus timers, and the input affordances (radial-ring bloom, press flashes). Slowing a 150 ms LOS memo just serves stale geometry; slowing MP liveness would reap healthy peers against fixed wall-ms constants. `GT` is **seeded from the wall clock**, not 0 — if a site is ever missed in a later edit, the failure is a slightly wrong rate (visible, findable at 0.25×) instead of an age of minus tens of thousands of ms that makes the animation never play at all.
+
+Above 1× the sim **sub-steps** rather than taking one fat tick, so every per-tick gate still sees an ordinary frame delta and troopers never skip a hex; below 1× a single smaller tick is exactly right. At 1× this is provably today's code (`_steps===1`, `_sd===dt`). The turn-based replay is the one part of the game paced by `setTimeout` rather than `dt` — its bookend is a CSS transition — so those four timers and `cineTo`'s duration now go through `gTimeout`/scaled ms, uniformly, which is what preserves the emergent one-`tbSimBeginPlanning`-per-round ordering.
+
+`FF_RATE`/`rt.ff`/`ffActive()` are retired. Fast-forward was a hidden AI-only 4×; the same button slot now cycles `TUNE.gameSpeed` through 0.5/1/2/4 in **any** match and always shows the speed it is on, so a slowed board can never read as lag. It is the same value as the new `Game speed` FEEL DIALS slider (0.25–4). **Locked to 1× in multiplayer** and the button hidden there: only the host runs `updateSim` and it broadcasts on the wall clock ~11×/sec, so a guest running its own time scale would drift and snap on every snapshot.
+
+- Measured in a real browser: `simClock` and `GT` both track the dial exactly (1.001 / 0.500 / 1.999 / 0.250 / 4.000 per wall-ms). 15 game-seconds took 15.0 wall-seconds at 1× and 3.8 at 4× with the **same** 456 sim ticks, and 30.0 wall-seconds at 0.5× with 901 half-sized ticks. A 600 ms glide took 631 / 1185 / 286 ms of real time at 1× / 0.5× / 2×. Turn-based at 0.5× advanced 2 rounds with exactly 2 `tbSimBeginPlanning` calls, monotonic. Zero console errors.
+
+## 2026-08-04 — Firing spread: recoil walk + aim settle (structured, not wider)
+
+Ian: "lets enhance the firing spread to be more realistic." Two prior corrections in this file both pushed *tighter*, never wider — miss deflection 28°→12° and the shotgun fan .6→.35, both for reading "too sporadic" — so "realistic" here was taken to mean **spread with a legible cause**, and he confirmed that reading (same average tightness, what changes is *when* it is tight). He also chose to keep classes equal: no per-weapon cone multiplier, because `HIT_TABLE` was deliberately rescaled so every class peaks at 95% and wins at a different *range* rather than out-shooting the others.
+
+The cone is now driven by one per-shooter scalar: `stress = max(recoilHeat, unsteadiness)`, and `sigma = aimSpreadDeg × (1−precision) × lerp(aimTightMul, aimLooseMul, stress)`. **`max`, not sum** — a trooper that is both mid-burst and freshly planted is punished once, by whichever is worse; summing is the same double-count this file already fixed twice (the flank hit-roll double-dip, the wall peek+brace fold). The unsteady term is forced to zero while `isMoving`, because `MOVING_ACCURACY_MUL` already taxes firing on the march — steadiness only covers the window right *after* you plant, which nothing else charged for.
+
+Recoil is accrued **after** the round's ray is already solved, and that ordering is the mechanic: a shotgun volley or a burst's twin barrels dispatch every round inside one tick (the `delay` arg only staggers playback), so round 1 leaves at the heat the shooter walked in with and each later round opens a step wider. Measured walks in a live fight: `burst: 0.48 → 0.65 → 0.81 → 0.98`. Both stance timers ride `dt` — the virtual game clock from the speed-dial pass — so slow-mo slows the recoil walk too; never `performance.now()`.
+
+Turn-based got the fix it had been quietly missing: `deterministicAimJitter` returned one **flat uniform** over ±1.5σ, which made simultaneous mode a different weapon than teleport mode — a flat draw puts as much probability at the edge of the cone as at the centre. It now sums three hash-derived uniforms from the same seeded stream, exactly like `aimJitter`'s three `Math.random()` calls. Verified over 3540 samples: mean 0.02, stdev 1.004, bounded at 2.73σ, band mass 66.7/29.0/4.4% against a flat draw's 33/33/33. Still a pure function of the same seed, so replay determinism is untouched — and `aimSpreadMul` is deliberately *not* applied there, since heat and settle are time state and would make a replayed turn resolve differently than the one that was planned.
+
+Five new FEEL DIALS (`aimSpreadDeg` stays graduated at 7): `aimTightMul` 0.44, `aimLooseMul` 1.51, `recoilShots` 7, `recoilCoolS` 1.2, `steadyS` 0.8. These are **starting points to dial, not baked feel** — harvest his live values before baking. Calibrated rather than guessed: pooled stress across 3 fights was 0.523 (per-fight 0.482/0.535/0.502), and 0.44 + (1.51−0.44)×0.523 = 1.000, i.e. the same average cone as before the change. A direct 411-shot re-measure landed 0.897; fight-to-fight variance is ±15% and dominates past that point, so the analytic calibration is the number to trust.
+
+- Verified in a real browser driving `updateSim` on a virtual clock: 411 shots across 4 fights, cone p10/median/p90 = 0.44/0.81/1.47, zero console errors. `steadyS` is genuinely live, not vestigial — 316 of 700 shots (45%) fire before fully settled, p10 = 48 ms.
+- `tbStart` now clears `recoilHeat`/`steadyMs` with the other real-time timers; simultaneous ignores both, so leaving them set did nothing in turn-based and then leaked a stale head of recoil back into real time.
+- Harness gotcha (cost two invalid measurements): boot **re-saves** `hsl_tune`, so a stale blob silently overlays new `TUNE_DEFAULTS`. Clear `hsl_tune` *before* the navigate, then read the dials back to confirm, or you measure the old config and never know.
+
+## 2026-08-04 — Recoil walk cut: there is no trigger to be disciplined with
+
+Ian, on the build 185 spread pass: "The problem is that we don't choose when — or when not — they fire. It's autofire as soon as they see somebody." He is right, and it is checkable: `autoFireAll()` calls `triggerFire()` on **every unit every tick, unconditionally**, and no `holdFire` / `weaponsFree` / `weaponsTight` / `ceaseFire` / `fireMode` / `engageMode` flag exists anywhere in the file. The radial ring's three wedges are GUARD (facing), SUPPRESS (a fire *mode*) and HOLD (`rgHold` — a **movement** lock). There is no trigger.
+
+So of the two halves shipped in 185, only one had a player behind it. **Settle stays**: its lever is movement, which he does control — walk into contact and your opening rounds are wide, plant early and let them come and your first round is your best one. That is a positioning payoff, which is the game this is. **Recoil goes**: its lever was trigger discipline, and the dial descriptions ("rounds to full heat", "cool-down seconds") described a decision the game never offers. A dial whose payoff is a choice the player is never given is flavour wearing a mechanic's label. `recoilHeat`, `recoilShots` and `recoilCoolS` are gone; the two dead keys were added to the `hsl_tune` retire list so a device that loaded 185 drops them.
+
+`aimStress` is now just the unsteady term, and `max()` went with recoil — with one input there is nothing to take a max over. The isMoving suppression stays and still matters: `MOVING_ACCURACY_MUL` already taxes firing on the march, so settle covers only the window right *after* planting.
+
+**Recalibrated, because removing recoil moved the average hard.** Pooled stress with settle alone is 0.124 (per-fight 0.118/0.133), against ~0.52 when recoil was included — so the inherited 0.44/1.51 pair averaged **0.572**, i.e. everyone shooting far more accurately than before the whole pass. Holding the old 3.44 contrast ratio would have demanded 0.77/2.64, and a 2.64× cone is back in the "no way anyone will believe they spray that sporadically" territory. Took the other branch: pick a sane loose end and let tight follow — **`aimTightMul` 0.85, `aimLooseMul` 2.0**, measured **1.017× average across 660 shots**. The honest trade-off, stated for whoever tunes this next: with unsteadiness live only ~12-15% of the time, you cannot have both a large planted-shooting payoff *and* an unchanged average. This pair chooses unchanged average, so planted fire feels like it always did and the entire new cost lands on move-then-shoot. Dial `aimTightMul` down toward 0.5 if the planted payoff should be felt instead.
+
+- Measured: 660 shots over 4 fights, cone p10/median/p90/max = 0.85/0.85/1.65/2.00, 31% of shots fired unsettled and 14% badly so (stress > 0.5). Zero console errors.
+- The turn-based bell fix from 185 is untouched and still the right call — it was never about trigger discipline.
+- **If fire control ever lands, recoil is worth revisiting** — but as an *ambush* tool (weapons-tight to choose when contact BEGINS, paying off the existing ambush ×1.6), not as burst micromanagement, which fights the chill-maneuver north star. The rationale block in `aimStress` says so at the site.
+
+## 2026-08-04 — build 189: the runaway board zoom was a leaked canvas transform, not pinch-to-zoom
+
+Ian, across builds 186/187/188: *"a weird, very strange Zoom bug that glitches out and really breaks the whole thing ... zooms in way too far into the map, I can't even see anything."* Diagnosed wrong twice as native iOS pinch-to-zoom; build 188's three-layer `gesturestart`/multi-touch/`visualViewport` kill could never have helped, because **this is not a touch bug at all — it reproduces in desktop Chrome.**
+
+**The tell that cracked it:** only the *board* scales, never the HUD. The HUD is DOM, the board is canvas — so the fault had to be in the canvas transform, not the page.
+
+**Root cause, measured live.** `draw()` began at whatever transform the previous frame left behind. Any throw inside the `drawWorld()/drawPickups()/…` group escaped past inner `ctx.save()` calls that had already run, leaking one save per throw — the bare `finally{ctx.restore()}` only ever unwound the *outer* save. The next frame's `save()` + `scale(cam.z)` then stacked on the leaked camera transform, so effective zoom multiplied by `cam.z` **every time it threw**: 1.5 → 2.25 → 3.375 → 5.06 → **7.59375 = 1.5⁵**, which is the exact scale factor read off the live context. Board flew off-canvas; nothing ever reset the transform, so it stayed broken for the rest of the session. The partial clear is why a stale strip of board survived at the very bottom — `clearRect(0,0,CW,CH)` under a compounded transform clears a *transformed sub-rect*, not the canvas.
+
+**The thrower** is `COLORS[team].c` on a team index that is `undefined` or `-1` (`COLORS` has exactly 6 entries, 0–5). Transient — it fired ~5× around a match transition and would not re-trigger on demand, so it is *not* fixed here. What is fixed is that it can no longer produce the zoom.
+
+- `ctx.setTransform(1,0,0,1,0,0)` at the top of `draw()` — makes the compounding structurally impossible whatever throws, and makes the `clearRect` actually clear.
+- `catch` added to the world-draw group: unwinds leaked saves (bounded loop; `restore()` on an empty stack is a spec no-op), keeps the throw from killing the rest of `loop()`, and `console.error`s **once** so the next occurrence names the real thrower.
+- **Verified:** with a throw injected after an inner `save()` on *every* frame, base scale stayed pinned at 1 across 14 samples; the board kept rendering with only the failing element missing. Pre-fix that same scenario reached 7.59× in five frames.
+
+`BUILD_ID` was stale at `'186'` — builds 187 and 188 both shipped claiming to be 186, silently disarming the multiplayer mismatch warning. Fixed here along with `CURRENT_PROJECT_VERSION` ×2 and `CFBundleVersion`.
+
+## 2026-08-04 — build 190: cleanup after the zoom fix — drop LAYER 3, correct the attribution
+
+Follow-up to 189, no gameplay change.
+
+- **Removed the `visualViewport` 'resize' handler** that build 188 added as "LAYER 3" of the pinch-to-zoom kill. It rewrote the viewport meta tag whenever `visualViewport.scale` drifted from 1 — but that event also fires on rotation and on the keyboard, and rewriting the meta forces a full relayout, which moves `cv.getBoundingClientRect()` and therefore every camera measurement in `cameraFrame()`. It was a live cause of camera jumps in exchange for defending against a bug that turned out not to exist. Layers 1 and 2 (`gesturestart`/`gesturechange`/`gestureend` and multi-touch `touchmove`) are kept — cheap, side-effect-free, and the page genuinely doesn't want a native pinch.
+- **Corrected the attribution.** That block shipped carrying Ian's "zooms in way too far into the map" quote as though native WKWebView pinch-to-zoom caused it. It did not — the cause was the leaked canvas transform fixed in 189, and the quote now lives at the real fix site in `draw()`. The comment left behind states the disproof (reproduces in desktop Chrome with a mouse) and leads with the question that actually splits these cases: **does the HUD scale too, or only the board?** HUD is DOM, board is canvas — if the HUD stays put, nothing at the viewport/gesture level can be responsible. Two sessions chased the wrong layer before anyone asked.
+
+## 2026-08-04 — build 191: one bad draw stage must not blank the troopers
+
+Ian on 190: *"NOW I CANT SEE MY TROOPERS AT ALL, BUT THE ZOOM BUG IS FIXED"* — then *"after one teammate dies, it goes away"* and *"now they pop in and out every two seconds or so."* Red Rover, 4-FFA.
+
+189 stopped a render throw from wrecking the **camera**. It did not stop it from costing the **frame**: the whole world draw was still one `try` block, so the first throw skipped everything after it. The CTF/Red-Rover end-zone overlay sits ~40 lines into `drawWorld()`, well *before* the unit loop — so a throw there silently costs every trooper on the board while hexes, end zones and tracers keep drawing. Deaths and respawns flip the offending state in and out, which is exactly the two-second flicker.
+
+- **Six independent stages.** `drawWorld / drawPickups / drawBooms / drawHitFx / drawPlateFx / drawRing` each run in their own `_guard()`. A failure in one costs that one.
+- **The objective overlay is guarded inside `drawWorld`** too, since it is decoration that runs before the units.
+- **`_guard` restores the transform BY VALUE** (`getTransform`/`setTransform`), never `restore()` — a blind restore there would pop `draw()`'s own camera save and leave every later stage drawing in screen space. Leaked stack depth is unwound at the top of the next frame instead.
+- **The label is surfaced in the event feed**, not just the console: `RENDER FAULT · objective-overlay · …`. On an iPad there is no console to read, and the stage label alone narrows it to a few lines.
+
+**Verified:** with the overlay throwing, the frame loses exactly 14 strokes / 14 fills (the end zones) out of 434/366 — every trooper still renders and nothing escapes. With `drawWorld` itself throwing after a `save()+scale(3,3)` on every frame, scale holds at 1.5 instead of compounding to 4.5, and a full 434-stroke frame returns the moment the fault clears.
+
+**Still not root-caused:** the thrower is `COLORS[team].c` on a team index that is `undefined` or out of range (`COLORS` has exactly 6 entries, 0–5). It would not reproduce on a clean Red Rover 4-FFA match — `settings.players` 4, `homes` 4 entries, unit teams 0–3, all valid — so it needs the death/respawn state that only shows up in a real game. The event-feed label is the instrument for catching it next time.
+
+## 2026-08-04 — build 192: a multiplayer guest was seated in the HOST's chair until told otherwise
+
+Ian, as an MP guest: *"I was able to see the enemy's green hexagons and then teleport to them."* Unprompted — no tap involved.
+
+`mp` defaults to `myTeam:0`, and `mpLeave()` resets it to `0`. But **0 is a real seat: the host's.** `mpJoinCode()` set `mp.active=true` and left `myTeam` sitting at 0, while the actual seat arrives a network round-trip later in the `assign` handler — the status line right below it literally reads *"Connected — waiting for your seat…"*. For that entire window `isMyTeam(0)` answered **true** on the guest, so `ensureSelection()` adopted the first living team-0 trooper (the host's), `refreshReach()` painted its green move range, and an order would route through `mpSendInput` for a unit this device does not own.
+
+Fix is one assignment: `mp.myTeam=null` on the guest join path. **null is not a seat**, so `isMyTeam` is false for every team until `assign` lands.
+
+**Verified:** with `mp.active=true, myTeam=0` pre-seat, `isMyTeam(0)` is `true` and `ensureSelection()` auto-selects a **team-0** unit. With `myTeam=null`, `isMyTeam` is false for all four teams and selection stays `null`.
+
+All 14 other `mp.myTeam` readers degrade safely, several strictly better: `mpSendInput` now carries `team:null` (a no-op at the host) instead of impersonating seat 0; `cameraUnits()` falls back to the whole-map view; `tbLocalSeats()` returns `[]`. The `mp` initializer and `mpLeave` keep `0` on purpose — `isMyTeam` only consults `myTeam` when `mp.active`, and the host path sets it explicitly.
+
+### Why this only ever bit Mac Catalyst
+Catalyst's WKWebView has no WebRTC, so pressing MULTIPLAYER there hands the player to the **web build**. And `lanes.html` was **not** updated by build 187 (`f46942d`) or 188 (`a4e769c`) — both touched only `app/www/index.html`, `cascade-lanes.html` and `index.html`. So while iPhone and iPad ran 188, Catalyst multiplayer was still executing **build-186 code**, and when `lanes.html` was finally synced for 189 it jumped over two builds at once. Ian: *"its only on mac catalyst. on iphone and ipad the multiplayer version both are not flickering and both not zooming or disappearing."* That is not a platform difference — it was a different codebase. The standing "web ships with every TestFlight" policy exists precisely to stop this, and it was silently skipped twice in one day.
+
+## 2026-08-04 — build 193: turn-based aiming, plan undo, TB camera, ally visibility
+
+Ian, multiplayer turn-based on iPhone (build 192): "the aiming is all messed up. It's
+not free, and it gets stuck after a while. There's no live preview." Plus: "you can't
+edit your misdrawn path", "the map and team button to zoom in doesn't work in
+turn-based", and hosting real-time MP: "when I can't see my other teammates, then they
+disappear, instead of me being able to see everything my teammates see."
+
+- **Aim-drag arming restored (RT + TB).** Build 190's "aim drag buffer" added two radii
+  in one commit — a HEXR*1.45 trooper-grab fallback and a HEXR*1.5 arming cap — leaving
+  the annulus between them, ~2 device pixels on a phone, as the only place a one-finger
+  aim sweep could arm. Measured live in-browser: armed at r=1.46/1.48, dead at 1.40 and
+  1.55. That is what removed analog aim and left turn-based with nothing but tap-to-aim.
+  The cap is gone; the grab buffer is untouched.
+- **Turn-based aim is free aim.** The whole TB plan carried only `dir` (1 of 12 lanes),
+  so planning quantised every aim to 30° while real time had been analog since freeAim
+  graduated. A continuous `a` now runs plan → scratch state → snapshot/rewind → the MP
+  wire → sanitize → resolve, and the replay sets `u.aimA` so the shot FIRES down the
+  planned angle instead of snapping to the nearest facet.
+- **Live preview.** The sweep used to re-plan only when the snapped lane changed (29° of
+  every 30 moved nothing) via tbSimPlanAim, which rebuilds the whole scratch board. It
+  now writes one preview angle per pointermove and draws explicitly (planning runs at
+  ~10fps, so the redraw has to be asked for); the real plan is committed once on release,
+  as exactly the angle that was previewed.
+- **Sweep base + pivot.** `_aimBaseA` read the real trooper, which holds round-start
+  truth all through planning — so every new drag re-based to the round-start facing and
+  rotation could not accumulate ("gets stuck"). Now reads the planned aim. `_aimAnchorA`
+  now measures from the ghost's hex, which is what pointermove already pivoted on.
+- **A misdrawn path can be undone.** A second route drag appended a second move act; the
+  only thing resembling undo was `tb.undoStack`, referenced once in the dock signature
+  and pushed to nowhere (removed). `tbUndoUnitPlan` throws one trooper's plan away and
+  rebuilds the team scratch by replaying everyone else's orders, refunding from `tbAp0`.
+  Dock button, planning only. Verified: shot 3→2→3 pool, 2→1→2 AP, other plans intact.
+- **MAP/TEAM works in turn-based.** `viewCamera` opened with an unconditional
+  `if(tbOn())return tbFitCam()`, hard-overriding cameraMode — the same bug fixed for
+  desktop real time on 2026-08-01 and not here. TEAM 1.50 vs MAP 1.05 zoom now.
+- **Allies are alliance-visible, not exact-team.** `tbMineView` ("always draw, never
+  fog-gate") asked isMyTeam in real time — a CONTROL test. A co-op partner on another
+  team index was treated as a stranger: gone outside your own cones, and gone wholesale
+  during the 5s round-start vision grace. Now viewerOwnsTeamFx, the same alliance test
+  the fx path was switched to on 2026-08-01 for the identical co-op bug.
+- Also: a `pointercancel` handler. iOS fires it INSTEAD of pointerup when the system
+  steals a touch, and that path never tore the drag down — an interrupted sweep left its
+  preview lane on the board and the next press inherited a half-live gesture.
+
+OPEN: "as soon as an enemy sees me, I can't see me" (host, RT MP) has no proven
+mechanism yet — own-team troopers pass the draw gate unconditionally in both the old and
+new code. Needs a repro or a clarification of which units vanish.
+
+**Build 194** (`37c2093` + `e490dec`): `tbGuestBeginPlan` — the guest's own planning path,
+which plans its seat locally off the host's round-start snapshot — set `tbAp` but not the
+`tbAp0` the new undo rebuilds the ledger from, and `mpApply`'s unit rebuild carries
+neither. On a guest, undo fell back to the already-spent `tbAp` and refunded nothing.
+Also clears `tbAimLive` there so a sweep cut short by a round boundary cannot paint a
+preview lane over the next round. 193 shipped without this (the archive is built from the
+working tree at `ios:sync` time, and the fix landed after that sync — verified by md5).
+
+## 2026-08-04 — build 195: the disappearing troopers
+
+Ian, macOS build, SOLO 6-FFA / 6v6 Team Wreckmatch (not multiplayer — the earlier
+alliance fix was a different bug): "I can still see the little highlighted outline in my
+laser, but I can't see any of my troopers' armor. But then I come back, and then I
+disappear again."
+
+**Root cause: `COLORS[s.team].c` in the gunshot-ping branch of `drawWorld`, and a
+`shotFx` record has never had a `team` field.** All three `shotFx.push` sites store `col`
+(the shooter's team colour, already resolved) and `shooter` (a unit index); not one
+stores `team`. So `COLORS[undefined]` is `undefined` and `.c` threw *every single time*
+that branch ran — the ping shipped in build 190 and has never once drawn.
+
+Build 189's fix predicted this exact failure in writing ("COLORS[team].c on a team index
+that is undefined or -1") and the 191 stage guard is the only reason it was missing
+troopers instead of a black screen.
+
+Why the symptoms read the way they did:
+- The line sits BEFORE the unit loop inside `drawWorld`, so the throw skipped every
+  trooper body and plate for that frame while everything drawn earlier — fog, hexes, the
+  selected trooper's outline and aim lane — survived. "Outline and laser yes, armor no."
+- It flickers because the branch only runs while a shot fired from a hex you cannot see
+  is inside its 800ms window: the board blinks out in ~0.8s bursts and returns between.
+- It is a 6-player symptom because five squads fighting off-screen make `!vis.has(s.from)`
+  true almost continuously; a 1v1 rarely satisfies it.
+
+Measured, same 900-frame 6-FFA run before and after: **330 render faults → 0**, with the
+ping path exercised 383 times. Fix is one field: use `s.col`, the colour the record
+actually carries, with a white fallback so a future record without it cannot re-throw.
+
+## 2026-08-05 — 0.75 pace baked into the constants, not the speed dial (build 196)
+
+Ian: "i think i like the speed slowed down to .75 in the feels dial ... lets slow down
+fire rate to .75, teleport speed to .75, animations that arent time based, everything
+that doesn't break the game and lets slow things down to .75 the real right way."
+
+He tuned it on `TUNE.gameSpeed`, but that dial is the wrong carrier for a permanent
+answer three ways: it is a device-local saved value so no other player ever gets it,
+`speedMul()` is **locked to 1 in multiplayer** so every MP match still ran full speed,
+and it only scales what already rides `GT` — the board's marker pulses read
+`performance.now()` and provably could not slow no matter where the slider sat. That
+last set is exactly what "animations that arent time based" named.
+
+So: `const PACE=4/3` applied at the constant **definitions** (never at read sites, so
+every harvested number stays legible and "actually 0.8" is a one-character edit).
+Durations get `*PACE`, rates get `/PACE` — opposite directions, which is the easy
+mistake here; `FACE_TURN_RATE` is radians-per-ms so it divides. 47 sites: weapon
+reloads, `FIRE_MS`/`THINK_MS`/`SHOT_TRACE_MS`/`REACT_DELAY_MS`/`EYE_TURN_MS`,
+spot/aim settle, travel, `moveMul` (which carries `tempoMs()` and with it march pace,
+TB tempo and the warp price), jolt/float, suppress/pin/stun, zomboid bite+trickle,
+raid respawn, the TB replay budget, and the 13 board pulses — moved off the wall clock
+onto `gnow()` with `*PACE` periods, since by this file's own rule anything the player
+watches move is `gnow()`. Those were rule violations, not exceptions.
+
+**Two traps that would have silently doubled the slowdown.** `warpCooldownFor` is
+already `tempoMs()*(warpBase+…)`, so the warp dials were deliberately left alone —
+scaling both would have landed warp at 0.5625. And `glideDur`'s `80+steps*95` literal
+branch had to scale alongside its `cooldown*.75` branch or short hops would have stayed
+fast while long ones slowed.
+
+**The real blocker was `TUNE._grad1`.** That reset fires ONCE PER FLAG NAME, and every
+device that ran the 2026-08-03 build has it saved — so re-pricing a graduated key in
+`TUNE_DEFAULTS` reaches nobody who already played. Bumped to `_grad2`; `steadyS` joined
+`TUNE_GRADUATED` in the same pass (it had no slider and no graduated entry, i.e. it was
+frozen on every existing device with no way out). Verified against a seeded stale tune.
+
+**Not scaled, on Ian's answer:** the match clock. `WAVE_MS`, `REGROUP_MS`, `roundMul`,
+`suddenS`, `regroupIdleS/GraceS`, `TB_TURN_MS` all hold — he wants the action slower,
+not the match 33% longer. Also skipped: the `ring*` bearing set (`ringSpring`/`ringDamp`
+are spring coefficients; a naive ×4/3 changes the damping ratio and can make the bearing
+oscillate — they were harvested from his live panel two days ago and there was no ask).
+
+Verified with a deterministic A/B (HEAD vs worktree, seeded RNG, frame loop driven by
+hand): every duration exactly ×1.3333, `FACE_TURN_RATE` ×0.75, match clock unchanged,
+and — the double-scaling check — `tempoMs`/`warp1`/`warp6` all ×1.3333, not ×1.7778.
+65s of AI-vs-AI ran clean in both builds with no page errors and no stall; first blood
+moved 12.8s → 15.7s.
+
+**Ian: set the game-speed dial back to 1.** 0.75 on top of a 0.75 baseline is 0.5625.
+
+## 2026-08-05 — shard sheet removed entirely (build 197)
+
+Ian: "Remove the shard sheet entirely, as well as anything that's connected to that."
+
+Answering his prior question first: the sheet edited `SHARDPAT`, which had exactly one
+gameplay consumer — `shardGraze` — and that opened with `if(!EXP.shardFire||EXP.shardArmor)
+return;`. `shardArmor` ships **on**, so under every shipped flag combination the whole path
+was already dead. All 7 `litM` references lived inside `shardGraze` itself.
+
+**Removed** (~10.1k chars): the editor (`drawShardSheet`, `sheetTap`, `_sheetHit`,
+`SHEET_H`), its saved data (`SHARDPAT`, `hsl_shardpat`, the v3 migration, `saveShardPat`),
+the pattern machinery only it fed (`shardPatternPieces`, `SHARD_ART`, `shardVariant`,
+`shardStraddle`, `shardRays`, `shardPiecePath`), `shardGraze` + its call site, and the
+`shardFire` flag — whose ONLY read was that guard, so it was a baked flag nobody consulted.
+Plus the `EXP_META` row and every call site (`adaptCanvasResolution`, `renderExpPanel`,
+the pointerdown dispatch, `drawShapeSheet`'s `oy` offset, the `draw()` call).
+
+**Kept deliberately:** `shardIdxOf` (the shape sheet's `shapeTap` and the 12-sub-triangle
+math still use it) and `shardPieceInto` (every trooper body and plate is drawn with it).
+Those two are named "shard" but belong to the being renderer, not the sheet.
+
+Devices that edited patterns get `hsl_shardpat`/`hsl_shardpat_v` evicted on load, so the
+removal doesn't leave orphaned keys behind.
+
+**Still dead, deliberately left alone:** `EXP.shardOnly` sits in `EXP_DEFAULTS` with a
+one-time `_so2` migration and has **no readers at all** — not in `EXP_META`, not consulted
+anywhere. Not removed because it is its own concept (bolts-vs-shard-only rendering), not
+part of the sheet. Flagged for a future cleanup.
+
+Verified: `node --check` parses; a comment-masked scan finds **zero live-code references**
+to any removed symbol; feature census intact (`draw` 237→235 = the removed definition plus
+its call). Browser smoke on a device seeded with `shardSheet:true` + saved patterns: no page
+or console errors, orphan keys evicted, no shard-sheet row in the panel, all 9 removed
+functions absent, all 4 survivors present, 35s of AI-vs-AI clean, shape sheet still draws
+and taps, experiments panel still renders. The full 0.75-pace A/B still passes unchanged.
+
+**Concurrency note:** a parallel session shipped a true 2D bullet-vs-body collision model
+(`BODY_HIT_R`) into the same file during this work. One worktree, so 197 carries both. I
+briefly synced the trio from a mid-edit `app/www/index.html` and produced three copies that
+referenced `BODY_HIT_R` without defining it; caught by a post-sync check, re-synced after
+the file held stable 90s, and all four now parse. That state was never committed or shipped.
+
+## 2026-08-05 — build 200: always-on fan coverage, fluid group move, tap-the-body fix
+
+- **Tap fix (shipped as its own commit).** `pointerdown` hit-tested troopers at their LOGICAL hex while a moving trooper is DRAWN at `unitRenderPos`. Teleport is worst and is the default mode: `performWarp` sets `u.hex=dest` immediately, so through the whole dash the body is drawn up to half a board from the hex being tested. The miss fell through to the aim branch and re-aimed the PREVIOUSLY selected trooper at the tap point — Ian's "it accidentally aims the previous trooper into a wall". Render-position scan now runs first; `unitAt` is the fallback.
+- **Always-on fan coverage.** New `coverLanes(team)`: every trooper without eyes on someone claims the best of its six lanes that no squadmate has claimed. Most-constrained-first greedy, whole-squad claim set, doubles up only when troopers outnumber open lanes. Rate-limited by `TUNE.coverMs` (800ms) and staggered per team. Real-time only.
+  - Fog-respecting: new `teamKnownEnemyHexFor` — `sectorCandidates` gained an OPTIONAL bearing arg so the turn-based path is untouched, because `nearestEnemyHexFor` reads true positions through walls and an always-on fan built on it would be a sixth sense.
+  - `aiPlanUnit` no longer overrides facing while the squad is blind with no objective — bots used to all stare at one guessed bearing while advancing. Spotting anything takes the aim straight back.
+  - Your squad: eligible only when never commanded. A hand-set aim is protected for `TUNE.coverHoldS` (20s), armed at the single chokepoint `setFocusHex(source:'user')`.
+- **Fluid group move.** `groupMove` lost its leader, relative-offset slots and squad-bounding; every selected trooper takes the reachable hex nearest your tap while keeping `TUNE.flockSpace` off its squadmates' claims. `checkGroupCohesion` (the "formation broken!" halt) and `checkSquadBounding` are DELETED — bounding was already unreachable in Teleport, i.e. it never ran in the shipped game.
+- **Negative result, recorded on purpose.** A nucleus-band cohesion pull + crowd repulsion were built into `aiPlanUnit` and then REMOVED after measuring: squad diameter 3.71→3.48 at pull 3 and flat at 10/30/80; a straggler 7 hexes out rejoined in the same time at pull 0 as at 8; 4-FFA 3.48→3.24. All inside trial-to-trial spread. Cause is structural — every AI trooper already scores toward the same aim, so the squad converges anyway; a pull big enough to bite just inflates `score(u.hex)` and freezes it. Do not re-add another weight to that sum; the lever is the shared aim or arrival timing.
+
+## 2026-08-05 — build 201: the CTF flag can actually be reached again
+
+Ian, on the web multiplayer build: "in Capture the Flag 3v3 the flag is covered by hexagons or walls, so you can't reach the flag. That bug was fixed a while ago." It was **two** separate bugs wearing one costume, and the 305c87b anti-wall fix was innocent — it was still running correctly the whole time.
+
+1. **The blueprint was photographed too early.** `rt.wallSnap` was captured right after the wall generator, i.e. BEFORE the flag (and Raid token) clearing a few lines below. `rebuildWalls()` restores that blueprint, so every rebuild put the flag's walls straight back. Round 1 was always clean — which is exactly why it read as fixed — and CTF only became round-based on 2026-08-01 (`ctfNextRound`), so from round 2 on the flag was re-fenced. Measured: round 1 = 0 walled neighbours / 0 unreachable; round 2 = **2.72 of 6 neighbours walled, 5/200 rounds fully sealed**. Fix: take the snapshot LAST, after every objective carve — that repairs CTF, the identical latent Raid bug, and `wreckNextRound`/zomboids in one move. `ctfNextRound` also had clear-then-rebuild; now rebuild-then-clear so the carve always has the last word.
+2. **Radius ≠ reachability.** Clearing the flag's hex + 6 neighbours guarantees open ground touching the flag and nothing about whether it joins the map. On dense boards that cleared ring is precisely what the surrounding walls close around: the flag sat in a **sealed 7-cell pocket** while 90 cells were open elsewhere. Round-one rates, 120 boards each: dense blocked **100%** of board-6, **23%** board-7, **12%** board-8, **2%** board-9; sparse and plenty clean at every size. New `ensureFlagReachable()` + `connectHexes()` guarantee a walkable route from the flag to **every** squad's home (0-1-3 BFS: free through gaps, 1 per soft wall, 3 for hard, so it follows existing openings and tunnels only as a last resort). Surgical — removes an average of 1.0 walls on board-6 dense, 0.4 on board-7 dense, 0 on board-7 plenty.
+
+After: **0 blocked home-rounds** across boards 6/7/9 × plenty/dense × 4 rounds each. Wreck rounds still rebuild cover, Raid tokens stay clear through a rebuild, zomboids blueprint intact.
+
+Noted in passing, not changed: `setWall` ignores its `hard` argument by design ("walls are uniform now… never anchored"), so hard cover does not exist on any board today — `connectHexes`' hard-cost branch is inert until that comes back.
+
+## 2026-08-05 — build 202: raid turn-based un-freezes, drawn routes stop wasting hexes
+
+- **Raid TB froze the moment a squad was wiped** (Ian: "nobody ever responds in the raid turn-based... I killed everybody, and then I just had to walk back the raid tokens"). Ordering race, not a respawn failure. `tbSimBeginPlanning` decrements the respawn counter and then builds AI plans **gated on `aliveUnits(t).length`** — but the respawn itself lived only in `raidRespawnTick` inside `updateSim`, which runs *after* that function returns. So on the round a counter hit zero the team was still dead when planning ran: skipped, no plan, never added to `tb.ready`. A frame later it respawned, which made it count as a **participant** for the resolve gate (`tbSimParticipants` = `tbAliveTeams`) — alive, unreadied, unplanned. `every(t=>tb.ready.has(t))` could never come true and the round never resolved again; the player could still move, which is exactly why it read as "nobody responds". Reproduced end-to-end: both AI squads wiped round 1, counters 3→2→1, respawn on round 4 with `plans [0,0]`, then 38 s stuck in round-4 planning with `ready=[0]`, `waitingOn=[1,2]`. Fix: `raidRespawnTick(0)` now runs inside the round boundary **before** anyone plans, plus `tbEnsureAIPlans()` as a backstop called at planning and again before the resolve gate, so no future ordering can strand a living AI seat. After: respawn and plans land in the same round (`alive [3,3,3]`, `acts [3,3]`), match runs on with `waitingOn: []`.
+- **Raid TB respawn 3 → 2 turns** as asked. `tbRaidRespawn` is sliderless and graduated, so the reset flag went `_grad2` → `_grad3` — without that bump every device with a saved `hsl_tune` keeps its old 3 and the change ships to nobody. Verified live: a browser with an existing saved tune now reads 2.
+- **Drawn routes are string-pulled** (Ian: "trying to go brake left, and it zigzags because I'm in the wrong part of the hexagon, which wastes hexagons"). `extendPath` records whichever hex the finger is over, so a straight-left drag that drifts a few pixels records up-left/down-left/up-left — every step legal, but two or three hexes of budget spent travelling one hex of ground. New `smoothDragTail` replaces any stretch with a genuinely shorter one, earliest (biggest) saving first; it can only shorten, always still ends on the hex under the finger, and re-checks `canStand`+`zocBlocked` because `shortestSubPath` only enforces the former. Over 40 varied gestures: teleport wasted steps **0.90 → 0.25** (−72%, same end hex 40/40); march **0.38 → 0.17** with average reach **2.33 → 2.38** hexes, since the freed step carries the drag further. Detours around walls survive (the short way is a wall, so no shortcut exists); a deliberately long route through **open** ground gets straightened — the one real trade.
+
+## 2026-08-06 — REGROUP and ON ME (build 203)
+
+The two rally buttons Ian asked for on 2026-08-01, deliberately held back until the automatic drift felt right underneath. Both reuse that drift, so they **march hex by hex and never warp** — the whole point of the mechanic ("he shouldn't warp; he should dash or march slowly back").
+
+- **REGROUP** (tray, squad-wide) rallies on the squad's own centre of mass. "A central location" is the middle of where the squad actually *is*, not the middle of the map, so nobody walks across the arena to meet at a hex that means nothing.
+- **ON ME** (trooper card, per-trooper — the point *is* which trooper you picked) makes that trooper the rally point and holds it there while the others walk in. Reads `⌾ COMING` while they're on their way, so the button reports the order it gave.
+
+**An explicit call outranks the automatic gates.** The settle wait, the post-order stand-down, being mid-fight and the give-up distance all exist to ask "did the player actually want this?" — when you pressed the button, the answer is yes. It still obeys per-trooper **HOLD**, which is your own earlier instruction about that trooper, and *says* how many are holding rather than silently ignoring them. `Teammates: Hold` now switches off **automatic** drift only: a button you pressed is not the squad self-moving, and a Hold player who could never regroup would just be missing the feature.
+
+**Two things only measurement caught.** A flat 25 s rally budget looked fine and silently expired **4 hexes short** of the rally point — it's now priced from the actual walk (`~1.9 march steps per hex of gap`). And rallying to the resting `REGROUP_BAND` left three troopers still 7 apart, because each can stop 4 from the centre in a *different direction*; a rally gathers to a tighter `RALLY_BAND`.
+
+Verified: REGROUP 9→5 spread in 16.2 s · ON ME 8→1–2 hexes with the anchor never moving · **zero warps** in either · rally self-clears on arrival and cancels for any trooper you give a direct order · HOLD survives a squad-wide call · works with `Teammates: Hold` on · hidden and inert in turn-based (a squad-wide rally there would silently spend the whole shared action pool) · MP derives the squad host-side from `msg.team`, the peer only names an anchor and it must be its own trooper. 2-minute 4-team FFA Raid clean, `draw()` 1.31 ms, sim 0.073 ms/tick, zero console errors, no leaked rally state.
+
+**Ship note:** build 203 is VALID on TestFlight, and the shipped payload md5 `39c4700…` matches commit `f57b280` and the archive on disk exactly, with `BUILD_ID='203'` inside it. The web build is live and md5-verified.
+
+Publishing hit a **GitHub Pages major outage** — the build sat at `status:building, duration:0` while the live URL kept serving 202, which looks identical to a failed push. It wasn't: remote HEAD was already my commit. `githubstatus.com` showed Pages and Actions in `major_outage`, and the build eventually completed in **793 s against a ~37 s norm**. Worth remembering the check order, because Mac Catalyst multiplayer runs off this web build and "the push silently did nothing" is the failure mode this repo has actually been burned by before: confirm the remote HEAD is your commit *first*, then look at the Pages build status, and only then suspect the push.
+
+## 2026-08-06 — MP overhaul: TURN relay, honest failures, lobby ready-up, host migration (204)
+
+The multiplayer UX pass Ian asked for ("more convenient, easier access, improve waiting for the host, make the connection better"), plus his design ruling mid-plan: **a departing host's room must not die — someone fills the role without taking their identity.**
+
+**Connection.** `PEER_OPTS` never had `iceServers` at all — default STUN only, so any pair with symmetric/carrier-grade NAT on either end (common on cellular) could never connect, and the failure printed as "No room with that code answered", identical to a typo. Now: Google STUN first, then Open Relay's free public TURN (80/443/TLS; their ToS allows unannounced downtime, which STUN-first turns into "degrades to today", never worse). The 9s verdict counts `peer-unavailable` probes: all epochs missed → blame the code; anything less → an id was registered but no pipe opened → blame the network, with copy that says so.
+
+Fixing that exposed a pre-existing bug: the 6s liveness staleness fired `mpRejoin` for joins that had *never connected*, so a mistyped code spent 2 minutes in "host away — holding your seat" and the 9s verdict (its timer disarmed by the peerRef guard) never ran. `_everConn` now gates `mpRejoin`.
+
+**Waiting.** Guest lobby gets I'M READY (host's START reads "n/n READY", seat rows get the check — informational, never a gate: a wandered-off friend can't hold the room hostage); the spinner line reports what the host is doing (`hostView` on the snapshot: choosing setup / on home / switched apps); "Ready when you are" added to QUICK_CHAT; the deploy-phase guest READY button listens on `pointerup` too (400ms dedupe) as the plausible-cause fix for the 07-21 dead-button report — explicitly unverified on device.
+
+**Host migration.** After 25s of failed reconnects, the lowest surviving seat promotes: deterministic election off the frozen last-broadcast presence table, zero coordination messages. The promoted host keeps its own seat/colour/callsign (`mpHostCode(code,rehost,seat)`, `mpNextTeam` skips `mp.myTeam` instead of hardcoding 0, `hostTeam` rides the wire and presence pins the host light to it), re-claims the SAME code via epoch rotation — sent invites and REJOIN chips keep working — and reforms squads at a round boundary, because a guest mirror lacks 52 sim-written transient fields and the regroup resets exactly those (Ian: "it's not that serious" → this over a full-state sync channel). Rejoiners carry their old seat as connect metadata so a host who never met them restores their colour. A returning old host probes as a guest first and only re-hosts after 9s of silence — no forked rooms; their saved record flips to guest automatically.
+
+The hard-won bit: **migration context must survive `mpLeave()`.** Every rejoin attempt rebuilds `mp`, and `myTeam` is rightly null until an assign (build 192's anti-impersonation fix). First cut read `mp.myTeam` in the election and died on attempt #1; `_migSeat/_lossPres/_migHostTeam/_migStage/_everConn` now ride the same capture/restore as `_rejoinTries`.
+
+Callsigns 12 → 24. Receive-side whitelist silently drops unknown names, so new-name players render blank on older builds — that's what the BUILD_ID (→204) mismatch warning is for.
+
+Verified over the real PeerJS broker (Playwright, multiple tabs): seating, ready-up both directions, hostView switching live, kill-host → promotion in ~6s with lobby stage preserved (a fix — the rejoin wipe defaulted a null stage to 'live', dropping the next joiner into a battle that never started), fresh joiner finds the promoted host on the same code and takes the freed seat 0, old host returns as guest, GECKO crosses the wire, ZZZZ gets the no-room verdict and releases the lobby. Also committed earlier today: the concurrent session's spin-armor WIP had two literal `lastEvent=;` half-lines that killed the whole script — filled in and landed with attribution (60cbe54).
+
+TestFlight build 204 + web build published to cascadeian same-day.
+
+**Web-build 204 publish status:** pushed to `cascadeian` (`3841a417`) at 18:26Z; GitHub Pages entered a **major outage** (githubstatus.com, Actions down too — second day running) with our build queued as `building`. Live URL still serves 203 after 70+ min. Nothing to fix on our side — the queued build deploys on GitHub's recovery; do NOT re-push, and diagnose in this order: cascadeian commit sha → `pages/builds/latest` status → githubstatus components → only then suspect our pipeline. Until it flips, Catalyst MP players are on 203 and the BUILD_ID mismatch warning covers them against app-store 204 players.
+
+## 2026-08-06 — Guest boards stop popping and snapping (build 206)
+
+Ian: "it is a very different experience when you host the room than when you are a guest. The guest experience is much laggier and choppier." Two real causes, both in what the 11Hz snapshot did and didn't carry:
+
+1. **The dash body was never sent.** `warpFx` (the streak) rode the snapshot but the unit's own `glidePath`/`glideT0`/`glideDur` did not — so a guest saw the effect play while the trooper *body* popped straight to its destination. Teleport is the shipped move, so nearly every move on a guest's screen was a pop. The glide fields now ride the snapshot (non-zero only during the ~300ms a dash is in flight) and `glideT0` is rebased with `clockOffset` exactly like `animT0`, so `unitRenderPos` plays the remaining part of the dash on the guest.
+2. **Aim snapped in 11Hz steps.** `faceAngle` was hard-set from every snapshot, and the easing that smooths it lives in `updateSim` — which a joiner never runs (one writer of shared state). The guest now keeps showing its *own* angle, stores the host's as `_faceT`, and a per-frame pass in `loop()` — the guest's only per-frame unit work — eases toward it at 2× the host turn rate, so it stays within one snapshot of truth without ever stepping.
+
+Wire-format additive both ways: old guests ignore the new fields; a new guest against an old host degrades to exactly the previous behaviour (matches the 2026-07-28 interop rule: add fields, never repurpose).
+
+Verified over a real broker connection (host tab + guest tab): the warp path `[142,161,179]` arrived on the guest and drove `unitRenderPos` mid-flight; a 2-rad aim change converged in even ~0.29-rad per-frame steps (angular error 2.0 → 0 over 7 frames) instead of one snap. Measurement note: a numeric `faceAngle` "jump" of 5.99 in the first pass was the value wrapping past 2π — the same angle, not a visual snap; assert on angular distance, not raw radians.
+
+Also caught while re-reading the throttle: the guest's reduced-rate draw path keys off `glidePath` among its motion checks, so carrying the glide also keeps the guest drawing at full rate through dashes.
+
+## 2026-08-06 — TB round-loop cleanup: aim hold, quiet resolve, Settings panel, march cap, TB suppress (207)
+
+Ian's punch list: "the turn-based aiming during the simulation is all messed up. The UI is all messed up, like the scoreboard ... the overlapping of things is not letting the map do the work" + auto-ready out of the game and into a real settings panel + 20s orders default + march capped at 2 + no way to plan suppress in TB.
+
+- **The TB aim bug was BETWEEN rounds, not during them.** Measured live: planned free aims (0.300/2.394/4.489 rad) held perfectly through the whole resolve — then the moment it ended, every trooper eased to the nearest 30° facet (0.524/2.618/4.712). The turns-idle branch of `updateSim` eased `faceAngle` toward `aimAngle(u.facing)` unconditionally, missing the `(EXP.freeAim&&aimA&&focusSource==='user')` hold the combat ease has always had — so the drawing rotated off the plan while `aimA` (what the next shot actually fires down) kept it, leaving body and fire lane disagreeing by up to 15°. One-conditional fix, plus the same hold in `regroupMoveTick` (identical latent bug in RT regroup). Verified: round-2 planning now starts with faceAngle === planned aimA on all three troopers.
+- **Resolve view de-cluttered to match "map is the stage".** During SIMULATING: no more mid-board banner (was even stuck reading "PLANNING · CHOOSE YOUR ACTIONS"), no "Resolving orders…" pill (the magenta stage outline + pod's SIMULATING/ORDERS LOCKED already say it — Ian 08-03: "now that the pink comes in, that's all I need"). The event feed is hidden throughout TB — it shares the top-left anchor with #tbLog and the two literally double-printed over each other. The SPENDS/FREE teach banner now shows rounds 1–2 only (PLAN LOCKED still shows whenever genuinely waiting on another planner).
+- **Auto-ready is out of the match wizard, default OFF, and lives in the new SETTINGS panel** (home-nav ⚙︎ + battle menu), backed by `USET`/`hsl_usettings_v1` — the ship-ready home for player-level preferences. Second resident: **Orders timer** (10/15/20/30/45s, default 20) — `tbShotClockMs()` is now the single source for the planning deadline; the host's value rides the snapshot as `tb.clkTot` (wire-additive) so a guest counts the host's clock, and every "20s" string in HUD/messages/renderGameToText is computed.
+- **Marching is 2 hexes max** (Ian: "the range for moving while marching should be two maximum"): `rtMoveRange` caps any `mustMarch` trooper (CTF/raid carriers, Red Rover) at 2 — AI paths through the same cap — and `tbMoveRange` gives a TB carrier the same 2 (others unchanged at 8).
+- **TB SUPPRESS is in the buttons bar.** New `suppress` plan act: costs 1 team action + 1 personal AP like a shot, fires the RT suppress mode down the planned aim lane for exactly that resolve, ends at `tbSimFinish` into the normal recharge (recharge only ticks during live resolves ≈ re-up every other round). Move+suppress mutually exclusive both ways with explanatory rejections; wire-sanitized like every other act. Dock button greyed while recharging/out of actions/already marching.
+
+Verified headless in-browser (aim samples through full resolves, plan-cost ledger, RR/CTF range checks, RT smoke: combat → move → fire → regroup clean, zero console errors). Node syntax check + feature census pass. Ships as build 207 + web build.
+
+## 2026-08-06 — UX audit pass: missed-tap dead ring, 44px hit areas, rules accordion, PRO pill (208)
+
+Ian pasted a 7-row P0-P2 UX audit table. Every row was verified against the code before touching anything (6 parallel verify agents); 2 rows were refuted as already shipped, 1 was rejected against a documented decision, 4 shipped:
+
+- **Dead ring around HUD chrome (the real P0).** A bare tap landing within 12px of #dock/#phasePod/#scorePod/#espnBar/#keyBtn/#viewBtn/#coachTip used to fall through to the canvas as a re-aim — and worse than the audit knew: near a reachable hex it issued a real move/warp/groupMove/push. `nearHudChrome(e)` (client-space, reuses `_visRect`) + one gate in RT pointerup swallow bare taps only: route drags, finished aim sweeps, trooper taps/kicks, and all of TB pass through untouched (verified with synthesized pointer events: near-dock tap suppressed, open-board tap re-aims, sweep ending 6px above dock still lands). `HUD_DEAD_PX=12` sits next to COMMAND_DRAG_THRESHOLD — a constant, not a TUNE dial, same family as the other input thresholds. TB planning taps near chrome are deliberately NOT gated (tap-to-shoot is TB's core input) — flagged as its own follow-up decision.
+- **Invisible 44px hit areas** on every sub-38px control (.icon-btn, sheet closers, PASS/READY, stepchips, chat-quick, dock actions, home nav) via centered `::before` extensions — zero visual change, layout boxes untouched (cameraFrame/measured-fit safe), :active still fires. keyBtn's extension grows toward the bezel so the 6px gap to viewBtn stays viewBtn's. Excluded on purpose: .seg segments (0-gap), .dact (nested in clickable dchip). elementFromPoint-verified: gap taps now land on a button, never the board.
+- **Rules accordion.** The 43-bullet #helpList wall → 5 `<details class="help-group">` topic folds (The match / Reading the board / Aim, cover & fire / Movement & damage / Modes, controls & multiplayer), first open, content and order untouched. Fold-not-hide — does not recreate the 07-29 display:none bug (comment at the .help-list rule extended). #statsRef/.rec-panel stay outside the folds. Text +/– marker, :active press state, 35px-tall summaries.
+- **PRO pill + TB label shadow.** Locked wcards' plain "Pro" subtext is now a quiet outline pill (cap-lock "Max N" stays plain); tap still opens the paywall — the audit's "inline banner instead of modal" half was REJECTED: the modal is the 2.1(a)-safe store surface (buy/restore/#pwMsg all live there). And `#phasePod.tb-focus #phaseLabel`'s glow-only text-shadow had been silently dropping the .pod black backing (text-shadow replaces, never composes) — glow now layers over the standard black pair.
+- **Refuted, no change:** wizard density (already 3 steps + collapsed Advanced disclosure since 07-11/07-16) and lobby auto-join (shipped at the 4th typed character since the lobby pass). **Rejected:** backing plates + backdrop-filter behind the pods — violates the 08-03 "board is the stage" de-carding and the 08-05 .players comment that explicitly turned down blur; the audit's premise was answered by extending the shadow language instead. Left for Ian: whether .event-feed's lighter single shadow should get the full black pair (taste call on a deliberately muted ticker).
+
+Verified in-browser (mobile viewport): full flow home → wizard → deploy → combat with zero console errors, `_drawThrew=0`, paywall context kicker intact, accordion folds toggle. Node syntax check + census pass. Ships as build 208 + web build.
+
+## 2026-08-07 — Movement is a drag, full stop; rules sheet reachable; portrait ?/MAP unburied (209)
+
+Ian on the iPad build: the seven dead-ring/hit-area checks passed, but "the five collapsible sections were not there", the quick-start content is outdated, portrait's ? and MAP "don't really gel well together" — and the headline: **"remove any tap to move ... every move, whether turn-based on the web or app or teleport, should be drag-to-move for march and teleport. Take the tap aspect out completely, make it one thing."**
+
+**The grammar is now one rule: DRAG MOVES, TAP DOES EVERYTHING ELSE.** A move = press began on your own trooper and released on a different legal hex. Tap = select / flip / act on an object (adjacent wall shove, encroacher kick, TB target) / aim.
+
+- **Teleport and TB were ALREADY drag-only** — `refreshReach` paints no green when the range is uncapped (`teleLive`/`tbWarpLive`), so there was nothing to tap. Tap-to-move survived only for forced marchers (CTF/raid/RR carriers), and the online deploy corner. That narrow, mode-dependent survival IS the inconsistency Ian was feeling. Removed at both sites (RT `reachMap` branch, `tbPointerUp`'s auto-route tap).
+- **The blocker that made drag-only unshippable on its own:** one hex is ~31 device px in portrait against `COMMAND_DRAG_THRESHOLD=22`, so a drag begun anywhere near a hex edge never arms `pathDrag` — it only "worked" today because the release fell through to tap-to-move. New `boardMovePath(ui,dest)` resolves the RELEASE HEX directly, so travel distance stopped mattering: a 17px nudge and a full traced route are the same gesture (measured: 17px drag now moves; before it selected). It mirrors `refreshReach`'s own noGreen predicates exactly — green on screen means only green is legal (an emptied reachMap from a pin still correctly refuses everything); no green means the route is drawn with `shortestSubPath`.
+- **Group move had to be re-homed.** It rode the board tap, and pressing a trooper *clears* `selGroup` — so the group was gone before any drag resolved. `_downGroup` snapshots the squad at pointerdown; dragging from any member sends the whole squad through `groupMove` (which routes each unit through `orderMove`, so it stays host-authoritative). Verified 3/3 moved.
+- **Pressing green now arms the aim sweep** (it used to refuse, because back then the release meant MOVE and an armed sweep would have swallowed it), and a stale tap on green says "Drag from the trooper to move there — a tap aims" instead of silently aiming. The tap still aims, so it's never a wasted input.
+- **Copy swept everywhere the old gesture was taught**: quick-start step 2, the home blurb, the MOVE legend, the Deploy/Movement/Controls rule bullets, the deploy sub-line, the first-run coach guide, and the two architecture comments. TIP_ART needed nothing — its diagrams illustrate mechanics, not gestures.
+
+**Rules sheet: GOT IT was the bug.** It sat directly under the quick-start, so it read as the end of the document and closed the sheet — the five folds, the stat reference and the service record all lived *below* it and were unreachable in practice. Moved to the true end. Keep it last: anything added after it disappears the same way.
+
+**Portrait ?/MAP was three stacked bugs, not a spacing nit.** `cameraFrame` pins `#keyBtn` above the real dock with an inline bottom but **never did the same for `#viewBtn`** — so MAP sat 12px off the bottom, *underneath* a 188px wrapped dock at a lower z-index: visually orphaned AND completely untappable. Fixed by moving them as a pair. That exposed `--dockh` sitting at **0px with a 188px dock on screen** (set once at boot, thereafter only by a ResizeObserver) — every portrait overlay anchored on it was computing clearance from zero; it's now refreshed from `cameraFrame`, the one place already measuring the dock. Which in turn exposed the third: with `--dockh` finally honest, the 355px coach tip (z13) resolved into the same band and landed on top of both buttons — the banners now clear the button row at +50px, matching `#keyCard`. Gap widened 6px → 16px so the two 44px hit extensions stop fighting.
+
+Verified in-browser at 375×812 with synthesized pointer events: micro-drag moves, tap-on-self doesn't, traced route lands, tap-board aims only, wall-push tap survives, HUD dead ring still swallows near-chrome taps while a drag ending near the dock still lands, TB micro-drag/traced-route/tap-self/tap-board all correct, marcher green drag lands (`order:[142,161]`) while its tap refuses, solo deploy drag places and its tap doesn't, live drag during a running sim lands on the rendered body. 20s of live sim: no console errors, `_drawThrew=0`. elementFromPoint in portrait: ? and MAP each own themselves, both above the dock, coach tip clear.
+
+**Not verified here:** the ONLINE deploy corner (`!lobbyRoam()`) takes the same code path as the marcher case but needs a second peer to exercise. Ships as build 209 + web build.
+
+## 2026-08-08 — Quick-fixes batch: scoring, spawns, regroup, helper, Red Rover AI (210)
+
+Ian handed over an 18-item batch (P1/P2/P3, two tagged NEEDS DECISION, one INVESTIGATE). Fifteen shipped, one is now a spec'd feature rather than a fix, one half of another was deliberately deferred, and the investigate item is answered below. Each fix is its own commit.
+
+**Scoring.** `S.score` banks BOTH kills and round-end survivors, so the end screen's "survivors" was never derivable from it and was showing the current-frame headcount — i.e. the last round only. New `S.surv[]` accumulates in the same pass as the survivor points, with `survOfAlly()` mirroring `wreckScoreOfAlly` (the end screen reads by ALLIANCE, and there are two call sites, not one). Rides the host snapshot. Separately, an alliance's scoreboard colour was the FIRST member's colour, so a 2v2 side looked like one of its two squads — `allianceColor()` blends every member now.
+
+**Team colours are drawn fresh each match.** `COLORS` is no longer the palette; it is the live seat→colour map, permuted per match from a fixed `PALETTE`. Every read in the file is `COLORS[team]`, so one array re-skins the match with name and colour still welded together. `SIT_COL` must be rebuilt with it (situational bolts are derived from team hue) and the permutation rides `mpSnap` — both sides of an online match must paint the same seats. **Naming trap:** the blend helper is `blendTeamHex`, NOT `mixHex` — a `mixHex(a,b,t)` already exists further down and a later function declaration wins, which silently turned every alliance colour into `rgb(NaN,NaN,NaN)` on the first attempt.
+
+**Spawn fairness (Ian picked Option B).** Team 0 always drew corner 3. The slot tables are hand-picked for spread, so shuffling them would break the draw; instead `_spawnRot` rotates the whole draw by a random 0-5 steps once per match — a rigid 60° turn that preserves every distance, adjacency and opposite-edge pairing. Over 60 matches team 0 lands in all six corners near-evenly, 1v1 separation is 16 hexes every time, 2v2 still puts allies 8 apart and enemies 16. Option A ("everyone views from the bottom") was declined as a per-seat camera rotation — a rendering project, not a quick fix, on a board with a documented transform-leak history.
+
+**Regroup is a freeze now.** `playerMoveFrozen()` covers the regroup phase as well as the 3-2-1. This REVERSES the old comment at that function, which said regroup deliberately accepted routes and warps; that made it free repositioning with the shooting switched off. Rules/HUD/tutorial copy swept to match. **The queue half is NOT built** — Ian chose "freeze now, queue as its own task"; today the freeze simply refuses the order.
+
+**Laser pointed at the ground on start** because `cullLobbyDummies` cleared `watch`/`seen` but not `focus`. The practice range auto-targets your squad onto the nearest dummy; culling the dummies left focus on bare board a step off their own feet, while every AI team — which never had a practice range — kept the board-centre default it spawned with. Auto-aimed troopers now re-focus on centre at battle start; a deliberate lobby aim is left alone, and facing eases round through the countdown rather than snapping.
+
+**A new order takes over a drift.** `moveCooldown` carries two different things through one field: the warp RECHARGE (a real cost) and a march STEP timer (just mid-stride). `performWarp` refused on either. Only the warp sets `moveType='warp'`, so a user order now clears any non-warp walk and lands at once; a genuine recharge is still refused. AI moves untouched.
+
+**Two-thick barrier pushes.** Any wall backed by a second wall — or by the loose flag — was immovable, which is how a trooper ends up wedged. The far wall moves out first, then the near one takes its place down the ordinary single-push path, so crush/flag/pickup handling stays in one place. Three thick refuses with a message, as does a body behind a two-stack or anchored hard cover in the second slot.
+
+**RED ROVER AI WAS THROWING AWAY HALF ITS ORDERS (P1).** An end zone is a centre hex plus its whole ring of six, and `rrRespawnUnit` reforms every defender inside it. The planner correctly wanted the picket line two hexes in FRONT — then truncated the winning route to its FIRST STEP, and from anywhere inside a radius-1 zone that first step is usually still inside the zone. `setMoveOrder` refused it as a route finishing in the trooper's own end zone and returned `false` into a call whose result nobody checks, so the defender re-planned the same illegal step every command tick. Candidates `setMoveOrder` would refuse are no longer scored at all, and the truncation walks forward to the first legal standing hex. **A/B over 60s of 6-team Red Rover, all AI: refused AI move orders 202/403 → 0/277; worst defender exit 12,275ms → 3,323ms.**
+
+**The "?" helper taught a model the game does not have.** "AIM — tap beyond green" implied tapping green moves you (movement has been drag-only since 209); "red = enemy fire" was never true — a fire lane is drawn in the SHOOTER'S OWN team colour, and red on this board is your own sight laser; and in teleport mode green reach is deliberately not drawn at all except for forced marchers. Ian picked "describe what's really on screen". The fire-lane swatch is a deliberate three-colour gradient so it says "whatever colour that team is" rather than naming one. Coach step 2 and the onboarding "read the field" panel carried the same claim and were fixed with it.
+
+**Magenta ring = UNAWARE, not FLANK.** `info.ambush` ("the target has not spotted this shooter") was already computed — it is what makes sneaking pay in the odds — but had never been drawn, so the one thing a player can act on was invisible while a flank, which pays off in armour geometry rather than in any decision, wore the loudest badge on the board. Ring keeps its look, changes its meaning. The `FLANK` impact word is dropped (magenta shouldn't spend itself on two ideas a frame apart); the magenta impact flash stays, being feedback rather than a label. **Ian's "hold fire while sneaking" is NOT built** — troopers still autofire on sight, so the ring tells you what you have, not something you can choose to preserve.
+
+**Armour tutorial matched a retired model.** The diagram drew the free-spinning bearing — twelve plates orbiting the body to meet the last shooter — but `hingeArmor` is in `EXP_BAKED`, so what ships is plates bolted to the body's rim that never orbit. Now: a bare seat facing the incoming bolt, and after the ambush beat the two neighbouring plates hinge across to close it, releasing before the loop wraps. Three armour tips and the flanking rules bullet rewritten. **Ian's note had the two model names swapped** (it asked to replace hinged with ring-bearing; ring-bearing is the one that was retired) — built to match what ships, which is the stated intent. **There is no claymore anywhere in this codebase** — the word has zero occurrences and none of the 18 `TIP_ART` diagrams is one; nothing to verify.
+
+**Long-press ring** buttons are elongated board hexes now (same vertex order as `hexPath`), and arriving on an option fires a single hex outline blooming outward for 200ms, restamped on every change. One-shot off the arm time, never a loop.
+
+**Brace reads as structure, not a pip.** The gold edge bar plus a floating gold shield badge were two marks for one fact, and the badge was chrome above the board. Both replaced by a gunmetal plate with rivets bolted to the OUTER face of every wall you're tucked behind. Gunmetal, not gold — the board's golds already mean watching. The purple back-to-back arrows icon is untouched, as asked.
+
+**The muzzle port is a RANGE, not a seat.** `u.hand` said which shoulder the barrel came out of, and a wall on that side sent the code to whatever facet on the whole rim was least blocked — which, measured, could still land one facet in on the SAME blocked side. It now tries the full swing to the other side first, then walks the magnitude down offering the open side before the blocked one, then dead centre. `u.hand` is never rewritten; only where the barrel emerges this frame moves. A/B with a rifle's natural port (rel −3) walled off: before `rel −2` (stayed blocked side), after `rel +2` (crossed). Every candidate is still `facetWallBlocked`-checked, so this cannot reinstate the 08-03 complaint.
+
+### INVESTIGATE — do Tempo and Move Reach still do anything?
+
+**Tempo: YES, and it is load-bearing in the shipped default.** `settings.tempo` → `tempoMs()`, which multiplies **`warpCooldownFor`** — so in Teleport mode Tempo directly scales how long every blink recharges, i.e. the whole rhythm of the match. It also drives march step time (`stepUnit`), push/crush animation duration, `rallyBudgetMs`, the TB replay pace and the AP dots. Not vestigial anywhere.
+
+**Move Reach: MOSTLY DEAD, and asymmetric.** For an ordinary trooper in the shipped `mode:'teleport'` default it does nothing at all — `extendPath`'s cap is `999` under `teleportOn()&&!mustMarch`, `performWarp` applies no `rtMoveRange` truncation, and `refreshReach` draws no green (`teleLive`). For forced marchers it also does nothing: `rtMoveRange` clamps to `Math.min(base,2)`, so 3 and 4 both become 2. It is still live in exactly two places: **AI planning** (`aiPlanUnit`'s `pathReach(ui)` at :2470 and :2610 use the default `rtMoveRange`) and **multi-select group drags** (`groupMove`). So the picker currently reads as a player movement setting while actually only tuning enemy reach and squad-drag reach. Reported, not changed — Ian's call whether to retire the picker, re-scope its label, or wire it back to the player.
+
+### Not built (named, not buried)
+
+- **Item 9, order queue.** Ian chose freeze-now. Queued orders firing at regroup end need a `pendingOrders` structure, an apply hook at the regroup→combat transition, and joiner orders still routing through the host — a mechanism, not a gate flip.
+- **Item 10, SPIN.** Ian's answer turned this into a feature spec, not a fix: a fast (~0.5-1s) player-called melee spin that shreds everything in the one-hex perimeter INCLUDING teammates, deflects incoming rounds while it runs, is timed rather than held, wants a FEEL DIAL for its duration, and is "determined based on the handiness" (so it ties into the item-11 bezel range). None of that exists — today SPIN only spins up the armour ring. Left unbuilt deliberately rather than half-shipped.
+- **Item 12, hold fire.** The indicator shipped; the command it is meant to enable does not exist and, per the 08-05 finding that troopers autofire unconditionally, cannot be added without deciding whether fire discipline comes back at all.
+
+Ships as build 210 + web build.
+
+## 2026-08-08 — Ian's two-device pass on 210: spotting sync, laser vs walls, dead SPIN (211)
+
+Ian tested 210 across an iPad and an iPhone. Confirmed working: seat colours match on both devices, lasers point forward, mid-drift orders take effect instantly ("a little glitchy and laggy, but that was from the guest"), a guest is correctly refused movement during regroup, portrait drops DOCK LEFT, hex long-press buttons, the ? card. **Still untested by him: 2v2, CTF, Red Rover** — the three that cover the regroup freeze against round resets and the Red Rover AI fix.
+
+**SPOTTING NEVER CROSSED THE WIRE — the unaware ring was lying on every guest.** Ian: "on my iPad I can see that my trooper is unaware, but on my iPhone the same trooper looks at my guy and sees he is unaware ... how can that be if both are aware of each other." `tryNotice` only runs inside `updateSim`, which is host-only, and `u.seen` was in no snapshot field — so on a guest every enemy's `seen` was `undefined` and `coverInfo`'s `ambush` came back **true unconditionally**. Every enemy wore the ring forever, and the guest's hit-chance readout was inflated with it. Now sent as `sn:[...u.seen]`, an **index array and deliberately not a bitmask** — a zomboids horde can grow past 32 units and a mask would silently drop the high bits. Hordes are skipped (`tryNotice` never touches them; they smell you). A/B against an enemy that HAS spotted you: before `host false / guest true`, after `host false / guest false`. This is almost certainly the whole of his "vanishes when spotted, except not exactly" — worth one more look on device before treating it as a separate cause.
+
+**SPIN was a no-op button, and it took the deflect mechanic with it.** Ian: "the spin command does nothing." Correct. It set `ring.va`, and `hingeArmor` has been in `EXP_BAKED` since b156 — `updateRing`'s hinged branch assigns `r.va=0` and RETURNS before any spin physics, so the kick was erased on the very next frame. There is no bearing to spin when the plates are bolted to the body. **Third occurrence of the [[dead-code-behind-default-flag-flip]] pattern, and this one is worse than a dead button: `isSpinning` in the impact resolver is permanently false too, so the "a spinning plate deflects the round" payoff went unreachable at the same flag flip and nobody noticed.** Button removed rather than faked. The fast body-spin melee Ian described is a NEW mechanic (whole-body spin, not a bearing) and its numbers — duration, perimeter damage, the teammate rule, the deflection window — are all still open in his own words ("about half a second, maybe one second, I'm not sure", "maybe put that in the feels dial"), so it wants dials, not guesses.
+
+**The laser was drawn through walls.** Ian: "the laser should never touch a wall ... I don't want to be braced on the wall and shooting the wall at the same time." Rounds have stopped at the first wall on their flight line for a while (`lineWallCut`, the exact call `fireAt`/`lineFireAt` make) but the drawn sight line ignored it and was painted straight through the barricade you were tucked behind. Same function, same muzzle-port origin, so the beam now ends where a round from that port would. With 210's port slide, a braced trooper's laser leaves past the corner; at the end of the port's travel with the line still blocked, the beam ends short at the wall face instead of lying about a shot it cannot take. **Rendering only — `aimAngleOf` and every vision/hit caller untouched**, deliberately: fire direction and vision direction are already allowed to differ (port 2 is muzzle-only), and "the laser shouldn't touch a wall" does not authorise moving every cone in the game.
+
+**Same invite code, two rooms.** Ian's host device dropped to low-power and exited; rejoining with the same code landed him somewhere else. A returning host probes as a guest first (`_restoreHostFallback`) and this fallback re-hosted on ANY empty probe — including the case the failure taxonomy immediately below it already knows how to name. `misses < MP_EPOCHS` means an epoch id **answered at the broker**, i.e. a room with that code genuinely exists (a guest that promoted itself, or the old id not yet reaped) and only the pipe failed to open. Re-hosting there mints a SECOND room on a fresh epoch under the same invite code and the two sides never meet again. The fallback now only fires when EVERY epoch came back `peer-unavailable`; otherwise it says the room is still up and to retry REJOIN. **Verified as a logic test of the verdict branch (all-missed → re-host, some-answered → refuse), NOT on two devices.** The remaining race — a promoted host on an epoch the probe reached but couldn't open a pipe to — still needs a real two-device repro, same standing as [[mp-joiner-ready-button-bug]].
+
+**Move Reach picker retired** per Ian's call on the 210 investigation. `settings.moveReach` and `rtMoveRange()` deliberately survive at their `'3'` default — `aiPlanUnit` and `groupMove` still read them, and deleting the constant would silently change how far every bot plans.
+
+**UNAWARE label dropped**, ring kept. Ian: "I just want the purple ring ... it should be part of the design." The word moved to the field key and the rules bullet, where a legend belongs; the board keeps only the dashed magenta ring.
+
+Ships as build 211 + web build.
+
+## 2026-08-08 — Ian's 211 pass: seven reports + a feel batch (212)
+
+**Cache warning for anyone testing this file in a browser: `navigate` with `force:true` did NOT bust the local HTTP cache.** Two verification runs this session silently tested a stale page and produced a confidently wrong result (colours still shuffling after the shuffle was removed). A changing query string (`?cb=n`) is what actually reloads. Confirm the loaded page contains a string from your edit before trusting any measurement.
+
+**Ring on a teammate (2v2).** The badge tested `!isMyTeam(u.team)`, which answers "do I CONTROL this trooper" — false for your own partner's seat — so an enemy-only read was drawn over an ally. `coverInfo` does not filter allies when called directly the way `allTargetsFor` does, so nothing downstream caught it. **Third time this exact predicate swap has bitten**; see [[coop-visibility-is-alliance-based]].
+
+**Muzzle port / peeking.** 211's laser clip omitted the peek guard the shot resolver has always paired with `lineWallCut`: if the PORT line grazes a wall but the BODY-CENTRE line to the same target is clear and that wall is adjacent, the round is NOT blocked — it leaves alongside its own cover. Without it, aiming along adjacent cover clipped the beam to lineWallCut's 8% floor and the laser collapsed into the muzzle **exactly when peeking**. Restored, and the drawn beam now has a one-hex-radius floor so a genuinely blocked bearing reads as a stub on the wall face rather than the sight line switching off. Measured on all 12 facings past a flanking wall: 10 full, 2 into-the-wall stubs at ~1 HEXR. **Lesson: when you reuse a resolver's geometry for a visual, reuse ALL of its guards — half of one is a new lie in the opposite direction.**
+
+**Wizard one change behind.** `applySetupChange` marked the buttons BEFORE calling `newGame`, and `newGame` is where the objective coerces format/mode/players. A/B: before, switching to Zomboids left the card on `4-2v2` while state was `zomboids`, and switching back to Wreck left NO card marked while state was `1v1`; after, state and marking agree at every step.
+
+**Seat colours revert.** Ian asked for per-match colour randomisation on 08-07 and, playing it, corner AND colour both moving left nothing to anchor on. `rollPalette()` is no longer called; corner rotation stays. `applyPalette`/`PALETTE`/`rollPalette` and the `pal` snapshot field are deliberately KEPT and unused — the follow-up he named is a persistent or chosen colour, and that is where it lands. **Open question for him: personal persistent colour, or lobby-time pick from what's free.**
+
+**Alliance colour is a SPLIT, not a blend.** Ian: "I didn't actually mean to blend the colors because I meant a two-colour swatch." Blending Cyan+Violet produced a third colour belonging to neither squad. `allianceSwatch()` returns a CSS background (hard-split gradient for 2+, plain hex for a solo team) used by the score-pod dot and a new chip on each end-screen row; text goes neutral for an alliance and keeps its own colour for a lone team. `allianceColor()` still returns a real hex because `hexA()` and the `--rescol` winner tint need one.
+
+**RED ROVER RUNNERS COULD NOT PASS A BARRICADE.** Two gates stacked: the AI shove required `inContact`, and it excluded `mustMarch(ui)` — and in Red Rover `mustMarch` is TRUE FOR EVERY UNIT because the mode is a footrace with no warping. A runner alone in front of an unguarded end zone had no enemy to make it "in contact" and no exemption anyway. A shove is a STEP, not a warp, which is what the exclusion was protecting against; relaxed only under `redroverOn()`, every other guard kept. **A/B, 3 trials of ~200s, 6-team all-AI on 'plenty' walls: successful wall pushes 0 → 247, end-zone crossings 41 → 48.** The zero is the proof — the gate was fully closed.
+
+**Red Rover round length is a dial now.** Measured at shipped defaults (Slow tempo, moveMul .9, PACE 4/3 → **3600ms per marched hex**): the nearest enemy end zone is **8 hexes** from an offense corner and the farthest **16**, so a runner spends **28.8–57.6s of a fixed 100s round simply walking**, before any juke, wall or defender. That is structural, not bad play. `TUNE.rrRoundS` left at 100 rather than guessed upward — feel numbers are Ian's.
+
+**The cone narrows as you hold your gaze.** Hold hex and heading and the cone closes toward `TUNE.coneFocusMul` (ships 0.7); move or sweep and it opens back out. Aim spread already ran off the same steadiness, so the cone on screen is now the meter for how tight your rounds are. `TUNE.coneMul` is the separate global width dial. Measured on a rifle (45° class cone): walking 36.9, just planted 45, held ~3.3s **31.5**, after sweeping the head 40. Cone width now rides a continuously-eased value, so the lane and peek memo keys carry a **5-step quantized focus bucket** — this file's standing rule against keying a cache on an eased value. 6-team FFA, 18 units: sim 0.83ms, draw 0.74ms, no render faults. **`coneFocus` deliberately does NOT reuse `aimStress`, which early-returns 0 for a moving unit** — right for its own purpose, but here it would read as "fully focused while walking". **FLAGGED, NOT CHANGED: that same early return also hands a marching shooter the TIGHT-end spread multiplier, which looks inverted.**
+
+**New 2v2v2 duos format.** Three alliances of two; each pair takes an adjacent corner pair, pairs 120° apart, so every alliance has identical geometry (a rival pair at 8 on each flank, the far pair at 16). Composes with the corner rotation. Capped at Duo via the existing cap machinery (the generic 20-trooper cap would have allowed Trio, 18 bodies, which is not the match he described). Pro-gated with the other multi-team formats.
+
+**SPIN — "I don't know what happened to it, it's gone now."** Removed in 211, and it had already been doing nothing since b156: it spun the armour BEARING, and `hingeArmor` graduating into `EXP_BAKED` made `updateRing`'s hinged branch zero `r.va` and return before any spin physics. Same flag flip also left `isSpinning` permanently false, so the spinning-plate DEFLECT payoff went unreachable. The fast body-spin melee he wants is a different mechanic (whole body, not a bearing) and four of its numbers are still open in his own words — it needs dials, not guesses.
+
+### Not built
+
+- **Formation-aware cone facing** (back-to-back cluster → cover all directions; wingman with the gun outside → both point down one line as a firing squad; wingman inside → fan out for maximum ground with minimal gap). Genuinely new AI: `coverLanes`/`fanGroupCover` currently fan by claimed approach lane, with no notion of stack geometry or which shoulder the gun is on. Deferred deliberately, not forgotten.
+- **The spin melee**, per above.
+- **MP colour choice**, pending his pick between persistent-personal and lobby-time selection.
+
+Ships as build 212 + web build.
+
+## 2026-08-08 — Formation cones + the spin, both built (213)
+
+Ian: "So did you build the narrowing gaze, the formation-aware cones, and the spin? Because I want it." Gaze shipped in 212; the other two were deferred and are now built. **He asked for the spin twice — that is the decision, and the open numbers become dials rather than a reason to keep deferring.**
+
+**FORMATION-AWARE RESTING SCAN.** Three behaviours, decided from the shape of the knot a trooper stands in and which way its barrel bends:
+- **Bunched (3+ touching)** → each scanner takes the lane FURTHEST from everything already covered, so a knot watches every approach instead of stacking cones.
+- **Pair, guns OUTSIDE** → neither barrel crosses the other, so both double up on ONE lane: a firing line.
+- **Pair, gun INSIDE** → the partner's lane is refused and the one immediately next to it preferred: widest combined arc, seam closed.
+
+The load-bearing detail: **the claim set is seeded first with the lanes squadmates OUTSIDE the assignment pool are already watching.** `coverEligible` excludes anyone tracking an enemy, marching, hand-aimed, stunned or holding — but those troopers are still part of the formation, and the scanners must shape around their bearing rather than re-cover it. Seeded via `dirBetween(hex,focus)`, which is already in 0-5 sector space; deriving it from the 12-step `u.facing` is the angle-space trap documented at the old `:2438`. Clusters are walked over ALL living squadmates; only pool members get assigned. Because `coverEligible` also excludes movers, all three behaviours describe a PLANTED squad — which is the case Ian described ("when I have the team back to back").
+
+Verified: 3 bunched → 3 distinct lanes; 3 bunched with one tracking → both scanners avoid the tracker's lane; pair with guns outside → same lane (gap 0); pair with a gun inside → adjacent lanes (gap 1) across all three such handings.
+
+**SPIN, rebuilt as a real melee move.** Not the old bearing nudge — that mechanic does not exist under hinged armour, which is why the button was removed rather than repaired. A committed whirl on the radial ring: bites everything in the one-hex perimeter **including teammates** (through `damageUnit`, so it lands on the arc facing the spinner and eats plates before a core — a spin beside a partner costs armour, not a squadmate), and for its whole duration **deflects incoming rounds**. Direction follows the gun shoulder. Fires ONCE on the wind-up, never per frame — a per-tick loop would make damage a function of frame rate.
+
+**The deflect is the mechanic that died silently when `hingeArmor` was baked.** That branch tested the bearing's angular velocity, which the hinged model zeroes every frame; it now reads the melee spin. The reflection maths is untouched — it was always correct, it just had no way to run.
+
+Dials for every number Ian left open, per [[feel-dials-workflow]]: `spinMs` (300-1200, ships 700 — his "half a second, maybe one second, I'm not sure"), `spinCoolS`, `spinBite`, `spinAllyBite` (0 = no friendly fire). Rides the MP snapshot; joiner input routes through the host.
+
+Verified: 6 trials across varied positions, hands and enemy facings — every adjacent enemy AND teammate takes damage, non-adjacent units untouched; the whirl eases 0→540° over the duration off the VIRTUAL clock so the speed dial slows it; a second spin is refused during cooldown. **A measurement trap worth remembering: the first damage check read only ring-plate HP and reported "no damage" — under the live-armour model a hit can land on the inner body shard (`u.al`) instead, so a damage assertion must watch plates AND `al` AND hp.**
+
+**NOT verified: the deflection end-to-end.** The predicate is live and the branch reads it, but I could not drive an incoming bolt to impact in the headless harness, so the bounce itself is unproven in play.
+
+Ships as build 213 + web build.
+
+## 2026-08-08 — Reflect colour, the whole trooper spins, event feed trimmed (214)
+
+**Reflected rounds are their own colour.** A deflected round flew in the DEFLECTOR'S OWN team colour, so it was indistinguishable from that trooper firing (Ian: "make the reflect bullets a different color so I can tell if I'm shooting or actually reflecting"). Now `REFLECT_COL='#5b8cff'`, on the bolt, its target tint, the impact flash and the ground fx. **Picked by checking `PALETTE`, not by eye** — the six team hues sit at roughly 180/340/45/270/160/20 degrees and ~220 is the one wide band none of them occupy. The precedent for doing it this way is the 2026-07-21 wingman pip, which was hardcoded purple as "nobody's team colour" and turned out to be Violet's.
+
+**THE BEARING SPINS, NOT JUST THE BARREL.** Ian: "I was expecting the bearings to spin, the body shards, for the spin, not just the barrel." The silhouette shards already rotated — `beingPieces` rebuilds them from the render angle — but the armour plates are drawn from their OWN absolute world angles in `ring.pa[]`, which `spinRenderOffset` never touched. So the shell sat perfectly still while the body turned underneath it, and the only thing visibly moving was the muzzle marker. `spinRing(u)` hands the renderer a rotated COPY (hp, paint and the rest ride along by spread); **the real ring is never mutated, so plate damage and the deflect still resolve against true world angles.** Verified: plate angles track the 0→518° sweep frame by frame, `ringOf(u).pa` unchanged throughout, and the clone is only built on frames a trooper is actually spinning.
+
+**EVENT FEED: double-reporting and verbosity, both from the same line.** `loop()` pushed EVERY new `lastEvent` into the console — all 82 assignment sites, so a move, a warp, a spin, a wall shove and a recharge refusal each earned a row. And the six round/match results that call `pushEvent()` themselves were then pushed AGAIN by that line, because `pushEvent` never touches `lastEventSeen`. Removing the blanket push fixes both at once. The feed is now explicit opt-in: **kills** (pushed from `captureUnit`, the single chokepoint for a trooper going down — shots, wall crushes and objective deaths all arrive there; **horde bodies excluded** so a Zomboids wave cannot bury the console) plus round and match results. `lastEvent` still drives the status readout, which is where running commentary belongs.
+
+**A TESTING TRAP WORTH REMEMBERING: the auto-push lives in `loop()`, not `updateSim`.** The first A/B harness drove `updateSim` by hand for thousands of frames and showed ZERO duplication and ZERO chatter on BOTH builds — i.e. it proved nothing, because it never executed the line under test. Driving `loop(performance.now()+k*16.7)` directly reproduced it immediately. (The pane also reports `document.hidden:true`, so real rAF frames never run in the headless browser at all.) Same family as the existing gotcha about sync loops being blind to `gTimeout` chains.
+
+A/B, driving `loop()` directly:
+
+| | before | after |
+|---|---|---|
+| one move order | 1 feed row | **0** |
+| match-result message | **2 rows** (duplicate) | 1 |
+| a kill | (via blanket push) | 1, no duplicate |
+
+Ships as build 214 + web build.
+
+## 2026-08-08 — Corner muzzle ports, and shard/live armour graduate (215)
+
+**THE MUZZLE PORT AND THE "SHOOTING" PROBLEM ARE ONE DEFECT, and Ian's hunch was right about where it surfaces.** He reported: "the muzzle port should slide to a position where it isn't pressed against a wall ... I think the shooting is causing the issue, not the muzzle port itself."
+
+`facetWallBlocked(hex,facet)` sampled a SINGLE point 1.05× out along the facet's outward angle. That is correct for an **odd** (edge-midpoint) facet, which faces exactly one neighbour. But every **even** facet sits on a 3-way vertex and physically touches TWO hexes — measured, all six of them do — and only whichever one `nearestHex` happened to resolve was ever tested. So a port could be seated on a corner with a barricade hard against its other flank and be reported clear.
+
+The shooting half follows directly: a round leaving such a port **starts inside the adjacent wall**, and `lineFireSpec`'s peek guard (which exists so a side-port round can legitimately graze cover it stands beside — `if(!bodyWall && hexDistance(from,wall.hex)<=1) wall=null`) then nulls the cut, because the hit IS adjacent and the body-centre line IS clear. Net effect: **the round flew clean through the barricade the trooper was braced on.** Nothing was wrong with the peek guard or with the port slide added in 210 — the corner test upstream was feeding both of them a lie.
+
+Corner facets now sample a few degrees either side of the vertex; a corner is clear only when neither hex is a wall.
+
+A/B over **192 port placements** (8 wall layouts × both hands × 12 facings):
+
+| | before | after |
+|---|---|---|
+| ports seated against a wall | 10 | **0** |
+| shots waved through own cover | 4 | **0** |
+
+**Generalisable lesson:** a single sample along a hex facet's outward normal only answers the question for EDGE facets. Corner facets are 3-way vertices and need both flanks tested. Anything else in this file that probes "what is out that way" from a rim facet has the same blind spot by construction.
+
+**shardArmor + liveArmor GRADUATED** (Ian: "live armoring and shard combat is permanent now, so we should remove that from the experiments"). They were the last two flags the entire combat model depends on — core-kill resolution, the 12-plate ring, the deflect, the melee spin, the crush arc and every exposure read are written against them being ON, so a device with either switched off was playing a game nobody tests. Both added to `EXP_BAKED` and their rows pulled from the panel, which is now down to `shapeSheet / perfHud / lineFire`. The `liveArmorOn()`/`EXP.shardArmor` readers stay — a baked flag is still read, just never false. Verified by forcing `shardArmor:false, liveArmor:false` into a device's saved `hsl_exp` and confirming both come back true on load.
+
+Ships as build 215 + web build.
+
+## 2026-08-08 — Barrels point down the firing line (216)
+
+Ian: "make sure the ports, the barrels are always pointing the direction that the trooper is facing, instead of pointing directly out from the center."
+
+Every muzzle stub was drawn along `rimAngle(portFacet)` — the outward RADIAL of whichever rim facet the port occupies — so a side-mounted port splayed its barrel sideways out of the hex. That was never where the round goes: `lineFireSpec` aims from the muzzle POINT at the target, and the body eases its heading so the class bend lands on that line. The stub now uses `aimAngleOf`'s own formula (facing + handed class bend), so the barrel, the red laser and the projectile finally describe ONE direction. **Port POSITION is unchanged** — still `subRimPt` on its own facet, still slid clear of walls by the corner fix in 215 — only its orientation moves.
+
+Measured with every class facing 90°, stub vs true firing line: rifle was **90° off**, sniper 30°, shotgun 30°, **shield 120°**, burst 60°. All five now match exactly (0° error). For an unbent barrel the stub equals the facing, which is literally what he asked for; for a bent one it is the line the round really travels.
+
+Note the two `fire` sources that legitimately differ and must not be conflated: `bodyFire(type)` reads the device-edited `BODYPAT`/`BODY_ART` override and decides WHERE the port sits on the rim; `beingShape(type).fire` is the shipped class bend and decides WHERE IT SHOOTS (it is what `aimAngleOf` uses). The stub takes the second, so it agrees with the laser and the projectile even when Ian has moved a port on the shape sheet.
+
+Ships as build 216 + web build.
+
+## 2026-08-08 — The muzzle port slides by the WALL'S BEARING (217) — spec extracted by /grillme
+
+**Four builds fixed real things and none was what Ian meant.** 210 (port hops off a blocked facet), 211 (laser clips at the first wall), 215 (corner facets test both flanking hexes), 216 (barrel points down the firing line). He finally said: *"just like the laser, I don't think you understand what I want from the wall and peeking interaction, so grill me."*
+
+**The input was modelled wrong the whole time.** Every attempt keyed on *"is this facet against a wall"*. The real driver is **where the wall sits relative to where the trooper is looking**, and the port is a slider on that angle. `bodyFire`'s bezel number is a **TRAVEL BUDGET**, not a seat.
+
+The curve — wall on the same side as the port, bearing measured off the nose:
+
+| wall bearing from facing | port | Ian's words |
+|---|---|---|
+| **90° — beside you** | stays at full bezel | *"in a perfect world that would just stay there"* |
+| **60° — front wing** | one step off centre | — |
+| **30° — off your nose** | dead centre | *"if it wasn't, it would shoot straight into the wall, and that's frustrating. That's the part I'm trying to alleviate"* |
+| **0° — dead ahead** | full bezel, thrown to the FAR side | *"when I'm square 90 degrees into the wall, it should be on negative three ... if it were at the zero port, it would just shoot straight into the wall. And that's not the point. My point is to be able to shoot"* |
+
+Scaled by the class bezel: a rifle (3) rides the whole curve and can take a wall all the way to its nose; a bezel-1 class spends its one step by 60° and **fires from its limit** — it never holds fire, and that is a real class difference rather than a bug. A wall on the far side moves nothing. FLIP stays the manual override (port a full hex clear). Port POSITION only — the barrel keeps pointing down the firing line per 216.
+
+Verified across all five classes, wall swept 90/60/30/0 on each side: rifle b3 → 3,1,0,−3 · sniper b1 → 1,0,0,−1 · shotgun b1 → 1,0,0,−1 · shield b4 → 4,1,0,−4 · burst b2 → 2,1,0,−2 · far side unchanged for every class. 6-team AI regression 50s: no errors, sim 0.91ms, draw 0.79ms, 0 render faults, every living trooper still resolves a muzzle point.
+
+**The blocked-facet hop and the corner test it depended on are GONE** — they were built on the wrong model. `facetWallBlocked` survives for its other callers.
+
+### Process note, worth more than the fix
+
+Three of these shipped against my own inference of one word ("slide"). **When a report on the same area comes back a third time, stop shipping and extract the spec.** Repeated near-misses are evidence the INPUT is wrong, not the output. What broke the deadlock was offering two fully-specified rival models and asking which — his answer ("both, selected by position") was information I would never have derived, and the correction that unlocked it (*"the table is wrong ... it should be on negative three"*) came only because I put a concrete numeric table in front of him instead of a question.
+
+Ships as build 217 + web build.
+
+## 2026-08-09 — Xcode/archive product naming
+
+- Established `Hex Squad Tactics` as the generated Xcode target, scheme, executable, and archive product name, matching the App Store/brand source of truth. `CFBundleDisplayName` remains the shorter `Hex Squad`, and the bundle identifier remains `com.ianrichardson.hexsquadlanes`. The tracked post-sync configurator makes the rename repeatable even though `app/ios/` is generated and ignored. Verified from a clean Capacitor regeneration and a successful unsigned Release archive with stable Xcode 26.6; no TestFlight upload or App Store submission was performed.
+
+## 2026-08-09 — Raid flags stay loose until returned
+
+- Raid death penalty is now 25 seconds in real-time modes. The lit neon base hex remains as the no-reentry/base landmark, but the base no longer draws its own decorative flag. The movable objective is drawn as a real pole-and-pennant flag at its current post, dropped hex, or above the carrier.
+- Carrier death now drops the flag on the death hex instead of auto-returning it. The owning team/alliance must touch a dropped friendly flag to send it back to its original post; enemies can pick it up from that same loose position. The dropped state is included in turn snapshots and multiplayer snapshots.
+
+## 2026-08-09 — Targeting delay dial + carried Raid flag anchoring
+
+- Added a live FEEL DIAL named `Targeting delay x`. It scales real-time notice time and the reaction beat after first spotting, without changing cone width or accuracy. Lower values make a trooper who is already looking at an enemy acquire and fire faster.
+- Raid flags carried by marching couriers now draw from the carrier's rendered/interpolated position, not the logical destination hex. This keeps the pole-and-pennant riding with the trooper during march steps.
+
+## 2026-08-09 — Cascadian Lanes Raid/drop/regroup parity
+
+- Ported the targeting delay dial and carried Raid flag rendering to `lanes.html`, the Cascadian Lanes GitHub Pages build, instead of only the App Store trio.
+- Raid dropped flags now behave like CTF for non-owning teams: any enemy side can touch the loose flag and carry it from that spot. Only the flag's own alliance returns it by touch.
+- The Cascadian Lanes page now also uses Raid's current 25-second respawn penalty and flag wording in the score/result UI.
+- The regroup notice is now centered and outlined/glowing magenta across phone, iPad, and Catalyst instead of being treated like a small top toast.
